@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
   attempt: vi.fn(),
   signOut: vi.fn(),
   clearRecent: vi.fn(),
+  clearUnsaved: vi.fn(),
   forget: vi.fn(),
   noteSignOut: vi.fn(),
   clearSignOut: vi.fn(),
@@ -58,6 +59,7 @@ vi.mock("../sign-in/auth-parts", async (orig) => {
   return { ...real, codesOf: (e: unknown) => (e instanceof FakeClerkError && e.status !== 429 ? e.errors.map((x) => x.code) : []) };
 });
 vi.mock("../../lib/card-search/recent", () => ({ clearRecent: m.clearRecent }));
+vi.mock("../../lib/collection/unsaved-cards", () => ({ clearUnsavedCards: m.clearUnsaved }));
 vi.mock("../../lib/push/forget-device", () => ({ forgetThisDevice: m.forget }));
 vi.mock("../../lib/analytics/sign-out-evidence", () => ({ noteSignOutPressed: m.noteSignOut, clearSignOutPressed: m.clearSignOut }));
 vi.mock("../credits/support-link", () => ({ SupportLink: () => <a href="mailto:support@the-99.dev">support@the-99.dev</a> }));
@@ -164,6 +166,7 @@ describe("the delete inside Clerk's window", () => {
     typeAndDelete();
     await waitFor(() => expect(m.signOut).toHaveBeenCalledWith({ redirectUrl: "/?deleted=1" }));
     expect(m.clearRecent).toHaveBeenCalledWith("user_me");
+    expect(m.clearUnsaved).toHaveBeenCalledWith("user_me");
     expect(m.noteSignOut).toHaveBeenCalled();
     expect(m.forget.mock.invocationCallOrder[0]).toBeLessThan(m.action.mock.invocationCallOrder[0]);
     expect(m.startVerification).not.toHaveBeenCalled();
@@ -194,6 +197,7 @@ describe("the delete inside Clerk's window", () => {
     render(<DeleteAccount facts={NONE} onClose={() => {}} />);
     typeAndDelete();
     expect((await screen.findByRole("alert")).textContent).toBe(a.failed);
+    expect(m.clearUnsaved).not.toHaveBeenCalled();
   });
 });
 

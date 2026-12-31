@@ -74,13 +74,19 @@ function put(key: string, value: string): boolean {
   }
 }
 
-/** Keeps the list, without its photos when they do not fit. False when it is not kept, and then no older list is left in its place. */
+/**
+ * Keeps the list. When it does not fit it goes without its scans' photos, and then without the printings nobody chose
+ * (a card can have a hundred): such a line comes back with the printing it had as its only choice. False
+ * when it is not kept, and then no older list is left in its place.
+ */
 export function writeUnsavedCards(userId: string, cards: UnsavedCards): boolean {
   const key = unsavedCardsKey(userId);
   const full = JSON.stringify({ v: VERSION, ...cards });
   if (full.length <= MAX_CHARS && put(key, full)) return true;
   const lines = cards.lines.map((l) => (l.scan ? { ...l, scan: { ...l.scan, photo: null } } : l));
   if (put(key, JSON.stringify({ v: VERSION, ...cards, lines }))) return true;
+  const chosen = lines.map((l) => (l.printing ? { ...l, choices: [l.printing] } : l));
+  if (put(key, JSON.stringify({ v: VERSION, ...cards, lines: chosen }))) return true;
   clearUnsavedCards(userId);
   return false;
 }

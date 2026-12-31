@@ -18,7 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { clearRecent } from "../../lib/card-search/recent";
-import { clearUnsavedCards } from "../../lib/collection/unsaved-cards";
+import { clearUnsavedCards, readUnsavedCards, writeUnsavedCards } from "../../lib/collection/unsaved-cards";
 import { leaveDialogsForNavigation, useDialogA11y } from "../../lib/a11y/dialog";
 import { useMomentHold } from "../../lib/moments/hold";
 import { TargetBox } from "../discovery/targets-provider";
@@ -568,7 +568,8 @@ export function AccountMenu({
     setBusy(true);
     // Card search's recent cards go with the account on this device (README call 7), before the session does.
     if (user) clearRecent(user.id);
-    // And a list of cards not saved yet.
+    // And a list of cards not saved yet, which a failed sign-out puts back.
+    const unsaved = user ? readUnsavedCards(user.id) : null;
     if (user) clearUnsavedCards(user.id);
     // So does the saved copy of the collection's fields (`ui/saved-fields`): the next reader of this browser starts clean.
     void clearSavedFields();
@@ -577,6 +578,7 @@ export function AccountMenu({
     // This browser's push subscription goes first (G7): the action needs the session, and it never blocks past its limit.
     void forgetThisDevice().then(() => clerk.signOut()).catch((e) => {
       captureClientError("shell.sign-out", e);
+      if (user && unsaved) writeUnsavedCards(user.id, unsaved);
       // Still signed in: the press no longer explains a sign-out that follows.
       clearSignOutPressed();
       setBusy(false);

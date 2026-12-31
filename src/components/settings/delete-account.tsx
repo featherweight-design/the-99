@@ -105,7 +105,6 @@ export function DeleteAccount({ facts, onClose, returnFocusRef, preview }: { fac
     if (cleared.current) return;
     cleared.current = true;
     if (user) clearRecent(user.id);
-    if (user) clearUnsavedCards(user.id);
     // The sign-out evidence keeps the session's end from reading as a ghost (GhostSession, #2926).
     noteSignOutPressed();
     await forgetThisDevice().catch((e) => captureClientError("settings.delete-forget", e));
@@ -171,6 +170,8 @@ export function DeleteAccount({ facts, onClose, returnFocusRef, preview }: { fac
     // The session is already gone on Clerk's side; should Clerk's sign-out itself throw, a load of the landing is the way out
     // (READINESS clarification 7). Its token can outlive the session by about a minute, so that load is the fallback only.
     void clearSavedFields();
+    // Cards not saved yet go only now: a delete that fails leaves the account, and its list, as they were.
+    if (user) clearUnsavedCards(user.id);
     clerk.signOut({ redirectUrl: DELETED_HREF }).catch((e) => {
       captureClientError("settings.delete-sign-out", e);
       window.location.replace(DELETED_HREF);

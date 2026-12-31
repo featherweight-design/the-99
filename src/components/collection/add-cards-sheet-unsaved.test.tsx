@@ -24,6 +24,7 @@ const TREASURE = {
   kind: "token" as const, owned: 0, tokenPrintingId: "33333333-3333-4333-8333-333333333333", tokenFinishes: ["nonfoil", "foil"],
 };
 const added = vi.fn();
+const landed = vi.fn();
 const choices = vi.fn();
 const search = vi.fn(async (_q: string) => [] as unknown[]);
 vi.mock("../../app/collection/edit-actions", () => ({
@@ -31,6 +32,7 @@ vi.mock("../../app/collection/edit-actions", () => ({
   searchCollectionTokenNames: async () => [],
   loadPrintingChoices: (...a: unknown[]) => choices(...a),
   addToCollection: (...a: unknown[]) => added(...a),
+  collectionSaveLanded: (id: string) => landed(id),
 }));
 vi.mock("../../app/decks/assignment-actions", () => ({ assignCopy: vi.fn() }));
 vi.mock("../shell/pending-push", () => ({ usePendingPush: () => ({ go: vi.fn() }) }));
@@ -65,6 +67,7 @@ const TWO = [printing(), printing({ scryfallId: "s2", setCode: "sld", setName: "
 
 beforeEach(() => {
   added.mockReset();
+  landed.mockReset().mockResolvedValue(false);
   sent.mockReset();
   outcomes.length = 0;
   choices.mockReset().mockResolvedValue(TWO);
@@ -163,7 +166,8 @@ describe("AddCardsSheet keeps a list that was not saved", () => {
     expect(readUnsavedCards("u1")).toBeNull();
   });
 
-  it("sends a save whose answer never came again under the same id, after asking to check", async () => {
+  it("sends a save whose answer never came again under the same id, asking to check when nobody can say", async () => {
+    landed.mockRejectedValue(new Error("offline"));
     added.mockReturnValueOnce(new Promise(() => {})).mockResolvedValue({ applied: { id: "e1" } });
     mount();
     await settle();
@@ -174,6 +178,35 @@ describe("AddCardsSheet keeps a list that was not saved", () => {
     await press(copy.retry);
     expect(added).toHaveBeenCalledTimes(2);
     expect(added.mock.calls[1]).toEqual(added.mock.calls[0]);
+  });
+
+  it("lets a list go when its save was written after all, and brings it back plainly when it was not", async () => {
+    added.mockReturnValue(new Promise(() => {}));
+    mount();
+    await settle();
+    await scanSol();
+    await press(copy.save(1));
+    await reopen();
+    expect(landed).toHaveBeenCalledWith(added.mock.calls[0][0]);
+    expect(screen.getByText(copy.summary(1, 1))).toBeInTheDocument();
+    expect(screen.queryByText(copy.failed)).toBeNull();
+    landed.mockResolvedValue(true);
+    await reopen();
+    expect(screen.queryByText(copy.summary(1, 1))).toBeNull();
+    expect(readUnsavedCards("u1")).toBeNull();
+  });
+
+  it("asks to check when a written save's list was changed afterwards", async () => {
+    added.mockRejectedValue(new Error("dropped"));
+    landed.mockResolvedValue(true);
+    mount();
+    await settle();
+    await scanSol();
+    await press(copy.save(1));
+    await scanSol();
+    await reopen();
+    expect(screen.getByText(copy.summary(1, 2))).toBeInTheDocument();
+    expect(screen.getByText(copy.failed)).toBeInTheDocument();
   });
 
   it("warns before the tab closes only when the list could not be kept", async () => {

@@ -19,6 +19,18 @@ describe("unsaved cards", () => {
     expect(readUnsavedCards("u1")).toBeNull();
   });
 
+  it("keeps only each card's chosen printing when a long list still does not fit", () => {
+    const p = (n: string) => ({ scryfallId: n, setCode: "c21", setName: "x".repeat(1000), collectorNumber: n, releasedAt: null, imageUri: null, flavorName: null, finishes: ["nonfoil" as const], owned: {} });
+    const real = Storage.prototype.setItem;
+    const small = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (v.length > 3000) throw new Error("full");
+      real.call(this, k, v);
+    });
+    expect(writeUnsavedCards("u1", { lines: [line({ choices: [p("1"), p("2"), p("3")], printing: p("2") })], scanned: false, attempt: null })).toBe(true);
+    expect(readUnsavedCards("u1")!.lines[0].choices.map((c) => c.scryfallId)).toEqual(["2"]);
+    small.mockRestore();
+  });
+
   it("drops the photos, never a card, when the list is too large", () => {
     const big = line({ scan: { photo: "x".repeat(1_600_000), guesses: [] } });
     expect(writeUnsavedCards("u1", cards([big, line({ id: "l2" })]))).toBe(true);

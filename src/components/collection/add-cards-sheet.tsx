@@ -13,7 +13,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { addToCollection, loadPrintingChoices, searchCollectionCards, searchCollectionTokenNames } from "../../app/collection/edit-actions";
+import { addToCollection, collectionSaveLanded, loadPrintingChoices, searchCollectionCards, searchCollectionTokenNames } from "../../app/collection/edit-actions";
 import { useInertPage } from "../../lib/a11y/inert-page";
 import { leaveDialogsForNavigation, useBackDismiss, useDialogA11y } from "../../lib/a11y/dialog";
 import { PICK_FROM_COLLECTION_HREF } from "../../lib/precons/pick";
@@ -74,6 +74,28 @@ function BoxIcon() {
 const SEARCH_DEBOUNCE_MS = 150;
 /** Between two reads of a kept scan's printings, while they fail. */
 const RESTORED_RETRY_MS = 4000;
+/** How many of those reads may fail with a connection up before the line is given up, as a scan just made is. */
+const RESTORED_TRIES = 5;
+/** How long a kept list waits to hear whether its last save was written, before it comes back asking the player to check. */
+const LANDED_WAIT_MS = 5000;
+
+/** Whether a save was written, or null when nobody could say. */
+async function askLanded(actionId: string): Promise<boolean | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      collectionSaveLanded(actionId),
+      new Promise<null>((r) => {
+        timer = setTimeout(() => r(null), LANDED_WAIT_MS);
+      }),
+    ]);
+  } catch (e) {
+    captureClientError("collection.save-landed", e);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** What a save of these lines sends, as one string: a retry is the same save only while this is the same. */
 const payloadOf = (lines: AddLineState[]) => JSON.stringify([toPayload(lines), tokenPayload(lines)]);
@@ -551,15 +573,16 @@ function AddMode({
     setScanPending((n) => n + 1);
     return (async () => {
       let choices: PrintingChoice[] = [];
-      for (let read = false; !read; ) {
+      for (let read = false, tries = 0; !read; ) {
         try {
           choices = await loadPrintingChoices(oracleId);
           read = true;
         } catch (e) {
           captureClientError("collection.printings-scan-fast", e);
           // A scan just made is held up again; a kept one is long gone from the camera, so its line stays and is read
-          // again, until it is answered, taken off or the sheet closes.
-          if (!restored) break;
+          // again. Tries made offline are not counted: the list cannot be saved then either.
+          if (navigator.onLine) tries += 1;
+          if (!restored || tries >= RESTORED_TRIES) break;
           await new Promise((r) => setTimeout(r, RESTORED_RETRY_MS));
           read = !openRef.current || !linesRef.current.some((l) => l.id === id);
         }
@@ -584,19 +607,21 @@ function AddMode({
   }
 
   // The kept list back on this sheet, once no other sheet holds it.
-  const restore = useEffectEvent((userId: string) => {
+  const restore = useEffectEvent(async (userId: string) => {
     const kept = readUnsavedCards(userId);
-    if (kept) {
+    // A save whose answer never came may have been written: then these cards are in the collection, and not coming back.
+    const landed = kept?.attempt ? await askLanded(kept.attempt.id) : false;
+    // This sheet closed or saved a list of its own meanwhile: the kept one waits for the next open.
+    if (!openRef.current || listRead()) return;
+    const same = kept?.attempt?.payload === payloadOf(kept?.lines ?? []);
+    if (kept && !(landed && same)) {
       // Under anything this sheet already put on its list: the kept cards are the older ones.
-      const alone = linesRef.current.length === 0;
       writeLines((ls) => [...ls, ...kept.lines]);
       if (kept.scanned) scannedRef.current = true;
-      // A save whose answer never came may have landed. The list comes back as a failed save does, asking the player to
-      // check first, and the same list sent again carries the same id, so it cannot be added twice.
-      if (alone && kept.attempt?.payload === payloadOf(kept.lines)) {
-        attempt.current = kept.attempt;
-        setPhase("failed");
-      }
+      // The same list sent again carries the same id, so it cannot be added twice.
+      attempt.current ??= kept.attempt;
+      // Written and then changed, or nobody could say: it comes back as a failed save does, asking the player to check.
+      if (landed !== false) setPhase("failed");
       for (const l of kept.lines) {
         if (l.pending) void settlePending(l.id, l.oracleId, l.scan?.guesses.find((g) => g.oracleId === l.oracleId)?.printings ?? [], true);
       }
@@ -605,7 +630,7 @@ function AddMode({
   });
   useEffect(() => {
     if (userId === null) return;
-    return holdUnsavedCards(userId, () => restore(userId));
+    return holdUnsavedCards(userId, () => void restore(userId));
   }, [userId]);
 
   /** L2: the scanned line becomes another of the cards its scan named, at the printing its scan matched for that card. */
