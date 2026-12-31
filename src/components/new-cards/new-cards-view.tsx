@@ -19,6 +19,7 @@ import { useCardDetailActions, useCardDetailSelect, useCardIntent } from "../car
 import { useAddCards } from "../collection/add-cards-host";
 import { FindADeckButton } from "../collection/find-a-deck-button";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
+import { HoverPreviewProvider } from "../decks/hover-preview";
 import { MaybeMark } from "../decks/maybe-mark";
 import { PendingReporter } from "../shell/pending-reporter";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
@@ -26,6 +27,7 @@ import { ArtLayer } from "../ui/art-layer";
 import { PrimaryButton } from "../ui/button";
 import { FanMark, PageMark } from "../ui/empty-marks";
 import { MutationError } from "../ui/mutation-error";
+import { PreviewButton } from "../ui/preview-button";
 import { ZeroState, ZERO_PRIMARY } from "../ui/zero-state";
 import { WishlistBoxBand } from "../wishlist/wishlist-groups";
 import { NewCardsFrame, NewCardsShapes, WIDE_ROWS } from "./new-cards-frame";
@@ -174,7 +176,8 @@ function Row({ card, deck, press }: { card: NewCardRow; deck: NewCardDeck; press
         <span aria-hidden className="relative h-[56px] w-[40px] flex-none overflow-hidden rounded-[4px] bg-[color:var(--elevated)]">
           {card.image ? <ArtLayer src={card.image} /> : null}
         </span>
-        <button
+        <PreviewButton
+          imageUri={card.image}
           type="button"
           data-card-name
           {...intent}
@@ -182,7 +185,7 @@ function Row({ card, deck, press }: { card: NewCardRow; deck: NewCardDeck; press
           className="line-clamp-2 min-h-[44px] min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left text-[13.5px] leading-[1.35] text-[color:var(--fg)] [text-wrap:balance] max-[379px]:text-[13px] md:min-h-0"
         >
           {card.name}
-        </button>
+        </PreviewButton>
         {added ? null : (
           <button
             type="button"
@@ -218,7 +221,7 @@ function Row({ card, deck, press }: { card: NewCardRow; deck: NewCardDeck; press
           {r.kind === "combo" ? (
             <span className="text-[color:var(--fg)]">
               {fits.reasonCombo}{" "}
-              <button type="button" className={`${DOTTED} text-[color:var(--fg)]`} onClick={(e) => open(r.with.id, undefined, undefined, { opener: e.currentTarget })}>{r.with.name}</button>
+              <PreviewButton imageUri={r.with.image} type="button" className={`${DOTTED} text-[color:var(--fg)]`} onClick={(e) => open(r.with.id, undefined, undefined, { opener: e.currentTarget, art: r.with.image })}>{r.with.name}</PreviewButton>
             </span>
           ) : r.kind === "theme" ? (
             fits.reasonTheme(r.n, typeof r.theme === "string" ? fits.themeWord[r.theme] : r.theme.type)
@@ -505,7 +508,7 @@ export function NewCardsView({ initial }: { initial: NewCardsInitial }) {
     const [big, ...small] = read.decks;
     result = big ? copy.result(read.fit, read.all) : null;
     body = (
-      <>
+      <HoverPreviewProvider waitForMove className="flex flex-1 flex-col gap-[14px] md:gap-[18px]">
         {big ? <DeckGroup deck={big} wide={big.cards.length > 1} press={press} />
           : <ZeroState mark={FAN} heading={copy.noneStand.head} body={read.hasDeck ? copy.noneStand.body : copy.noDeck.body} />}
         {small.length > 0 ? (
@@ -515,7 +518,7 @@ export function NewCardsView({ initial }: { initial: NewCardsInitial }) {
         ) : null}
         {read.leads.length > 0 ? <Leads leads={read.leads} /> : null}
         {read.rest.length > 0 ? <Rest cards={read.rest} open={!big} canFind={read.hasDeck} /> : null}
-      </>
+      </HoverPreviewProvider>
     );
   }
   return (

@@ -721,6 +721,7 @@ const MOUNTED_BY: Record<string, { draws: string; surface: string }> = {
   "components/decks/guided/guided-result-view.tsx": { draws: "GamePlan", surface: "a finished build's How it plays" },
   "components/decks/precons/upgrade/result-view.tsx": { draws: "Swap", surface: "Upgrade this precon's swaps" },
   "components/decks/update-entry.tsx": { draws: "UpdateDiff", surface: "a deck import's changes" },
+  "components/new-cards/new-cards-view.tsx": { draws: "DeckGroup", surface: "the new cards under each deck" },
   "components/decks/token-deck-box.tsx": { draws: "TokenMakers", surface: "a token's In this deck" },
 };
 

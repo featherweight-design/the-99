@@ -15,7 +15,8 @@ const APP = dirname(fileURLToPath(import.meta.url));
 // back on every navigation. These keep theirs, and with it their screen at press: each is a
 // deck surface whose wait is long enough that the screen is the answer, not a fallback. The precon list's sits in a
 // route group, `(list)`, so the open precon beside it does not inherit it and keeps the shared screen.
-const KEPT = ["credits", "decks/[id]", "decks/[id]/changes", "decks/[id]/import", "commanders/(list)/choose", "decks/new/choose", "decks/precons/(list)"];
+// Decks for your new cards reads a match across every deck, and its shapes are the boxes it becomes.
+const KEPT = ["collection/new-cards", "credits", "decks/[id]", "decks/[id]/changes", "decks/[id]/import", "commanders/(list)/choose", "decks/new/choose", "decks/precons/(list)"];
 
 // Every directory under the app, the root included as `""`.
 function segments(dir: string, segment = ""): { segment: string; hasPage: boolean }[] {
@@ -35,7 +36,7 @@ function addressOf(segment: string): string {
 }
 
 describe("route loading boundaries", () => {
-  it("keeps a loading.tsx on exactly the five kept routes, the root included in the rest", () => {
+  it("keeps a loading.tsx on exactly the kept routes, the root included in the rest", () => {
     const withBoundary = segments(APP)
       .filter(({ segment }) => readdirSync(join(APP, segment)).includes("loading.tsx"))
       .map(({ segment }) => segment)

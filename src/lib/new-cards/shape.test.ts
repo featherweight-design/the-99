@@ -19,9 +19,9 @@ describe("shapeNewCards", () => {
   it("puts a combo ahead of any play figure, and names the other piece", () => {
     const read = shape({
       cards: [card("a")], decks: [deck("one"), deck("two")], synergy: grid({ one: { a: 0.9 } }),
-      combos: grid({ two: { a: { id: "p", name: "Polyraptor" } } }),
+      combos: grid({ two: { a: { id: "p", name: "Polyraptor", image: null } } }),
     });
-    expect(read.decks[0]).toMatchObject({ id: "two", cards: [{ reason: { kind: "combo", with: { id: "p", name: "Polyraptor" } }, more: 1 }] });
+    expect(read.decks[0]).toMatchObject({ id: "two", cards: [{ reason: { kind: "combo", with: { id: "p", name: "Polyraptor", image: null } }, more: 1 }] });
   });
 
   it("leaves a card below the line, or outside the deck's colors, with the rest", () => {

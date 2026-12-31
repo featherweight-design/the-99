@@ -14,7 +14,7 @@ export const SYNERGY_MIN = 0.15;
 export const THEME_MIN = 3;
 
 export type NewCardReason =
-  | { kind: "combo"; with: { id: string; name: string } }
+  | { kind: "combo"; with: NewCardFace }
   | { kind: "theme"; theme: Theme | { type: string }; n: number }
   | { kind: "plays" };
 
@@ -72,7 +72,7 @@ export function shapeNewCards({ cards, decks, synergy, combos, themeOf, parked, 
   /** Deck id, then card id: the commander's (or pair's) synergy for the card. */
   synergy: ReadonlyMap<string, ReadonlyMap<string, number>>;
   /** Deck id, then card id: the other piece, already in the deck. */
-  combos: ReadonlyMap<string, ReadonlyMap<string, { id: string; name: string }>>;
+  combos: ReadonlyMap<string, ReadonlyMap<string, NewCardFace>>;
   themeOf: (cardId: string, deckId: string) => { theme: Theme | { type: string }; n: number } | null;
   /** `deck:card` for each card on a deck's Maybeboard. */
   parked: ReadonlySet<string>;

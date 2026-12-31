@@ -13,7 +13,7 @@ import { loadCreatureTypes } from "../swaps/gather";
 import { loadNewArrivals } from "./arrivals";
 import { isFree } from "./line";
 import type { Range } from "./range";
-import { shapeNewCards, SYNERGY_MIN, type NewCardLead, type NewCardsRead } from "./shape";
+import { shapeNewCards, SYNERGY_MIN, type NewCardFace, type NewCardLead, type NewCardsRead } from "./shape";
 
 type CardRow = {
   oracle_id: string; name: string; type_line: string; oracle_text: string | null;
@@ -115,7 +115,7 @@ export async function loadNewCards(userId: string, range: Range, env: NodeJS.Pro
   for (const p of pieces) wantedBy.set(p.piece, [...(wantedBy.get(p.piece) ?? []), p.card]);
 
   // The deck page's own completion read (its three rules), for the decks holding a partner and the cards that want it.
-  const combos = new Map<string, Map<string, { id: string; name: string }>>();
+  const combos = new Map<string, Map<string, NewCardFace>>();
   await Promise.all(open.map(async (d) => {
     const list = byDeck.get(d.id) ?? [];
     const commanders = d.partner_oracle_id ? [d.commander_oracle_id, d.partner_oracle_id] : [d.commander_oracle_id];
@@ -127,8 +127,21 @@ export async function loadNewCards(userId: string, range: Range, env: NodeJS.Pro
       candidateOracleIds: candidates,
       knownNames: new Map([...list.map((c) => [c.oracle_id, c.name] as const), ...commanders.map((id, i) => [id, d.commander_names[i]] as const)]),
     });
-    combos.set(d.id, new Map([...partners].map(([id, p]) => [id, { id: p.partnerOracleId, name: p.partnerName }])));
+    combos.set(d.id, new Map([...partners].map(([id, p]) => [id, { id: p.partnerOracleId, name: p.partnerName, image: null }])));
   }));
+
+  // The other piece's picture, for its name's hover preview. Without it the name still opens the card.
+  const partners = [...combos.values()].flatMap((m) => [...m.values()]);
+  if (partners.length > 0) {
+    const { rows } = await db.execute<{ oracle_id: string; image_uri: string | null }>(sql`
+      select oracle_id, image_uri from cards where oracle_id = any(${sql.param([...new Set(partners.map((p) => p.id))])}::uuid[])`)
+      .catch((error) => {
+        reportSurvived("new-cards.partner-art", error);
+        return { rows: [] };
+      });
+    const images = new Map(rows.map((r) => [r.oracle_id, r.image_uri]));
+    for (const p of partners) p.image = images.get(p.id) ?? null;
+  }
 
   const synergy = new Map<string, Map<string, number>>();
   for (const r of synergyRows) synergy.set(r.deck_id, (synergy.get(r.deck_id) ?? new Map<string, number>()).set(r.oracle_id, Number(r.synergy)));
