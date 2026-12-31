@@ -9,15 +9,15 @@ import { TrackerShot } from "./tracker-shot";
 const c = landingCopy.friends;
 const scryfall = (kind: "normal" | "art_crop", id: string) => `https://cards.scryfall.io/${kind}/front/${id[0]}/${id[1]}/${id}.jpg`;
 
-/** The pictures' own example, as the hero phone's: made-up friends, real cards, and the prices on the day it was drawn. */
+/** Extraplanar Lens and Chandra's Ignition for Thassa's Oracle. The pictures' own example, as the hero phone's: made-up friends, real cards, and the prices on the day it was drawn. */
 const TRADE = {
-  them: { label: "From Jace", cards: [{ name: "Extraplanar Lens", id: "f050a675-c6a2-4d0d-bac6-1d8c51ecf824", cents: 1417 }, { name: "Chandra's Ignition", id: "960f45a3-f9cf-41e6-b813-f3dee620a944", cents: 594 }] },
-  you: { label: "From you", cards: [{ name: "Thassa's Oracle", id: "726e8b29-13e9-4138-b6a9-d2a0d8188d1c", cents: 2265 }] },
+  them: { label: c.trade.shot.them, cards: [{ id: "f050a675-c6a2-4d0d-bac6-1d8c51ecf824", cents: 1417 }, { id: "960f45a3-f9cf-41e6-b813-f3dee620a944", cents: 594 }] },
+  you: { label: c.trade.shot.you, cards: [{ id: "726e8b29-13e9-4138-b6a9-d2a0d8188d1c", cents: 2265 }] },
 } as const;
 
 const FRAME = "overflow-hidden rounded-[14px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--bg)] shadow-[0_14px_36px_rgba(0,0,0,0.3)]";
 
-function Side({ label, cards }: { label: string; cards: readonly { name: string; id: string; cents: number }[] }) {
+function Side({ label, cards }: { label: string; cards: readonly { id: string; cents: number }[] }) {
   return (
     <div className="flex min-w-0 flex-col gap-[10px] border-l border-solid border-l-[color:var(--border)] p-[14px] first:border-l-0 md:p-[16px]">
       <span className="font-mono text-[10px] font-medium uppercase tracking-[.12em] text-[color:var(--fg-faint)]">{label}</span>
@@ -30,7 +30,7 @@ function Side({ label, cards }: { label: string; cards: readonly { name: string;
       </span>
       <span className="mt-auto flex items-baseline gap-[8px]">
         <b className="font-sans text-[17px] font-semibold text-[color:var(--fg)]">{formatCents(cards.reduce((sum, x) => sum + x.cents, 0))}</b>
-        <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{cards.length === 1 ? "1 card" : `${cards.length} cards`}</span>
+        <span className="font-mono text-[11px] text-[color:var(--fg-muted)]">{c.trade.shot.cards(cards.length)}</span>
       </span>
     </div>
   );
@@ -42,13 +42,13 @@ function TradeShot() {
       <div aria-hidden="true" className="flex flex-1 flex-col">
         <p className="m-0 flex items-center gap-[10px] border-b border-solid border-b-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[16px] py-[12px] font-display text-[16px] font-bold text-[color:var(--fg)]">
           <i className="block h-[7px] w-[7px] rotate-45 bg-[color:var(--accent)]" />
-          Jace’s offer
+          {c.trade.shot.title}
         </p>
         <div className="grid flex-1 grid-cols-2"><Side {...TRADE.them} /><Side {...TRADE.you} /></div>
         <div className="flex gap-[8px] border-t border-solid border-t-[color:var(--border)] px-[16px] py-[12px] font-sans text-[13px] font-semibold">
-          <span className="rounded-[8px] bg-[color:var(--fg)] px-[16px] py-[7px] text-[color:var(--bg)]">Yes</span>
-          <span className="rounded-[8px] border border-solid border-[color:var(--border-strong)] px-[16px] py-[7px] text-[color:var(--fg)]">No</span>
-          <span className="px-[8px] py-[8px] text-[color:var(--fg)]">Counter</span>
+          <span className="rounded-[8px] bg-[color:var(--fg)] px-[16px] py-[7px] text-[color:var(--bg)]">{c.trade.shot.yes}</span>
+          <span className="rounded-[8px] border border-solid border-[color:var(--border-strong)] px-[16px] py-[7px] text-[color:var(--fg)]">{c.trade.shot.no}</span>
+          <span className="px-[8px] py-[8px] text-[color:var(--fg)]">{c.trade.shot.counter}</span>
         </div>
       </div>
     </div>

@@ -7,12 +7,15 @@ import { landingCopy } from "../../lib/copy/landing";
 
 const c = landingCopy.nav;
 export type NavId = keyof typeof c.items;
+/** Every section carries this id (`Section`; Lore and Set releases set their own). */
+const sectionId = (id: NavId) => `landing-${id}-section`;
 
 export function SectionNav({ ids, className = "" }: { ids: readonly NavId[]; className?: string }) {
   const [now, setNow] = useState<NavId | null>(null);
   const row = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    const at = ids.map((id) => [id, document.getElementById(c.items[id].at)?.closest("section") ?? null] as const);
+    if (typeof IntersectionObserver === "undefined") return;
+    const at = ids.map((id) => [id, document.getElementById(sectionId(id))] as const);
     // The section that crosses a line a third of the way down the window; above the first and between two it marks none.
     const watch = new IntersectionObserver(
       (entries) => {
@@ -35,12 +38,12 @@ export function SectionNav({ ids, className = "" }: { ids: readonly NavId[]; cla
     <nav aria-label={c.label} data-testid="landing-nav" className={className}>
       <ul ref={row} className="relative m-0 flex list-none gap-[22px] overflow-x-auto p-0 px-[16px] [scrollbar-width:none] md:max-lg:px-[40px] lg:gap-[28px] lg:px-0 [&::-webkit-scrollbar]:hidden">
         {ids.map((id) => {
-          const { at, name } = c.items[id];
+          const { name } = c.items[id];
           const soon = "soon" in c.items[id];
           return (
             <li key={id} data-nav={id} className="flex-none">
               <a
-                href={`#${at}`}
+                href={`#${sectionId(id)}`}
                 aria-current={now === id ? "location" : undefined}
                 className={`flex h-[48px] items-center gap-[7px] whitespace-nowrap border-0 border-b-2 border-solid font-sans text-[14px] font-medium no-underline hover:text-[color:var(--fg)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[color:var(--accent)] lg:h-[68px] ${
                   now === id ? "border-b-[color:var(--accent)] text-[color:var(--fg)]" : "border-b-transparent text-[color:var(--fg-body)]"

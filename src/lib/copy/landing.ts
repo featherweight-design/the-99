@@ -122,6 +122,8 @@ export const landingCopy = {
       points: ["See what each side of the trade is worth", "Update your collection once you’ve finalized the trade"],
       /** The picture's accessible name. */
       frameLabel: "An example of a trade with a friend",
+      /** The words in the picture, as the trade itself writes them (`tradesCopy`), with a made-up friend. */
+      shot: { title: "Jace’s offer", them: "From Jace", you: "From you", cards: (cardCount: number) => (cardCount === 1 ? "1 card" : `${cardCount} cards`), yes: "Yes", no: "No", counter: "Counter" },
     },
     tracker: {
       title: "Play with the life tracker",
@@ -131,17 +133,17 @@ export const landingCopy = {
       open: "Try the life tracker in the demo ›",
     },
   },
-  /** The page's own navigation. `at` is the id of the section's title. */
+  /** The page's own navigation: a link to each main section, by the section's key. */
   nav: {
     label: "On this page",
     soon: "Soon",
     items: {
-      guided: { name: "Deck building", at: "landing-guided" },
-      friends: { name: "Friends", at: "landing-friends" },
-      lore: { name: "Lore", at: "landing-lore", soon: true },
-      releases: { name: "Set releases", at: "landing-releases", soon: true },
-      demo: { name: "Demo", at: "landing-demo" },
-      credits: { name: "Credits", at: "landing-credits" },
+      guided: { name: "Deck building" },
+      friends: { name: "Friends" },
+      lore: { name: "Lore", soon: true },
+      releases: { name: "Set releases", soon: true },
+      demo: { name: "Demo" },
+      credits: { name: "Credits" },
     },
   },
   /** The tag on Lore and Set releases. Reword each section as it opens: Set releases on February 5, 2027, Lore on February 15. */
@@ -153,7 +155,7 @@ export const landingCopy = {
     first: (date: string) => `The first story is out ${date}`,
     from: (date: string) => `From ${date}`,
     /** Salinae's printed flavor text and credit, as Scryfall has them. */
-    quote: { text: "When the ancient world was drowning, the Ocean Mother answered a plea\u00a0.\u00a0.\u00a0.", card: "Salinae, the Ocean Mother", art: "Art by Svetlin Velinov" },
+    quote: { text: "When the ancient world was drowning, the Ocean Mother answered a plea\u00a0.\u00a0.\u00a0.", art: "Art by Svetlin Velinov" },
     /** One line for each of the first three arcs (`lib/lore/arcs.ts`), in order. */
     arcs: ["The new plane and the legends who live there", "Five students from the first Strixhaven, one college a week", "A look back at Neon Dynasty, then the new set’s legends"],
   },

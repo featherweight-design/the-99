@@ -18,6 +18,7 @@ const ALLOWED = [
   ["src/components/rule-zero/table-seat.tsx", "opacity-[.22]", "seat art wash (decorative)"],
   ["src/components/decks/synopsis-stages.tsx", "opacity-[0.55]", "timeline rail (decorative)"],
   ["src/components/release/release-hero.tsx", "opacity-[.32]", "blurred headliner art behind the release hero (decorative)"],
+  ["src/components/landing/releases.tsx", "opacity-[.32]", "blurred headliner art behind the release hero (decorative)"],
   ["src/components/release/release-lead.tsx", "opacity-[.3]", "blurred headliner art behind the Home release card (decorative)"],
   ["src/components/news/fan.tsx", "opacity-[.28]", "blurred card art behind a feature post's head and its Home card (decorative)"],
   ["src/components/release/release-takeover.tsx", "opacity-[.35]", "blurred headliner art behind the release-day takeover (decorative)"],

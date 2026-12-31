@@ -3,6 +3,7 @@ import { releaseByCode } from "../../lib/releases/records";
 import { ReleaseFxBack, ReleaseFxRing } from "../release/release-fx";
 import { ReleaseFan } from "../release/release-hero";
 import { ArtLayer } from "../ui/art-layer";
+import { UNDER_BAR } from "./section";
 import { SoonHead } from "./soon-head";
 
 const c = landingCopy.releases;
@@ -24,7 +25,7 @@ export function Releases() {
   if (!release) return null;
   const date = new Date(`${release.streetDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
   return (
-    <section aria-labelledby="landing-releases" data-testid="landing-releases" className="border-t border-solid border-t-[color:var(--border)] px-[16px] py-[40px] md:px-[90px] md:py-[64px]">
+    <section id="landing-releases-section" aria-labelledby="landing-releases" data-testid="landing-releases" className={`border-t border-solid border-t-[color:var(--border)] px-[16px] py-[40px] md:px-[90px] md:py-[64px] ${UNDER_BAR}`}>
       <div className="relative flex flex-col-reverse gap-[22px] overflow-hidden rounded-[14px] [border:1px_solid_var(--accent)] bg-[color:var(--surface-rail)] p-[20px_18px_22px] md:flex-row md:items-center md:justify-between md:gap-[40px] md:p-[34px_40px_34px_38px]">
         <div aria-hidden className="pointer-events-none absolute inset-[-40px] opacity-[.32] [filter:blur(38px)_saturate(1.3)]">
           <ArtLayer src={scryfall("art_crop", LOTUS)} />
