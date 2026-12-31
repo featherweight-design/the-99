@@ -51,6 +51,8 @@ import { ScannerReleaseScope } from "../collection/scanner-release-scope";
 import { scannerReleaseEnabled } from "../../lib/scan/release-flag";
 import { NewCardsScope } from "../new-cards/new-cards-scope";
 import { newCardsEnabled } from "../../lib/new-cards/flag";
+import { SameInfoScope } from "../collection/same-info-scope";
+import { sameInfoEnabled } from "../../lib/collection/same-info-flag";
 import { UnsavedCardsScope } from "../collection/unsaved-cards-scope";
 import { CreditUsesProvider } from "../credits/credit-uses-provider";
 import { HelpRoot } from "../help/help-root";
@@ -217,6 +219,7 @@ export default async function Shell({
           several cards opens it. `totalCards` is the receipt's `4,492 → 4,493 cards`. */}
       <ScannerReleaseScope on={scannerReleaseEnabled(env)}>
       <NewCardsScope on={newCardsEnabled(env)}>
+      <SameInfoScope on={sameInfoEnabled(env)}>
       <UnsavedCardsScope userId={userId}>
       <AddCardsHost totalCards={stats.totalCards}>
       <CardSearchRoot userId={userId}>
@@ -281,6 +284,7 @@ export default async function Shell({
       </CardSearchRoot>
       </AddCardsHost>
       </UnsavedCardsScope>
+      </SameInfoScope>
       </NewCardsScope>
       </ScannerReleaseScope>
       </CollectionEditScope>

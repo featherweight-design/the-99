@@ -3,6 +3,7 @@
 // Grid columns:
 //   mobile:  38px 1fr 76px auto              (qty · name+type · cost · set)
 //   desktop: 52px 1fr 90px 150px 92px 18px   (qty · name · cost · type · set/rarity · chevron)
+//   desktop with `setIcons`, from lg: 52px 1fr 90px 150px 100px 76px 18px (the price has a column of its own)
 // Rarity dot colors per §Rarity Dot Colors.
 
 import { waiting } from "../ui/pending-mark";
@@ -35,6 +36,7 @@ import { ROW_SHELL_GRID } from "../ui/row-shell";
 import { useZone } from "../zone-context";
 import { DateFigure, dateSpoken } from "./date-figure";
 import { PriceFigure, priceSpoken } from "./price-figure";
+import { SetSymbol } from "./set-symbol";
 import { useStoreInfo } from "../stores/store-provider";
 import { PreviewButton } from "../ui/preview-button";
 import { FindADeckButton, type FindADeckButtons } from "./find-a-deck-button";
@@ -53,6 +55,7 @@ export const RowsView = memo(function RowsView({
   busy = false,
   showPrice = false,
   showAdded = false,
+  setIcons = null,
   findADeck = null,
 }: {
   cards: BrowseListCard[];
@@ -61,6 +64,11 @@ export const RowsView = memo(function RowsView({
   /** Sorted by price: the figure leads the type line and is spoken last. Off, the row is as shipped. */
   showPrice?: boolean;
   showAdded?: boolean;
+  /**
+   * Set symbols by set code. Given, every row shows the same facts on every sort (`same-info-flag.ts`) and `showPrice` and
+   * `showAdded` do nothing. Null is the look before it.
+   */
+  setIcons?: Readonly<Record<string, string>> | null;
   totalCards: number;
   onShowMore: () => void;
   /**
@@ -100,7 +108,7 @@ export const RowsView = memo(function RowsView({
         const overRing =
           state === "over" ? "[box-shadow:inset_0_0_0_1px_var(--avail-over-border)]" : "";
         const pending = pendingOracleId === c.oracleId;
-        const spokenPrice = showPrice ? priceSpoken(c.price, store) : showAdded ? dateSpoken(c, zone) : null;
+        const spokenPrice = setIcons ? (c.kind === "token" ? null : priceSpoken(c.price, store)) : showPrice ? priceSpoken(c.price, store) : showAdded ? dateSpoken(c, zone) : null;
         const door = findADeck && !findADeck.illegal.has(c.oracleId) ? findADeck : null;
         const row = (
         <PreviewButton
@@ -122,9 +130,9 @@ export const RowsView = memo(function RowsView({
           // §Row Container: grid template columns, gap 10/16px, padding 10px 12px / 12px 18px, radius 7px, bg --surface, border 1px --border
           // Background and border are utilities, not inline style: inline values
           // outrank the hover: variants and neither hover state ever lands.
-          className={`${ROW_SHELL_GRID} ${door ? "max-md:rounded-b-none md:min-w-0 md:flex-1" : ""} text-left gap-[10px] md:gap-[16px] py-[10px] md:py-[12px] px-[12px] md:px-[18px] md:cursor-pointer bg-[color:var(--surface)] hover:bg-[color:var(--surface-raised)] [--row-bg:var(--surface)] hover:[--row-bg:var(--surface-raised)] ${border} ${overRing} [grid-template-columns:38px_1fr_76px_auto] md:[grid-template-columns:52px_1fr_90px_150px_92px_18px] ${reveal.className ?? ""}`}
+          className={`${ROW_SHELL_GRID} ${door ? "max-md:rounded-b-none md:min-w-0 md:flex-1" : ""} text-left gap-[10px] md:gap-[16px] py-[10px] md:py-[12px] px-[12px] md:px-[18px] md:cursor-pointer bg-[color:var(--surface)] hover:bg-[color:var(--surface-raised)] [--row-bg:var(--surface)] hover:[--row-bg:var(--surface-raised)] ${border} ${overRing} [grid-template-columns:38px_1fr_76px_auto] md:[grid-template-columns:52px_1fr_90px_150px_92px_18px] ${setIcons ? "lg:[grid-template-columns:52px_1fr_90px_150px_100px_76px_18px]" : ""} ${reveal.className ?? ""}`}
         >
-          <CollectionRowCells card={c} showPrice={showPrice} showAdded={showAdded} />
+          <CollectionRowCells card={c} showPrice={showPrice} showAdded={showAdded} setIcons={setIcons} />
           {/* The desktop chevron, the row's last column. */}
           <span className="hidden md:block text-[14px]" style={{ color: "var(--fg-faint)" }}>
             ›
@@ -167,7 +175,7 @@ function foilSpokenOf(c: BrowseListCard): string {
  * What a collection row says aloud: the cells (`CollectionRowCells`) draw cost pips, bracket marks, the rarity dot
  * and the availability marker SILENTLY, so whichever control hosts them speaks this. `/collection` makes it the row
  * button's name; Settings' Kept back row (a div with a ✕) makes it the ✕'s description. One definition, so the two
- * cannot drift. `spokenPrice` is the sorted-by figure, spoken last, or null.
+ * cannot drift. `spokenPrice` is the price (or the sorted-by figure), spoken last, or null.
  */
 export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | null = null): string {
   return availabilityCopy.collection.rowAria(
@@ -180,7 +188,7 @@ export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | nul
     // face, never capped, and answers `no mana cost` for a land — which is the
     // honest reading of the empty cell, where the old land branch said nothing
     // and left silence indistinguishable from a missing label.
-    `${c.primarySetCode}, ${c.rarity}, ${spokenManaCost(c.manaCost)}`,
+    `${c.primarySetCode}, ${c.printedRarity ?? c.rarity}, ${spokenManaCost(c.manaCost)}`,
     // Clause lands LAST, and only when there is one — a free card
     // produces today's exact string, unchanged.
     (c.availability ? markerAria(c.availability, { nameless: true }) : null) ?? undefined,
@@ -195,8 +203,7 @@ export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | nul
     // otherwise simply lose. Spoken in FULL — `you own both` rather than the phone's
     // `both yours` — because the shortening is about pixels and nothing here has any.
     c.comboPartner ? comboClauseSpoken(c.comboPartner.name, "ownBoth") : null,
-  // The price, last and only while sorted by it: it explains the order, and the figure
-  // drawn beside the type line is aria-hidden.
+  // The price, last: only while sorted by it, or always with `setIcons`. The drawn figure is aria-hidden.
   ) + (spokenPrice ? `, ${spokenPrice}` : "");
 }
 
@@ -205,7 +212,7 @@ export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | nul
  * the ONE drawing of a collection row's content, used by `/collection` (with the chevron) and by Settings' Kept back
  * (with a ✕ to let the card go), so the two rows are the same component, not a copy.
  */
-export function CollectionRowCells({ card: c, showPrice = false, showAdded = false }: { card: BrowseListCard; showPrice?: boolean; showAdded?: boolean }) {
+export function CollectionRowCells({ card: c, showPrice = false, showAdded = false, setIcons = null }: { card: BrowseListCard; showPrice?: boolean; showAdded?: boolean; setIcons?: Readonly<Record<string, string>> | null }) {
   const tally = foilTallyOf(c);
   return (
     <>
@@ -294,11 +301,11 @@ export function CollectionRowCells({ card: c, showPrice = false, showAdded = fal
         {/* Mobile type line — §Row: Type Line (mobile): 11.5px, --fg-faint, truncate.
             UNTOUCHED by combo awareness: `/collection` draws a 16px marker in the cluster
             rather than a sentence, so nothing yields and this line stays as it was. */}
-        {showPrice || showAdded ? (
-          // Sorted by price or date added, the figure leads the line and never truncates; the type gives way.
+        {(setIcons && c.kind !== "token") || showPrice || showAdded ? (
+          // Sorted by price or date added (or always, with `setIcons`), the figure leads the line and never truncates; the type gives way.
           <span className="flex md:hidden min-w-0 items-baseline gap-[6px]">
-            {showPrice ? (
-              <PriceFigure code={c.price} className="font-mono text-[11px] font-medium" />
+            {setIcons || showPrice ? (
+              <PriceFigure code={setIcons && c.kind === "token" ? undefined : c.price} className="font-mono text-[11px] font-medium" />
             ) : (
               <DateFigure card={c} className="font-mono text-[11px] font-medium" />
             )}
@@ -331,7 +338,43 @@ export function CollectionRowCells({ card: c, showPrice = false, showAdded = fal
           <CostPips cost={c.manaCost} size={COST_PIP_SIZE} cap={COST_PIP_CAP} />
         ) : null}
       </span>
-      <SetRarityColumn card={c} showPrice={showPrice} showAdded={showAdded} />
+      {setIcons ? <SetPriceColumns card={c} icons={setIcons} /> : <SetRarityColumn card={c} showPrice={showPrice} showAdded={showAdded} />}
+    </>
+  );
+}
+
+/** The set and price columns, the same on every sort. */
+function SetPriceColumns({ card, icons }: { card: BrowseListCard; icons: Readonly<Record<string, string>> }) {
+  // A token has no price here.
+  const price = card.kind === "token" ? undefined : card.price;
+  return (
+    <>
+      {/* Phone: the symbol centered over its code, in one fixed 28px column, so both line up down the list. */}
+      <span className="flex md:hidden w-[28px] flex-col items-center gap-[3px]">
+        <SetSymbol card={card} icons={icons} />
+        <span className="font-mono text-[10.5px] leading-none tracking-[0.04em]" style={{ color: "var(--fg-faint)" }}>
+          {card.primarySetCode}
+        </span>
+      </span>
+
+      {/* From md the price leads the type; from lg it has a right-aligned column of its own. */}
+      <span className="hidden md:flex min-w-0 items-baseline gap-[8px]">
+        <span className="contents lg:hidden">
+          <PriceFigure code={price} className="font-mono text-[11.5px] font-medium" />
+        </span>
+        <span className="min-w-0 truncate font-sans text-[12.5px]" style={{ color: "var(--fg-muted)" }}>
+          {card.typeLine}
+        </span>
+      </span>
+      <span className="hidden lg:flex justify-end whitespace-nowrap">
+        <PriceFigure code={price} className="font-mono text-[12.5px] font-medium" />
+      </span>
+      <span className="hidden md:flex items-center gap-[8px]">
+        <SetSymbol card={card} icons={icons} />
+        <span className="font-mono text-[11px]" style={{ color: "var(--fg-faint)" }}>
+          {card.primarySetCode}
+        </span>
+      </span>
     </>
   );
 }

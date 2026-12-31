@@ -2350,8 +2350,15 @@
     {
       "idx": 338,
       "version": "7",
-      "when": 1798708112118,
-      "tag": "0338_new_cards_flag",
+      "when": 1798707767417,
+      "tag": "0338_collection_same_info_flag",
+      "breakpoints": true
+    },
+    {
+      "idx": 339,
+      "version": "7",
+      "when": 1798708961234,
+      "tag": "0339_new_cards_flag",
       "breakpoints": true
     }
   ]

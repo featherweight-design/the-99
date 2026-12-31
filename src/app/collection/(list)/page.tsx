@@ -19,6 +19,10 @@ import { loadOwnedSetMeta } from "../../../lib/collection/browse-read";
 import { CollectionClient } from "../../../components/collection/collection-client";
 import { encodeCollection } from "../../../lib/collection/list-wire";
 import { loadCollectionList } from "../../../lib/collection/payload";
+import { sameInfoEnabled } from "../../../lib/collection/same-info-flag";
+import { loadSetIcons } from "../../../lib/collection/set-icons";
+import { loadPrintedRarities } from "../../../lib/collection/printed-rarity";
+import { withPrintedRarity } from "../../../lib/collection/with-printed-rarity";
 import { savedListToken } from "../../../lib/collection/saved-token";
 import { pageWindowIds } from "../../../lib/collection/window";
 import { parseSortCookie, withStoredSort } from "../../../lib/collection/sort-options";
@@ -61,12 +65,13 @@ export default async function CollectionPage({
   };
   // The reader's store (store preference): Mana Pool when they chose none or the read fails.
   const storeRead = readerStoreForPage(userId);
-  const [{ cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck, arrivals] = await Promise.all([
-    // The heaviest read on this page by an order of magnitude, which is why it
-    // is the one cached across visits.
-    // THE DECK-DEPENDENT HALF IS NOT SAVED. `comboPartner` means "both halves owned AND no single
-    // deck holds both", so `loadCollectionList` keeps the pairs and reads the decks on every visit.
-    perf.timed("list", () => storeRead.then((store) => loadCollectionList(userId, store, "visit", env))),
+  // The heaviest read on this page by an order of magnitude, which is why it
+  // is the one cached across visits.
+  // THE DECK-DEPENDENT HALF IS NOT SAVED. `comboPartner` means "both halves owned AND no single
+  // deck holds both", so `loadCollectionList` keeps the pairs and reads the decks on every visit.
+  const listRead = perf.timed("list", () => storeRead.then((store) => loadCollectionList(userId, store, "visit", env)));
+  const [{ cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck, arrivals, setIcons, rarities] = await Promise.all([
+    listRead,
     // Set names + release dates for the Set ▾ panel (#86).
     perf.timed("ownedSets", () => loadOwnedSetMeta(userId)),
     // One aggregate for the whole page — never per row (Addendum 2).
@@ -97,6 +102,10 @@ export default async function CollectionPage({
           return [];
         })
       : [],
+    // The set symbols the tiles and rows draw, for the sets on the list (its tokens' too): null with the switch off.
+    sameInfoEnabled(env) ? listRead.then(({ cards }) => perf.timed("setIcons", () => loadSetIcons(cards))) : null,
+    // The rarity of each held printing that is not its card's own, which the symbols are colored by.
+    sameInfoEnabled(env) ? perf.timed("rarities", () => loadPrintedRarities(userId)) : null,
   ]);
   // Free by the availability the list draws, less any card a draft already lists. No deck, no line.
   const newCards = availability && findADeck?.hasDeck ? newCardsLine(arrivals, availability, new Date().getTime()) : null;
@@ -131,7 +140,7 @@ export default async function CollectionPage({
     }
   }
   const strip = receipt ? <PreconPickReceipt receipt={receipt} /> : null;
-  const keep = pageWindowIds(cards, availability, withStoredSort((key) => query.get(key), viewHint.sort));
+  const keep = pageWindowIds(withPrintedRarity(cards, rarities), availability, withStoredSort((key) => query.get(key), viewHint.sort));
   // A token row's draw fields always ship: `/api/collection-fields` answers for card ids only, and a reader holds few tokens.
   for (const c of cards) if (c.kind === "token") keep.add(c.oracleId);
   const wire = await perf.timed("encode", async () => encodeCollection(cards, availability, keep));
@@ -166,6 +175,8 @@ export default async function CollectionPage({
           ownedSets={ownedSets}
           availabilityOk={availability !== null}
           pricesFailed={pricesFailed}
+          setIcons={setIcons}
+          rarities={rarities}
           viewHint={viewHint}
           savedToken={savedToken}
           findADeck={findADeck}

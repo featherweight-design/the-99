@@ -285,6 +285,7 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   ownedSets,
   availabilityOk,
   pricesFailed = false,
+  setIcons = null,
   viewHint = NO_VIEW_HINT,
   savedToken = null,
   findADeck = null,
@@ -313,9 +314,11 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
   availabilityOk: boolean;
   /**
    * The page's price read failed (F1). Price stays selectable and sorts every card as silent,
-   * which is A to Z, and one line under the result line says so while that sort is chosen.
+   * which is A to Z, and one line under the result line says so while that sort is chosen (with `setIcons`, on every sort, since every sort draws prices).
    */
   pricesFailed?: boolean;
+  /** Set symbols by set code, for a reader whose tiles and rows show the same facts on every sort (`same-info-flag.ts`); null is the look before it. */
+  setIcons?: Readonly<Record<string, string>> | null;
   /**
    * What the page read from the two view cookies (`ui/view-cookie`): the stored view choice and
    * whether the window was wide on a past visit. Hints for the SERVER render only; absent, the
@@ -868,9 +871,9 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
         onViewChange={chooseAndKeepView}
         menu={<CollectionCardsMenu counts={holdingCounts} filtered={anyFilterActive} />}
       />
-      {pricesFailed && sort === "price" ? (
+      {pricesFailed && (setIcons || sort === "price") ? (
         <p className="px-[12px] md:px-[34px] pt-[6px] md:pt-[10px] font-mono text-[11.5px] md:text-[11px]" style={{ color: "var(--fg-faint)" }}>
-          {collectionPriceCopy.readFailed}
+          {sort === "price" ? collectionPriceCopy.readFailed : collectionPriceCopy.readFailedOtherSort}
         </p>
       ) : null}
 
@@ -917,16 +920,16 @@ const CollectionBrowserBody = memo(function CollectionBrowserBody({
         // (`mayBeHidden`), or a phone downloads a screen of art it never shows.
         <>
           <div className="hidden md:block">
-            <GridView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} mayBeHidden findADeck={findADeckButtons} />
+            <GridView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} setIcons={setIcons} mayBeHidden findADeck={findADeckButtons} />
           </div>
           <div className="md:hidden">
-            <RowsView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} findADeck={findADeckButtons} />
+            <RowsView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} setIcons={setIcons} findADeck={findADeckButtons} />
           </div>
         </>
       ) : resolvedView === "rows" ? (
-        <RowsView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} findADeck={findADeckButtons} />
+        <RowsView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} setIcons={setIcons} findADeck={findADeckButtons} />
       ) : (
-        <GridView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} findADeck={findADeckButtons} />
+        <GridView cards={windowed} totalCards={sorted.length} onShowMore={showMore} revealFrom={revealFrom} onOpen={onOpen} pendingOracleId={pendingOracleId} busy={!complete} showPrice={sort === "price"} showAdded={sort === "added"} setIcons={setIcons} findADeck={findADeckButtons} />
       )}
       </HoverPreviewProvider>
       {!complete && fieldsFailed ? (

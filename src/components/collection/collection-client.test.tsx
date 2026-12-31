@@ -28,7 +28,7 @@ vi.mock("./browser", () => ({
   CollectionBrowser: ({ cards }: { cards: BrowseListCard[] }) => (
     <ul>
       {cards.map((c) => (
-        <li key={c.oracleId} data-testid={c.oracleId}>
+        <li key={c.oracleId} data-testid={c.oracleId} data-rarity={c.printedRarity ?? c.rarity}>
           {c.primarySetCode} · {c.printedName ?? c.name} · {c.imageUri ?? "no art"}
         </li>
       ))}
@@ -58,7 +58,7 @@ function wireOf(cards: BrowseListCard[]) {
   return encodeCollection(cards, byCard);
 }
 
-function mount(input?: BrowseListCard[] | CollectionWire) {
+function mount(input?: BrowseListCard[] | CollectionWire, rarities?: Record<string, string>) {
   const wire = input === undefined || Array.isArray(input)
     ? wireOf(input ?? [card("o1", "Smothering Tithe"), card("o2", "Sol Ring")])
     : input;
@@ -67,11 +67,23 @@ function mount(input?: BrowseListCard[] | CollectionWire) {
       wire={wire}
       ownedSets={[]}
       availabilityOk
+      rarities={rarities}
     />,
   );
 }
 
 describe("CollectionClient", () => {
+  // The symbol's color is the drawn printing's, so a pick that moves the card to another set moves its rarity too.
+  it("draws each card with the rarity of the printing it shows, a picked one included", () => {
+    mount(undefined, { "o1|ELD": "mythic", "o2|RVR": "uncommon" });
+    expect(screen.getByTestId("o1").dataset.rarity).toBe("rare");
+    expect(screen.getByTestId("o2").dataset.rarity).toBe("uncommon");
+    act(() => {
+      fireArtChange?.("o1", { primarySetCode: "ELD", imageUri: null, printedName: null });
+    });
+    expect(screen.getByTestId("o1").dataset.rarity).toBe("mythic");
+  });
+
   it("draws the picked printing on that card and leaves the rest alone", () => {
     mount();
     act(() => {
