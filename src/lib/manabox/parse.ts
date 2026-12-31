@@ -251,10 +251,11 @@ export function missingRequiredColumn(csvText: string): "Name" | "Quantity" | nu
 }
 
 /**
- * Reads a collection export. ManaBox `list` rows, readable or not, are left out, their copies counted in `listCards`: counting them
- * as cards would call a wishlist owned. When no other row can be read, the lists are read instead: that player keeps
- * their cards in lists, and an upload with no cards would only fail. A deck import passes `keepLists`, because what a
- * player pastes as a deck is the deck, owned or not.
+ * Reads a collection export. ManaBox `list` rows, readable or not, are left out: counting them as cards would call a
+ * wishlist owned. `listCards` is the copies they held, an unreadable row counted as one, so it is 0 only when no list was
+ * left out. When no other row can be read, the lists are read instead: that player keeps their cards in lists, and an
+ * upload with no cards would only fail. A deck import passes `keepLists`, because what a player pastes as a deck is the
+ * deck, owned or not.
  */
 export function parseCollectionCsv(
   csvText: string,
@@ -324,6 +325,6 @@ export function parseCollectionCsv(
   if (held.rows.length === 0) {
     return { rows: listed.rows, errors: [...held.errors, ...listed.errors].sort((a, b) => a.line - b.line), listCards: 0 };
   }
-  return { ...held, listCards: listed.rows.reduce((n, r) => n + r.quantity, 0) };
+  return { ...held, listCards: listed.rows.reduce((n, r) => n + r.quantity, listed.errors.length) };
 }
 
