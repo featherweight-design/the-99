@@ -14,7 +14,7 @@ import { acceptWishlistOfferAction, dismissWishlistOfferAction } from "../../app
 
 const copy = wishlistCopy.page;
 
-/** The one localStorage list of folded boxes on this browser: `hand` or a deck's id (keys addendum W). */
+/** The one localStorage list of folded boxes on this browser: `hand`, `precons` (the price alerts) or a deck's id (keys addendum W). */
 export const WISHLIST_FOLD_KEY = "the99.wishlist.folded";
 
 /** A box of the split tab: `Added by you` (deckId null) or one deck's. */

@@ -39,6 +39,10 @@ import { useState } from "react";
 import { CopyLines } from "../../copy-lines";
 import { mirrorUrl } from "../../../lib/url/mirror";
 import { EditionSwitch } from "./edition-switch";
+import { PreconPriceBlock } from "./precon-price";
+import { PreconAlertDialog } from "./precon-alert";
+import { deckPriceKey } from "../../../lib/precons/price-key";
+import type { EditionPrices } from "../../../lib/precons/price-view";
 import { PreconOverview } from "./precon-overview";
 import type { PreconOverview as PreconOverviewData } from "../../../lib/precons/overview-read";
 import { parseEdition, type PreconEdition } from "../../../lib/precons/edition";
@@ -97,7 +101,11 @@ export function byCard(cards: OpenPreconCard[]): ByCard[] {
   return [...merged.values()];
 }
 
-export function OpenPreconView({ precon, fromNew, edition: initialEdition = "regular", overview = null, upgrade = null, early = null, buy = false }: {
+export function OpenPreconView({ precon, fromNew, edition: initialEdition = "regular", overview = null, upgrade = null, early = null, buy = false, prices = null, pushOn = false }: {
+  /** The box's price at the reader's store by edition; null (not listed there, or the switch is off) keeps the store search line. */
+  prices?: EditionPrices | null;
+  /** Whether an alert's news also reaches this reader as a push. */
+  pushOn?: boolean;
   precon: Loaded;
   /**
    * An early decklist (announcements STATES 3.3): view-only, so no Start, no Link a deck and no Overview; its dashed
@@ -135,6 +143,8 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
     setChosen(liveEdition);
   }
   const edition: PreconEdition = precon.collector ? chosen : "regular";
+  const price = prices?.[edition] ?? null;
+  const [alerting, setAlerting] = useState(false);
   const pickEdition = (next: PreconEdition) => {
     // Only `edition` is this page's to write; Regular, the default, is its absence.
     const live = new URLSearchParams(window.location.search);
@@ -246,7 +256,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
                 {copy.open.meta(ident, row.setCode, precon.setName, row.releaseDate ? preconDate(row.releaseDate) : "")}
               </span>
               {/* Set release R14: the store's sealed search for this deck. Not on an early list (not on sale yet). */}
-              {buy && !early && <span className="pt-[2px]"><BuyPrecon query={row.name} /></span>}
+              {buy && !early && !price && <span className="pt-[2px]"><BuyPrecon query={row.name} /></span>}
             </div>
             {/* R3 K7: a ghost beside Start at 900; docked beside it at 390, inside Start's dock. An early list has neither. */}
             {!early && linkDeck("hidden h-[40px] flex-none rounded-[8px] px-[16px] text-[13px] md:inline-flex md:items-center")}
@@ -271,6 +281,7 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
               )}
             </div>
           )}
+          {price && !early && <PreconPriceBlock deck={row.name} price={price} onAlert={() => setAlerting(true)} />}
           {/* Where the edition switch would sit: an early list has no Collector's Edition. */}
           {early && <EarlyBand lead={early.lead} tail={early.tail} postUrl={early.postUrl} />}
           {!precon.hasCollection && <EmptyCollectionBand />}
@@ -341,6 +352,9 @@ export function OpenPreconView({ precon, fromNew, edition: initialEdition = "reg
           </div>
         </header>
 
+        {alerting && prices && price && (
+          <PreconAlertDialog deck={{ key: deckPriceKey(row.setCode, row.name), name: row.name }} prices={prices} initial={edition} pushOn={pushOn} onClose={() => setAlerting(false)} />
+        )}
         {/* The key: the owned dot every row and tile draws, foil while one is in view, and the `!` while a listed card
             is not legal, in the house key box on Collection's grid. A friend's deck draws the same entries, foil aside. */}
         <div className="px-[16px] pt-[10px] md:px-[26px]">

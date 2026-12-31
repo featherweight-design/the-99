@@ -60,7 +60,10 @@ export function WishlistView({
   newestAsOf = null,
   decks = null,
   offer = 0,
+  precons = null,
 }: {
+  /** The precon price alerts' box, first on the tab; null with none set. */
+  precons?: React.ReactNode;
   tiles: WishlistViewTile[];
   notices: WishlistViewNotice[];
   hasFriend: boolean;
@@ -175,6 +178,7 @@ export function WishlistView({
 
           {offer > 0 && <CartOffer cards={offer} onAdded={onWant} onFailure={(what) => onFailure(what === "add" ? "offer" : "offerDismiss")} />}
 
+          {precons && !searching && <div className="px-[14px] pt-[16px] md:px-[34px] md:pt-[22px]">{precons}</div>}
           {tiles.length > 0 ? (
             <>
               {/* On a phone the open panel covers this row, so it is not drawn then (WP2). */}

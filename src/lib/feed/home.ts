@@ -16,6 +16,7 @@
  * `homeFeedAfter` is the visit's two writes, for `after()`: `markFeedSeen` (writes only while an unseen item exists)
  * and `noticeTradeMatches` (idempotent). Neither runs during the render, and neither reaches the cached path.
  */
+import { preconDrop, type PreconDrop } from "./precon-drop";
 import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "../../db";
@@ -103,6 +104,8 @@ export type FeedView = {
   owned: { owned: number; of: number } | null;
   /** A price drop's two figures, in cents. */
   drop: { fromCents: number; toCents: number; /** `SLD 2125` when the wishlist entry named a printing; null for "any printing". */ printing: string | null } | null;
+  /** A precon's price alert (kind `price-drop`, `precon-drop.ts`); absent on a card's drop, whose figures are `drop`. */
+  precon?: PreconDrop;
   /** A combo's two pieces by name, the piece the reader's write added, and its Spellbook variant (what the press opens the sheet for). */
   combo: { pieces: [string, string]; added: string; variantId: string | null } | null;
   /**
@@ -359,6 +362,10 @@ export function toViews(
     const friend = item.friend;
     switch (item.kind) {
       case "price-drop": {
+        const precon = preconDrop(item.data);
+        if (precon) {
+          return { ...base, card: (precon.file && found.precons.get(precon.file)) || null, outbound: precon.url, precon, ...(store === "manapool" ? {} : { store }) };
+        }
         const from = num(item.data.fromCents);
         const to = num(item.data.toCents);
         const set = typeof item.data.setCode === "string" ? item.data.setCode : null;
@@ -407,6 +414,9 @@ export function toViews(
 export async function lookups(userId: string, items: readonly FeedItem[], q: Executor, _env: NodeJS.ProcessEnv, store: Store) {
   const codes = items.flatMap((i) => (i.kind === "new-set" ? [i.code] : []));
   const files = items.flatMap((i) => (i.kind === "new-precon" ? [i.fileName] : []));
+  // A price alert's deck is drawn with its commander, as a new precon is; how much of it the reader owns is not said.
+  const alerted = items.flatMap((i) => (i.kind === "price-drop" ? preconDrop(i.data)?.file ?? [] : []));
+  const faces = [...new Set([...files, ...alerted])];
   const ids = [
     ...new Set(
       items.flatMap((i) => {
@@ -424,7 +434,7 @@ export async function lookups(userId: string, items: readonly FeedItem[], q: Exe
   const run = <R extends Record<string, unknown>>(query: SQL, when: boolean) => (when ? q.execute<R>(query).then((r) => r.rows as R[]) : Promise.resolve([] as R[]));
   const [setRows, preconRows, ownedRows, cardRows, art, tradeSides] = await Promise.all([
     run<CardRow & { code: string; size: number | null }>(setCardsQuery(codes), codes.length > 0),
-    run<CardRow & { file_name: string }>(preconCommandersQuery(files), files.length > 0),
+    run<CardRow & { file_name: string }>(preconCommandersQuery(faces), faces.length > 0),
     run<{ file_name: string; total: number; owned: number }>(preconOwnedQuery(userId, files), files.length > 0),
     run<CardRow>(feedCardsQuery(ids), ids.length > 0),
     chainArt(userId, null, ids, store),

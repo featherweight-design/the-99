@@ -16,7 +16,14 @@ const h = vi.hoisted(() => ({
   cookies: {} as Record<string, string>,
   listOpts: [] as unknown[],
   early: undefined as Record<string, unknown> | undefined,
+  names: undefined as Record<string, string[]> | undefined,
+  pricesOn: false,
+  prices: vi.fn(),
 }));
+vi.mock("../../../../lib/precons/price-flag", () => ({ preconPricesEnabled: () => h.pricesOn }));
+vi.mock("../../../../lib/precons/price-read", () => ({ loadPreconPrices: h.prices, pricePushOn: async () => false }));
+vi.mock("../../../../lib/stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
+vi.mock("../price-actions", () => ({ savePreconAlertAction: vi.fn() }));
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name in h.cookies ? { value: h.cookies[name] } : undefined) }),
@@ -55,6 +62,7 @@ vi.mock("../../../../lib/precons/announced-read", () => ({
       // A set whose lists have landed has left the group on its release day; its lists line is still the banner's to clear.
       arrivals: [{ fileName: "TRC_A", name: "A", setCode: "trc", setName: "Star Trek Commander", releasesOn: "2026-11-13", arrivedAt: recent, listsSeen: h.allSeen }],
       ...(h.early ? { early: h.early } : {}),
+      ...(h.names ? { names: h.names } : {}),
     };
   },
 }));
@@ -64,6 +72,8 @@ vi.mock("../../../../lib/precons/upcoming", async (orig) => ({
 }));
 
 import PreconsPage from "./page";
+import { NamedPricesHost } from "../../../../components/decks/precons/precon-alert";
+import { NamedPrices } from "./named-prices";
 import { PreconsDown } from "../../../../components/decks/precons/precons-down";
 import { PreconListView } from "../../../../components/decks/precons/precon-list-view";
 import { PreconPickView } from "../../../../components/decks/precons/precon-pick-view";
@@ -74,7 +84,9 @@ const visit = async (query: Record<string, string> = {}) => {
   const el = (await PreconsPage({ searchParams: Promise.resolve(query) })) as ReactElement<Record<string, unknown>>;
   if (el.type !== Fragment) return el;
   const children = el.props.children as ReactElement<Record<string, unknown>>[];
-  return children[children.length - 1];
+  const last = children[children.length - 1];
+  // The list sits in the named decks' prices, which draw it alone or inside their host.
+  return last.type === NamedPrices ? ((await NamedPrices(last.props as Parameters<typeof NamedPrices>[0])) as ReactElement<Record<string, unknown>>) : last;
 };
 const DAY = new Date().toISOString().slice(0, 10);
 const runAfters = async () => { for (const fn of h.afters.splice(0)) await fn(); };
@@ -94,6 +106,26 @@ describe("/decks/precons, upcoming precons", () => {
     expect(announced.newCodes).toEqual(["mdc"]);
     expect(announced.opensByItself).toBe(true);
     expect(el.props.newFileNames).toEqual(["TRC_A"]);
+  });
+
+  it("prices the named decks beside the cached payload, and draws the plain list with the switch off or a failed read", async () => {
+    h.names = { mdc: ["Shadow Court"] };
+    expect((await visit()).type).toBe(PreconListView);
+    expect(h.prices).not.toHaveBeenCalled();
+    h.pricesOn = true;
+    const prices = { "MDC:shadowcourt": { regular: { lowCents: 6964 } } };
+    h.prices.mockResolvedValue(prices);
+    const el = await visit();
+    expect(h.prices.mock.lastCall?.slice(0, 3)).toEqual(["u1", "manapool", ["MDC:shadowcourt"]]);
+    const host = el.props.children as ReactElement<Record<string, unknown>>;
+    expect(host.type).toBe(NamedPricesHost);
+    expect(host.props).toMatchObject({ prices, pushOn: false, decks: [{ key: "MDC:shadowcourt", name: "Shadow Court" }] });
+    expect((host.props.children as ReactElement).type).toBe(PreconListView);
+    h.prices.mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await visit()).type).toBe(PreconListView);
+    h.pricesOn = false;
+    h.names = undefined;
   });
 
   it("hands the view the Announced head's stored press from its cookie, and only a press it knows", async () => {

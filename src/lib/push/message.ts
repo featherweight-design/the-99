@@ -12,7 +12,9 @@
  * and a later post never replaces an earlier one on the device, #3894).
  */
 import { formatCents } from "../decks/price";
+import { feedCopy } from "../copy/feed";
 import { pushCopy, type LogResult } from "../copy/push";
+import { dollars } from "../precons/price-view";
 import { announceWords, NO_DEVICE, saleWords, type SaleDevice } from "./sale-words";
 import type { DropSale } from "../feed/drop-lines";
 import { clockWords, weekdayWords } from "../time/clock";
@@ -29,7 +31,9 @@ export type PushItem =
   | { kind: "release"; key: string; batch: string; name: string; fitDecks?: number; decks: number; image: string | null; href: string }
   /** A Card of the week piece (Lore handoff S1): its title and hook, the card's image, and its page. */
   | { kind: "lore"; key: string; batch: string; title: string; hook: string; image: string | null; href: string }
-  | { kind: "price-drop"; key: string; batch: string; oracleId: string; card: string; wasCents: number; nowCents: number; image: string | null; printing?: string | null }
+  | { kind: "price-drop"; key: string; batch: string; oracleId: string; card: string; wasCents: number; nowCents: number; image: string | null; printing?: string | null; precon?: undefined }
+  /** A precon at or under its alert: `card` is the deck's name. `wasCents` is null when nothing dearer came before. */
+  | { kind: "price-drop"; key: string; batch: string; card: string; wasCents: number | null; nowCents: number; image: string | null; precon: { alertCents: number; quantity: number | null } }
   | { kind: "trade-match"; key: string; batch: string; friend: string; publicId: string; oracleId: string; card: string; image: string | null; askable: boolean }
   | { kind: "spare-request"; key: string; batch: string; friend: string; card: string; image: string | null; answer?: "yes" | "no"; offer?: true }
   /** A friend's trade event (friend trades PR 2): `theirs` and `yours` are the round's card names already joined (`cardList`); `image` is the friend's first card. */
@@ -95,7 +99,7 @@ export type CollapseMode = "live" | "release";
 export function collapse(items: readonly PushItem[], mode: CollapseMode): PushItem[][] {
   const groups = new Map<string, PushItem[]>();
   for (const item of items) {
-    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "spare-share" || item.kind === "rule_zero_seat" || isSaleItem(item) || isPostItem(item) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : item.kind === "admin_attention" ? item.kind : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
+    const id = item.kind === "spare-request" || item.kind === "trade" || item.kind === "spare-share" || item.kind === "rule_zero_seat" || isSaleItem(item) || isPostItem(item) || (item.kind === "price-drop" && item.precon) ? `${item.kind}\u0000${item.key}` : item.kind === "rule_zero_log" ? `${item.kind}\u0000${item.batch}` : item.kind === "admin_attention" ? item.kind : mode === "release" ? item.kind : `${item.kind}\u0000${item.batch}`;
     const g = groups.get(id);
     if (g) g.push(item);
     else groups.set(id, [item]);
@@ -142,6 +146,11 @@ export function toMessage(group: readonly PushItem[], device: SaleDevice = NO_DE
     }
     case "price-drop": {
       const drops = group as (typeof first)[];
+      if (first.precon) {
+        // Never collapsed: one alert, one push, tagged by its key so it never replaces another deck's or the wishlist's.
+        const body = c.one.preconAlert.body(first.wasCents === null ? null : formatCents(first.wasCents), formatCents(first.nowCents), feedCopy.home.line.preconAlert(dollars(first.precon.alertCents), first.precon.quantity));
+        return home(`price-drop:${first.key}`, keys, c.one.priceDrop.title(first.card), body, { image: first.image });
+      }
       if (n === 1) {
         return home("price-drop", keys, c.one.priceDrop.title(first.card), c.one.priceDrop.body(formatCents(first.wasCents), formatCents(first.nowCents), first.printing), { openCard: first.oracleId, image: first.image });
       }

@@ -35,6 +35,25 @@ describe("a release's row (Set release R9)", () => {
   });
 });
 
+describe("a precon's price alert", () => {
+  const precon = { name: "Seal the Deal Premium Edition", alertCents: 9500, toCents: 9400, fromCents: 10700, quantity: 2, url: "https://manapool.com/sealed/x", file: null };
+  const row = (over: Partial<typeof precon> | { fromCents: null; quantity: null } = {}, store?: "tcgplayer") => list(<FeedItemRow item={view({ kind: "price-drop", card: null, outbound: precon.url, precon: { ...precon, ...over }, ...(store ? { store } : {}) })} now={NOW} />);
+  it("says the drop, the alert and how few are left, with no commander shown yet", () => {
+    const { container } = row();
+    expect(screen.getByText(feedCopy.home.title.priceDrop(precon.name))).toBeInTheDocument();
+    expect(container.textContent).toContain("$107.00");
+    expect(container.textContent).toContain("$94.00");
+    expect(container.textContent).toContain(feedCopy.home.line.preconAlert("$95", 2));
+    expect(container.querySelector("a[data-feed-picture]")).toHaveAttribute("href", precon.url);
+  });
+  it("draws no arrow without a dearer price before, nor a count the store does not give", () => {
+    const { container } = row({ fromCents: null, quantity: null }, "tcgplayer");
+    expect(container.querySelector("[data-feed-drop]")?.textContent).toBe("$94.00");
+    expect(container.textContent).toContain(feedCopy.home.line.preconAlert("$95", null));
+    expect(container.textContent).toContain("TCGplayer");
+  });
+});
+
 describe("FeedItemRow", () => {
   it("draws the kicker, the age, the title and the line, with the accent diamond while unseen", () => {
     const { container } = list(<FeedItemRow item={view({ name: "Secrets of Strixhaven", setSize: 288, href: "/collection/sets/sos" })} now={NOW} />);

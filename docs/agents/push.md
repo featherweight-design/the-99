@@ -231,7 +231,7 @@ six buzzes in a second). Held items now go out by slot, in the device's zone (`S
   changes the rules (`postRank` = `RULES_RANK`).
 - **10:00, the week's story**: Card of the week and a set release. Card of the week goes up at 08:00 Central (09:00 Eastern); its
   slot holds it to 10:00 there too, so it lands at 10:00 in every zone at or west of UTC-4; further east it is already past 10:00 and goes live.
-- **12:00, news**: price drop, new set, new precon, and every other Wizards post.
+- **12:00, news**: price drop (a precon's price alert too), new set, new precon, and every other Wizards post.
 
 A kind's hold runs from 21:00 to ITS slot's hour, so news that arrives at 10:30 also waits for noon, while a friend's ask after
 09:00 goes at once (`PER_DEVICE` is a share per kind, so a night's waiting news cannot crowd it out of a run). Until its slot an item's row is untouched (neither sent nor covered); at the slot, what waited is one message per

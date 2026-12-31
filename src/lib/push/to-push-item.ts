@@ -43,6 +43,10 @@ export function toPushItem(view: FeedView, batch: string): PushItem | null {
       if (!view.lore || !view.href) return null;
       return { ...base, kind: "lore", title: view.lore.title, hook: view.lore.hook, image: card?.image ?? null, href: view.href };
     case "price-drop":
+      if (view.precon) {
+        const p = view.precon;
+        return { ...base, kind: "price-drop", card: p.name, wasCents: p.fromCents, nowCents: p.toCents, image: card?.image ?? null, precon: { alertCents: p.alertCents, quantity: p.quantity } };
+      }
       if (!card || !view.drop) return null;
       return { ...base, kind: "price-drop", oracleId: card.oracleId, card: card.name, wasCents: view.drop.fromCents, nowCents: view.drop.toCents, image: card.image, printing: view.drop.printing };
     case "trade-match":

@@ -32,6 +32,7 @@ import type { DeckSlot } from "../../../lib/announcements/named-decks";
 import type { PreconRow } from "../../../lib/precons/list";
 import Link from "next/link";
 import { PreconTile } from "./precon-tile";
+import { PriceBell, useNamedPrice } from "./precon-price";
 import { CommanderThumb } from "../../ui/commander-thumb";
 import { PendingReporter } from "../../shell/pending-reporter";
 
@@ -279,10 +280,12 @@ function Diamonds() {
  * says `list to come` and the deck's name. It is one spoken phrase.
  */
 function NamedDeckTile({ name, hidden = false }: { name: string; hidden?: boolean }) {
+  // With a price the tile opens (its price sheet), so it takes the solid edge every tile that opens has.
+  const price = useNamedPrice(name);
   return (
     <li
-      aria-label={copy.namedAria(name)}
-      className={`${TILE_SHELL} relative min-w-0 border border-dashed border-[color:var(--border-dashed)] bg-transparent`}
+      aria-label={price ? undefined : copy.namedAria(name)}
+      className={`${TILE_SHELL} relative min-w-0 border ${price ? `border-solid border-[color:var(--border)] bg-[color:var(--surface)] transition-colors md:hover:border-[color:var(--border-strong)] ${TILE_FOCUS_RING}` : "border-dashed border-[color:var(--border-dashed)] bg-transparent"}`}
       data-testid="named-deck-tile"
       hidden={hidden || undefined}
       style={hidden ? { display: "none" } : undefined}
@@ -296,8 +299,18 @@ function NamedDeckTile({ name, hidden = false }: { name: string; hidden?: boolea
         <small className="px-[14px] text-center font-mono text-[9.5px] leading-[1.45] text-[color:var(--fg-faint)] md:text-[10px]">{copy.namedArt}</small>
       </div>
       <CardTileCaption
-        meta={<span className="text-[color:var(--fg-faint)]">{copy.listToCome}</span>}
-        name={name}
+        meta={price ? (
+          <>
+            <span aria-hidden className="text-[color:var(--fg-faint)]">{copy.listToCome}</span>
+            <span aria-hidden className="ml-auto inline-flex items-center gap-[4px] text-[10px] font-semibold text-[color:var(--fg)] md:text-[10.5px]">
+              {price.alerted && <PriceBell size={11} className="text-[color:var(--accent-text)]" />}
+              {price.figure}
+            </span>
+          </>
+        ) : <span className="text-[color:var(--fg-faint)]">{copy.listToCome}</span>}
+        name={price ? (
+          <button type="button" aria-haspopup="dialog" aria-label={price.aria} onClick={price.open} className="block w-full cursor-pointer truncate border-0 bg-transparent p-0 text-left font-[inherit] text-[length:inherit] text-[color:inherit] focus-visible:outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-['']">{name}</button>
+        ) : name}
       />
     </li>
   );
@@ -305,15 +318,24 @@ function NamedDeckTile({ name, hidden = false }: { name: string; hidden?: boolea
 
 /** A named deck in the opened set row (rows view): a dashed row, a plate thumb with the mark, `list to come`. */
 function NamedDeckRow({ name }: { name: string }) {
+  const price = useNamedPrice(name);
   return (
-    <li aria-label={copy.namedAria(name)} className={`${SUB_ROW} border-dashed border-[color:var(--border-dashed)] bg-transparent`} data-testid="named-deck-row">
+    <li aria-label={price ? undefined : copy.namedAria(name)} className={`${SUB_ROW} ${price ? "border-solid border-[color:var(--border)] bg-[color:var(--surface)]" : "border-dashed border-[color:var(--border-dashed)] bg-transparent"}`} data-testid="named-deck-row">
       <span aria-hidden className="flex h-[48px] w-[34px] flex-none items-center justify-center rounded-[3px] border border-solid border-[color:var(--border)] bg-[color:var(--surface-sunken)]">
         <i className="block h-[6px] w-[6px] rotate-45 bg-[color:var(--fg-locked)]" />
       </span>
-      <span aria-hidden className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className="truncate text-[13.5px] font-semibold text-[color:var(--fg)]">{name}</span>
-        <span className={SUB_META}>{copy.listToCome}</span>
+      <span aria-hidden={price ? undefined : true} className="flex min-w-0 flex-1 flex-col gap-[3px]">
+        {price ? (
+          <button type="button" aria-haspopup="dialog" aria-label={price.aria} onClick={price.open} className={`cursor-pointer truncate border-0 bg-transparent p-0 text-left text-[13.5px] font-semibold text-[color:var(--fg)] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] ${FOCUS_RING}`}>{name}</button>
+        ) : <span className="truncate text-[13.5px] font-semibold text-[color:var(--fg)]">{name}</span>}
+        <span aria-hidden className={SUB_META}>{copy.listToCome}</span>
       </span>
+      {price && (
+        <span aria-hidden className="inline-flex flex-none items-center gap-[5px] pr-[4px] font-mono text-[12px] font-semibold text-[color:var(--fg)]">
+          {price.alerted && <PriceBell size={13} className="text-[color:var(--accent-text)]" />}
+          {price.figure}
+        </span>
+      )}
     </li>
   );
 }

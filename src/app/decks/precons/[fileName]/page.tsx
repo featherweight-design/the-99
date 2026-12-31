@@ -10,6 +10,9 @@ import { cachePageForUser } from "../../../../lib/cache/page-cache";
 import { preconsCopy } from "../../../../lib/copy/precons";
 import { requestFlags } from "../../../../lib/flags/request";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
+import { preconPricesEnabled } from "../../../../lib/precons/price-flag";
+import { deckPriceKey } from "../../../../lib/precons/price-key";
+import { loadPreconPrices, pricePushOn } from "../../../../lib/precons/price-read";
 import { releaseEnabled } from "../../../../lib/releases/flag";
 import { StoreProvider } from "../../../../components/stores/store-provider";
 import { loadOpenPrecon } from "../../../../lib/precons/open-read";
@@ -63,15 +66,26 @@ export default async function OpenPreconPage({ params, searchParams }: Props) {
       return null;
     })
     : Promise.resolve(null);
+  const store = await readerStoreForPage(userId);
+  // The box's price and the reader's alert on it, beside the cached payload too: prices move daily. Off, or a failed read, draws the page as it was.
+  const priceRead = preconPricesEnabled(env)
+    ? Promise.all([loadPreconPrices(userId, store, [deckPriceKey(precon.row.setCode, precon.row.name)]), pricePushOn(userId)]).catch((error) => {
+      // not a fallback: the price is drawn beside the cached payload, never stored in it.
+      console.error("precons: the deck's price could not be read", error);
+      captureServerError("precons.price-read", error);
+      return null;
+    })
+    : Promise.resolve(null);
   // Shown only beside the list it was written for: an ingest can move the list without touching `current`.
   const overview = overviewForList(await overviewRead, renderedPreconList(precon));
   const upgrade = await upgradeRead;
+  const priced = await priceRead;
   // Set release R14 / C24: the buy line reads the reader's store and draws Change store, so the view sits in a provider.
   // It ships with the release (RELEASE_ENABLED): its sealed-search URLs are checked before the flag goes on.
-  const store = await readerStoreForPage(userId);
   return (
     <StoreProvider store={store} canChange>
-      <OpenPreconView precon={precon} fromNew={from === "new"} edition={parseEdition(edition)} overview={overview} upgrade={upgradeOffered(upgrade) ? upgrade : null} buy={releaseEnabled(env)} />
+      <OpenPreconView precon={precon} fromNew={from === "new"} edition={parseEdition(edition)} overview={overview} upgrade={upgradeOffered(upgrade) ? upgrade : null} buy={releaseEnabled(env)}
+        prices={priced ? Object.values(priced[0])[0] ?? null : null} pushOn={priced?.[1] ?? false} />
     </StoreProvider>
   );
 }

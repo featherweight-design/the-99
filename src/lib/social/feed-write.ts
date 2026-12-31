@@ -22,6 +22,7 @@ import { kindEnabledAt } from "../feed/kind-gate";
 import { enqueuePushQuery } from "../push/enqueue";
 import { kickPush } from "../push/kick";
 import { pushKindEnabledAt } from "../push/kind-gate";
+import { preconDrop } from "../feed/precon-drop";
 import { isSpareShareEvent, isStoredKind, isTradeEvent, type StoredKind } from "../feed/kinds";
 
 export type FeedItemInput = {
@@ -77,7 +78,7 @@ export function feedItemProblem(input: FeedItemInput): string | null {
     if (typeof d.event !== "string" || !isSpareShareEvent(d.event)) return "spare-share needs data.event of ask or granted";
     if (typeof d.ask !== "string" || !UUID.test(d.ask)) return "spare-share needs data.ask as a uuid";
   }
-  if (input.kind === "price-drop" && !input.oracleId) return "price-drop needs a card";
+  if (input.kind === "price-drop" && !input.oracleId && !preconDrop(input.data)) return "price-drop needs a card or a precon";
   if (input.kind === "combo" && !input.variantId) return "combo needs a variant";
   return null;
 }

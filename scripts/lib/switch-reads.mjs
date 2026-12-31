@@ -152,6 +152,11 @@ export const SCRIPTS_ALLOWED = [
     reason: "`noticePriceDrops` takes the job's environment as its BASE and resolves each wishlist reader's switches on top of it from the rows (`resolveEnv(base, snapshot, userId)`), per reader",
   },
   {
+    path: "scripts/seed-sealed-prices.ts",
+    uses: { "savePrecons:argument:noticePreconAlerts": 1 },
+    reason: "`noticePreconAlerts` takes the job's environment as its BASE and resolves each reader's switches on top of it from the rows (`resolveEnv(base, snapshot, userId)`), per reader",
+  },
+  {
     path: "scripts/vercel-ignore.mjs",
     uses: { "e:variable": 1 },
     reason: "reads `VERCEL_PROJECT_ID`, `VERCEL_ENV` and the git ref and SHA off the bound env for the build-skip decision: deployment settings, never a switch",

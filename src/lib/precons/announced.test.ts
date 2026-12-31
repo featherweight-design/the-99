@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announcedProps, newPreconFiles } from "./announced";
+import { announcedProps, newPreconFiles, pricedNames } from "./announced";
 import type { PreconArrival } from "./arrivals-read";
 import type { UpcomingSet } from "./upcoming";
 
@@ -78,5 +78,13 @@ describe("announcedProps: early lists (announcements G2)", () => {
 describe("newPreconFiles", () => {
   it("keeps the precons listed in the last 14 days", () => {
     expect(newPreconFiles([arrival("a", daysAgo(1)), arrival("b", daysAgo(13.9)), arrival("c", daysAgo(14))], now)).toEqual(["a", "b"]);
+  });
+});
+
+describe("pricedNames", () => {
+  it("keys each named deck as the stores' prices are, under its set's short name and date", () => {
+    const sets = [set("nac", { name: "Nauctis: The Sunken Realm Commander", parentName: "Nauctis: The Sunken Realm", releasesOn: "2027-02-05" }), set("xyz")];
+    expect(pricedNames({ sets, names: { nac: ["Seal the Deal"] } })).toEqual([{ key: "NAC:sealthedeal", name: "Seal the Deal", eyebrow: "Nauctis · Feb 5, 2027" }]);
+    expect(pricedNames({ sets })).toEqual([]);
   });
 });

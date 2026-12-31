@@ -49,6 +49,10 @@ vi.mock("../../ui/commander-thumb", () => ({
   ),
 }));
 vi.mock("../../../lib/url/mirror", () => ({ mirrorUrl: (u: string) => { mirrored.urls.push(u); } }));
+const priceAction = vi.hoisted(() => vi.fn());
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", async (orig) => ({ ...(await orig<typeof import("next/navigation")>()), useRouter: () => ({ refresh }) }));
+vi.mock("../../../app/decks/precons/price-actions", () => ({ savePreconAlertAction: priceAction }));
 vi.mock("../../../app/decks/precon-link-actions", () => linkActions);
 vi.mock("../decklist-group", () => ({
   DecklistGroup: (p: { label: string; note?: string; readOnly?: boolean; view?: string; cards: { name: string; layout?: string | null }[]; footer?: React.ReactNode; footerCount?: number; cardTail?: React.ReactNode }) => (
@@ -60,6 +64,8 @@ vi.mock("../decklist-group", () => ({
 }));
 import { OpenPreconView } from "./open-precon-view";
 import { preconsCopy } from "../../../lib/copy/precons";
+import { preconPriceCopy } from "../../../lib/copy/precon-price";
+import type { SealedPrice } from "../../../lib/precons/price-view";
 import { cardMarkCopy } from "../../../lib/copy/card-mark";
 import { socialCopy } from "../../../lib/copy/social";
 import { foilMarkCopy } from "../../../lib/copy/foil-mark";
@@ -577,5 +583,67 @@ describe("the precon page's buy line", () => {
     unmount();
     const off = render(<OpenPreconView precon={precon()} fromNew={false} />);
     expect(off.container.querySelector("[data-buy-precon]")).toBeNull();
+  });
+});
+
+describe("the sealed price and its alert", () => {
+  const price = (over: Partial<SealedPrice> = {}): SealedPrice => ({ lowCents: 7938, quantity: 6, insideCents: 9023, url: "https://manapool.com/sealed/x", checked: "5h ago", last: null, alertCents: null, ...over });
+  const open = (over: Partial<SealedPrice> = {}) => render(<OpenPreconView precon={precon()} fromNew={false} buy prices={{ regular: price(over) }} />);
+  beforeEach(() => { priceAction.mockReset(); refresh.mockReset(); });
+
+  it("takes the store search line's place, and leaves the page as it was where the store lists no box", () => {
+    const { container, unmount } = open();
+    expect(container.querySelector("[data-buy-precon]")).toBeNull();
+    const box = screen.getByTestId("precon-price");
+    expect(box.textContent).toContain("$79.38");
+    expect(box.textContent).toContain(preconPriceCopy.forSale(6));
+    expect(box.textContent).toContain(preconPriceCopy.inside("$90.23"));
+    expect(within(box).getByRole("link", { name: /Eldrazi Unbound/ })).toHaveAttribute("href", "https://manapool.com/sealed/x");
+    unmount();
+    const plain = render(<OpenPreconView precon={precon()} fromNew={false} buy prices={null} />);
+    expect(plain.container.querySelector("[data-buy-precon]")).not.toBeNull();
+    expect(screen.queryByTestId("precon-price")).toBeNull();
+  });
+
+  it("offers no buy press while none is for sale, and says the last price", () => {
+    open({ lowCents: null, quantity: 0, last: { cents: 7938, day: "Dec 30" } });
+    const box = screen.getByTestId("precon-price");
+    expect(box.textContent).toContain(preconPriceCopy.last("$79.38", "Dec 30"));
+    expect(within(box).queryByRole("link", { name: /Eldrazi Unbound/ })).toBeNull();
+  });
+
+  it("saves the figure typed, refusing one the deck already costs before it is sent", async () => {
+    priceAction.mockResolvedValue({ ok: true });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: preconPriceCopy.set }));
+    const field = screen.getByLabelText(preconPriceCopy.sheet.field);
+    expect(field).toHaveValue("71");
+    fireEvent.change(field, { target: { value: "80" } });
+    fireEvent.click(screen.getByRole("button", { name: preconPriceCopy.sheet.save }));
+    expect(screen.getByRole("alert").textContent).toBe(preconPriceCopy.sheet.already("$79.38"));
+    expect(priceAction).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "69.50" } });
+    fireEvent.click(screen.getByRole("button", { name: preconPriceCopy.sheet.save }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(priceAction).toHaveBeenCalledWith({ key: "CMM:eldraziunbound", edition: "regular", deck: "Eldrazi Unbound", cents: 6950 });
+    await waitFor(() => expect(screen.queryByLabelText(preconPriceCopy.sheet.field)).toBeNull());
+  });
+
+  it("keeps the sheet and what was typed when the save is refused", async () => {
+    priceAction.mockResolvedValue({ ok: false, reason: "already", lowCents: 6500 });
+    open({ alertCents: 7000 });
+    fireEvent.click(screen.getByRole("button", { name: preconPriceCopy.changeAria("$70") }));
+    fireEvent.click(screen.getByRole("button", { name: preconPriceCopy.sheet.save }));
+    expect((await screen.findByRole("alert")).textContent).toBe(preconPriceCopy.sheet.already("$65.00"));
+    expect(screen.getByLabelText(preconPriceCopy.sheet.field)).toHaveValue("70");
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("removes a standing alert", async () => {
+    priceAction.mockResolvedValue({ ok: true });
+    open({ alertCents: 7000 });
+    fireEvent.click(screen.getByRole("button", { name: preconPriceCopy.changeAria("$70") }));
+    fireEvent.click(screen.getByRole("button", { name: preconPriceCopy.sheet.remove }));
+    await waitFor(() => expect(priceAction).toHaveBeenCalledWith(expect.objectContaining({ cents: null })));
   });
 });

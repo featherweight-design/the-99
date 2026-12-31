@@ -11,6 +11,9 @@ const m = vi.hoisted(() => ({
   listFriends: vi.fn(),
   readerStoreForPage: vi.fn(),
   loadWishlistTabExtras: vi.fn(),
+  loadPreconAlerts: vi.fn(),
+  pricesOn: false,
+  capture: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ notFound: m.notFound }));
 vi.mock("../../../../lib/auth", () => ({ requireUserId: async () => "u1" }));
@@ -23,6 +26,11 @@ vi.mock("../../../../lib/wishlist/collected", () => ({ loadCollectedNotices: m.l
 vi.mock("../../../../lib/social/access", () => ({ listFriends: m.listFriends }));
 vi.mock("../../../../lib/stores/preference", () => ({ readerStoreForPage: m.readerStoreForPage }));
 vi.mock("../../../../lib/wishlist/offer", () => ({ loadWishlistTabExtras: m.loadWishlistTabExtras }));
+vi.mock("../../../../lib/precons/price-alerts-read", () => ({ loadPreconAlerts: m.loadPreconAlerts }));
+vi.mock("../../../../lib/precons/price-read", () => ({ pricePushOn: async () => true }));
+vi.mock("../../../../lib/precons/price-flag", () => ({ preconPricesEnabled: () => m.pricesOn }));
+vi.mock("../../../../lib/sentry/capture", () => ({ captureServerError: m.capture }));
+vi.mock("../../../../app/decks/precons/price-actions", () => ({ savePreconAlertAction: vi.fn() }));
 vi.mock("../../../../components/wishlist/wishlist-view", () => ({ WishlistView: () => null }));
 
 import WishlistPage from "./page";
@@ -52,6 +60,28 @@ const view = async (query: Record<string, string> = {}) => {
 const props = async () => (await view()).props;
 
 describe("/collection/wishlist", () => {
+  it("draws the precon alerts' box from the reader's store, only with the switch on and an alert set", async () => {
+    const alert = { key: "FIN:limitbreak", edition: "regular", deck: "Limit Break", image: null, colorIdentity: null, price: { lowCents: 7938, quantity: 6, url: "", checked: "", alertCents: 7000 } };
+    m.pricesOn = false;
+    expect((await props()).precons).toBeUndefined();
+    expect(m.loadPreconAlerts).not.toHaveBeenCalled();
+    m.pricesOn = true;
+    m.readerStoreForPage.mockResolvedValue("tcgplayer");
+    m.loadPreconAlerts.mockResolvedValue([]);
+    expect((await props()).precons).toBeUndefined();
+    m.loadPreconAlerts.mockResolvedValue([alert]);
+    const box = (await props()).precons as ReactElement<{ store: string; children: ReactElement<Record<string, unknown>> }>;
+    expect(m.loadPreconAlerts).toHaveBeenLastCalledWith("u1", "tcgplayer");
+    expect(box.props.store).toBe("tcgplayer");
+    expect(box.props.children.props).toEqual({ rows: [alert], pushOn: true });
+    // A failed read costs the box alone, and is reported.
+    m.loadPreconAlerts.mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await props()).precons).toBeUndefined();
+    expect(m.capture).toHaveBeenCalledWith("wishlist.precon-alerts", expect.any(Error));
+    m.pricesOn = false;
+  });
+
   it("prices the tiles in the reader's store", async () => {
     m.readerStoreForPage.mockResolvedValueOnce("cardkingdom");
     await props();

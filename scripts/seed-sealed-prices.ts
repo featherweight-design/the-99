@@ -17,7 +17,7 @@ async function saveManapool(): Promise<boolean> {
 /** TCGplayer last: it takes the most requests, so a slow day there costs no other store its own. */
 const ORDER: readonly Store[] = ["manapool", "cardkingdom", "tcgplayer"];
 
-/** What each precon costs at each store that day ("Precon prices"). Returns the stores that failed. */
+/** What each precon costs at each store that day ("Precon prices"), then the price alerts it sets off. Returns the stores that failed. */
 async function savePrecons(manapoolRead: boolean): Promise<number> {
   if (!(await preconPriceTablesExist())) {
     console.log("Precon prices not saved: this database has not applied their migration yet.");
@@ -44,6 +44,15 @@ async function savePrecons(manapoolRead: boolean): Promise<number> {
       failed++;
       console.error(`${store}: precons not priced this run (its last day stands):`, error);
     }
+  }
+  try {
+    const { noticePreconAlerts } = await import("../src/lib/precons/price-notice");
+    const a = await noticePreconAlerts(process.env);
+    console.log(`Precon price alerts: ${a.noticed} went off of ${a.alerts} (${a.switchedOff} switched off, ${a.failed} failed).`);
+    failed += a.failed;
+  } catch (error) {
+    failed++;
+    console.error("Precon price alerts were not checked this run (the prices stand):", error);
   }
   return failed;
 }
