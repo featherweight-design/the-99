@@ -370,7 +370,7 @@ describe("GridView with set symbols", () => {
   });
 
   it("leaves the marks off the phone only where the glint, the ban mark and the chip already fill the line", () => {
-    const c: BrowseListCard = { ...card, facts: ["gameChanger"], foilCopies: 1, availability: avail(1, 1, 0, ["Atraxa"]) };
+    const c: BrowseListCard = { ...card, facts: ["gameChanger"], imageUri: "https://cards.example/t.jpg", foilCopies: 1, availability: avail(1, 1, 0, ["Atraxa"]) };
     const { unmount } = tile({ ...c, notLegal: true });
     expect(screen.getByTestId("tile-marks").className).toContain("max-md:hidden");
     unmount();

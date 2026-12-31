@@ -18,6 +18,7 @@ import { useCallback, useMemo, useState } from "react";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 import { CollectionBrowser } from "./browser";
 import type { CardArt } from "../../lib/collection/browse";
+import { withPrintedRarity, type PrintedRarities } from "../../lib/collection/with-printed-rarity";
 import type { OwnedSetMeta } from "../../lib/collection/set-filter";
 import { decodeCollection, type CollectionRow, type CollectionWire } from "../../lib/collection/list-wire";
 import type { ViewHint } from "./browser";
@@ -29,6 +30,7 @@ export function CollectionClient({
   availabilityOk,
   pricesFailed = false,
   setIcons = null,
+  rarities = null,
   viewHint,
   savedToken = null,
   findADeck = null,
@@ -41,6 +43,8 @@ export function CollectionClient({
   pricesFailed?: boolean;
   /** Set symbols by set code (`CollectionBrowser`), or null with the switch off. */
   setIcons?: Readonly<Record<string, string>> | null;
+  /** The rarity of each held printing that differs from its card's, or null with the switch off. */
+  rarities?: PrintedRarities | null;
   /** The page's two view-cookie hints. Absent reads as no hint, as `CollectionBrowser` reads it. */
   viewHint?: ViewHint;
   /** The token the server says the browser's saved fields are good for (`lib/collection/saved-token`); null keeps none. */
@@ -95,11 +99,13 @@ export function CollectionClient({
           }),
     [cards, picks],
   );
+  // After the picks, which can move a card to another set.
+  const drawn = useMemo(() => withPrintedRarity(patched, rarities), [patched, rarities]);
 
   return (
     <CardDetailProvider onArtChange={onArtChange}>
       <CollectionBrowser
-        cards={patched}
+        cards={drawn}
         served={cards}
         ownedSets={ownedSets}
         availabilityOk={availabilityOk}

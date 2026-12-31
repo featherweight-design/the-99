@@ -339,7 +339,7 @@ export const GridView = memo(function GridView({
                   <span className="min-w-0 truncate">{c.primarySetCode}</span>
                   {c.kind === "token" ? null : (
                     <>
-                      <span className="sr-only">, {c.rarity}</span>
+                      <span className="sr-only">, {c.printedRarity ?? c.rarity}</span>
                       <span className="ml-auto flex flex-none">
                         <PriceFigure code={c.price} className="font-semibold" noStockClassName="font-medium" suffixClassName="hidden md:inline" />
                       </span>

@@ -15,7 +15,7 @@ export const collectionAddedCopy = {
   /** The clause the row or tile name gains, last, while sorted by date added. */
   spokenExact: (day: string) => `added ${day}`,
   spokenSince: (day: string) => `in your collection since ${day}`,
-  /** Card details, under the copies owned. `day` carries its year; with several copies it is the newest one's. */
-  detail: (day: string, copies: number) => (copies > 1 ? `Last added ${day}` : `Added ${day}`),
+  /** Card details, under the copies owned. `day` carries its year. Never "last added": more copies of a printing already held keep its first date. */
+  detail: (day: string) => `Added ${day}`,
   detailSince: (day: string) => `Since ${day}`,
 } as const;

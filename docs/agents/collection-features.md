@@ -238,7 +238,8 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 - **The wishlist** (always on; `SOCIAL_WISHLIST_ENABLED` retired). `wishlist_items` holds a card-level want with `quantity` copies IN ALL; a card the collection holds that many of is COLLECTED and leaves the list, swept by `sweepCollectedIn` INSIDE the write that reached the want. A read never deletes. A friend's wishlist is read only through `src/lib/social/wishlist.ts`. Proof: `pnpm probe:wishlist`.
 - **Collection tiles and rows show the same facts on every sort** (Hugh, 2026-12-31; `design/design_handoff_the99_collection_same_info/`),
   behind `COLLECTION_SAME_INFO_ENABLED` until 2027-01-20 (Hugh's account first). On, `/collection` reads the list's set symbols
-  (`loadSetIcons`, `src/lib/collection/set-icons.ts`: one map, tokens' sets included) and hands `setIcons` to `GridView` and
+  (`loadSetIcons`, `src/lib/collection/set-icons.ts`: one map, tokens' sets included) and the rarity of each held printing that is not its card's own
+  (`loadPrintedRarities`: `cards.rarity` is one arbitrary printing's), and hands `setIcons` to `GridView` and
   `RowsView`; null is the look before it, sort figures and all. A given map means: `SetSymbol` in the rarity's color, the price
   always (never on a token), no date, and an availability chip that takes a mark's place. Card details draws the date under the
   owned count (`AddedLine`), decided by the shell (`SameInfoScope`); never a token's, whose figure is its last count change. When it goes to everyone: make `setIcons` required, give the

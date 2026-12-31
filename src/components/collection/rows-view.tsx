@@ -188,7 +188,7 @@ export function collectionRowSpoken(c: BrowseListCard, spokenPrice: string | nul
     // face, never capped, and answers `no mana cost` for a land — which is the
     // honest reading of the empty cell, where the old land branch said nothing
     // and left silence indistinguishable from a missing label.
-    `${c.primarySetCode}, ${c.rarity}, ${spokenManaCost(c.manaCost)}`,
+    `${c.primarySetCode}, ${c.printedRarity ?? c.rarity}, ${spokenManaCost(c.manaCost)}`,
     // Clause lands LAST, and only when there is one — a free card
     // produces today's exact string, unchanged.
     (c.availability ? markerAria(c.availability, { nameless: true }) : null) ?? undefined,

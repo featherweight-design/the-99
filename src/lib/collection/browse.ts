@@ -6,7 +6,7 @@ import { frontFace } from "../cards/facet";
 import { wall } from "../time/zoned";
 
 /** Rarity ordering for the "rarity" sort key. */
-const RARITY_ORDER: Record<string, number> = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
+export const RARITY_ORDER: Record<string, number> = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
 const WUBRG_ORDER: Record<string, number> = { W: 0, U: 1, B: 2, R: 3, G: 4 };
 
 /**
@@ -416,6 +416,8 @@ export type BrowseListCard = Omit<
   | "keywords" | "cmc" | "preferredPrinting" | "setCodes" | "availability" | "comboPartner"
 > & {
   setCounts: [string, number][];
+  /** The drawn printing's own rarity where it is not the card's (`withPrintedRarity`); never on the wire. */
+  printedRarity?: string;
   /** What the markers read, and nothing a pull or a receipt reads: see `AvailabilitySummary`. */
   availability?: AvailabilitySummary | null;
   comboPartner?: { name: string };

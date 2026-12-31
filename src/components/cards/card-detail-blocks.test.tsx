@@ -63,10 +63,10 @@ describe("the date a card was added", () => {
 
   it("sits under the count: one copy, several, or only a since day", () => {
     detail({ added, availability: avail({}) });
-    expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detail("Dec 12, 2026", 1));
+    expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detail("Dec 12, 2026"));
     cleanup();
     detail({ added, availability: avail({ owned: 4, hard: 1, free: 3, claims: [claim("d1")] }) });
-    expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detail("Dec 12, 2026", 4));
+    expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detail("Dec 12, 2026"));
     cleanup();
     detail({ since: Date.UTC(2026, 8, 2) / 86_400_000, availability: avail({}) });
     expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detailSince("Sep 2, 2026"));
