@@ -6,6 +6,7 @@ import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { useInertWhileOpen } from "../../lib/a11y/inert-page";
 import { COVERED_WITH_MAIN } from "../shell/covered-layer";
 import { AddCardsSheet } from "./add-cards-sheet";
+import { ScannerReleaseScope } from "./scanner-release-scope";
 
 const c = collectionEditCopy.copies;
 const r = collectionEditCopy.remove;
@@ -112,6 +113,15 @@ describe("Edit copies, at rest", () => {
     expect(screen.getByText(c.sheetSub("Sol Ring", 5, 3))).toBeTruthy();
     expect(screen.getAllByRole("listitem").length).toBe(3);
     expect((save() as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("draws no price and no set symbol with the scanner release on: those are the Add cards list's", async () => {
+    load.mockResolvedValue({ choices: CHOICES.map((p) => ({ ...p, rarity: "uncommon", setIcon: "https://svgs.scryfall.io/sets/c21.svg", prices: { nonfoil: 150, foil: 300 } })), holdings: HELD });
+    render(<ScannerReleaseScope on><AddCardsSheet mode="edit" card={card} onClose={vi.fn()} /></ScannerReleaseScope>);
+    await screen.findByText(/Add another printing/);
+    expect(screen.getAllByRole("listitem").length).toBe(3);
+    expect(screen.getByRole("dialog").textContent).not.toContain("$");
+    expect(screen.queryByRole("img", { name: "uncommon" })).toBeNull();
   });
 
   it("opens a card the player does not own on the required printing step, titled Add to collection", async () => {

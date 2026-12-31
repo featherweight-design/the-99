@@ -1067,6 +1067,7 @@ function AddMode({
                   <AddLine
                     key={l.id}
                     line={l}
+                    worth
                     picking={pickerFor === l.id}
                     collapsed={(choosing !== null && choosing.id !== l.id) || (fixing !== null && fixing !== l.id)}
                     fix={l.scan && choosing === null ? {

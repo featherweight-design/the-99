@@ -35,6 +35,6 @@ Every frame is the real `ScannerView` or Add cards sheet, rendered with fixture 
 
 The symbol is masked as `SetIcon` is: Scryfall's symbols carry no fill of their own.
 
-## Not drawn yet
+## The Review list's symbol
 
-The set symbol on the Review list's own lines. It is drawn and approved on the canvas before it ships.
+Each line with a printing has its set symbol, 20px, 8px before the printing, in the color of its rarity. Approved on the canvas 2026-12-31, after the rest.

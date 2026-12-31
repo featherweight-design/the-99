@@ -370,7 +370,7 @@ describe("AddCardsSheet: the scanner across the 768px line", () => {
 });
 
 describe("AddCardsSheet: the Review shelf over the phone's camera (scanner release)", () => {
-  const PRICED = [printing({ prices: { nonfoil: 150 } })];
+  const PRICED = [printing({ prices: { nonfoil: 150 }, rarity: "uncommon", setIcon: "https://svgs.scryfall.io/sets/c21.svg" })];
   /** A phone's scanner with two copies of Sol Ring at $1.50 on the list, and the shelf up. */
   async function shelf(onClose = vi.fn()) {
     choices.mockResolvedValue(PRICED);
@@ -394,6 +394,7 @@ describe("AddCardsSheet: the Review shelf over the phone's camera (scanner relea
     expect(list.closest("[inert]")).toBeNull();
     expect(list.textContent).toContain(`$1.50${copy.each}`);
     expect(list.textContent).toContain("$3.00");
+    expect(within(list).getByRole("img", { name: "uncommon" })).toBeTruthy();
     expect(screen.getByText(copy.summary(1, 2))).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: copy.reviewClose }));
   });
@@ -439,6 +440,7 @@ describe("AddCardsSheet: the Review shelf over the phone's camera (scanner relea
     await waitFor(() => expect(screen.getByText(copy.summary(1, 1))).toBeTruthy());
     expect(screen.queryByTestId("scan-shelf")).toBeNull();
     expect(screen.getByRole("dialog").textContent).not.toContain("$");
+    expect(screen.queryByRole("img", { name: "uncommon" })).toBeNull();
   });
 
   it("asks before Clear takes every line off, then goes back to the camera", async () => {
