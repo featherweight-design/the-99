@@ -83,8 +83,8 @@ export const suggestedChangesV2Copy = {
       newSentence: (setName: string, tags: readonly string[], cardCount: number) => {
         const more = cardCount - tags.length;
         const list = more > 0
-          ? `${tags.join(", ")} and ${more} more`
-          : tags.length > 1 ? `${tags.slice(0, -1).join(", ")} and ${tags.at(-1)}` : (tags[0] ?? "");
+          ? `${tags.join(", ")}${tags.length > 1 ? "," : ""} and ${more} more`
+          : tags.length > 1 ? `${tags.slice(0, -1).join(", ")}${tags.length > 2 ? "," : ""} and ${tags.at(-1)}` : (tags[0] ?? "");
         return `Consider the new ${setName} cards: ${list}.`;
       },
       // G2: a deck EDHREC lists no new cards for still gets the chip while the set is new; the run reads the set itself.
@@ -126,7 +126,7 @@ export const suggestedChangesV2Copy = {
       open: (date: string) => `Open ${date}’s run`,
       /** That run left nothing to apply, so the same request on the same deck is not run again. */
       nothing: (date: string) =>
-        `Your ${date} run asked for this, and it found nothing you could apply. Change the request, your limits or the deck, then try again.`,
+        `Your ${date} run asked for this, and it found nothing you could apply. Change the request, your limits, or the deck, then try again.`,
     },
     drift: (total: number) => `The deck is at ${total} now. Suggested changes keeps a deck at 99, so it waits until you’re back there.`,
   },
@@ -325,8 +325,8 @@ export const suggestedChangesV2Copy = {
     noCutsBoundMiss: (units: number) => `None of the cuts fit the bracket you chose, so nothing here can be applied. This run used ${units === 2 ? "1 credit and returned 1" : "its credit"}, because your earlier runs in the last day found nothing either. Your additions stay here to read.`,
     noCutsMiss: (units: number) => `The cuts didn’t come through this time, so nothing here can be applied. This run used ${units === 2 ? "1 credit and returned 1" : "its credit"}, because your earlier runs in the last day found nothing either. Your additions stay here to read.`,
     /** A run that kept no addition. */
-    none: (units: number) => `This run found nothing you could apply, so ${units === 2 ? "both credits are" : "the credit is"} back. Change the request, your limits or the deck, then try again.`,
-    noneMiss: (units: number) => `This run found nothing you could apply. It used ${units === 2 ? "1 credit and returned 1" : "its credit"}, because your earlier runs in the last day found nothing either. Change the request, your limits or the deck, then try again.`,
+    none: (units: number) => `This run found nothing you could apply, so ${units === 2 ? "both credits are" : "the credit is"} back. Change the request, your limits, or the deck, then try again.`,
+    noneMiss: (units: number) => `This run found nothing you could apply. It used ${units === 2 ? "1 credit and returned 1" : "its credit"}, because your earlier runs in the last day found nothing either. Change the request, your limits, or the deck, then try again.`,
   },
   // Down's missed aim (the handoff words only Up's: "pick a flagged addition").
   barMissedDown: (askedBracket: number, name: string, fromBracket: number) =>

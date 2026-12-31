@@ -26,7 +26,7 @@ export const accountCopy = {
     /** "Signs in with Google and email code." The words join with commas and a final "and". */
     methods: (methods: readonly SignInMethod[]) => {
       const w = methods.map((m) => methodWord[m]);
-      return `Signs in with ${w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w[w.length - 1]}` : w[0]}.`;
+      return `Signs in with ${w.length > 1 ? `${w.slice(0, -1).join(", ")}${w.length > 2 ? "," : ""} and ${w[w.length - 1]}` : w[0]}.`;
     },
     /** The quiet link to Clerk's hosted page (product call: email, password and Google stay there). */
     more: "More account options",
@@ -73,7 +73,7 @@ export const accountCopy = {
       "Your friends, pods, and friend links",
       "Tool results, credits, and settings",
     ],
-    pods: "A pod you own passes to its longest-standing member. Friends aren’t told, but you leave their friends lists.",
+    pods: "A pod you own passes to its longest-standing member. Friends aren’t notified, but you leave their friends lists.",
     final: "This cannot be undone.",
     /** Under the shipped split (`creditsPageCopy.del.title`): what the delete does to the paid credits. */
     heldSays: (plan: number, pack: number) =>

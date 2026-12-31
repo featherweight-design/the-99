@@ -134,7 +134,7 @@ export const deckBenchmarksCopy = {
       activated: (count: number) =>
         `${count === 1 ? '1 creature does' : `${count} creatures do`} their work through an activated ability, such as mana creatures. ${ACTIVATED_HATE_EXAMPLE} turns all of them off at once.`,
       combat: (routes: number) =>
-        `${routes === 1 ? 'One card wins' : `${routes} cards win`} without attacking. Every other route runs through combat. A card counts when it drains, poisons or mills opponents again and again, wins or makes an opponent lose outright, or completes a combo.`,
+        `${routes === 1 ? 'One card wins' : `${routes} cards win`} without attacking. Every other route runs through combat. A card counts when it drains, poisons, or mills opponents again and again, wins or makes an opponent lose outright, or completes a combo.`,
     },
     why: {
       speedCost: (kind: string, manaValue: number) => `${kind}, ${manaValue} mana`,

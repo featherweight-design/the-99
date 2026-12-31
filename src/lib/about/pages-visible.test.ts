@@ -423,7 +423,7 @@ describe("a section's sub-line", () => {
     // Shopping for all decks ends "Open it from the top of Decks."). Guided build names its three (final refresh A1).
     const WAY_IN: Record<string, string> = {
       "all-decks": " Open it from the top of Decks.",
-      "guided-build": " Start one from New deck, a commander’s page or Help me choose.",
+      "guided-build": " Start one from New deck, a commander’s page, or Help me choose.",
     };
     for (const sec of ABOUT_SECTIONS) {
       const names = [...new Set(Object.values(sec.subSentences ?? {}).flatMap(named))];

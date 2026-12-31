@@ -102,7 +102,7 @@ describe("DeckStatsView colors card", () => {
     expect(container.querySelector('[data-color-row="U"] [data-segment=land]')).toBeNull();
     expect(card()).toHaveTextContent("1 pip · 4 sources");
     expect(card()).toHaveTextContent("Land 2");
-    expect(card()).toHaveTextContent("Mana rock, dork or land search 2");
+    expect(card()).toHaveTextContent("Mana rock, dork, or land search 2");
     expect(screen.getByLabelText("Green, 1 pip, 100 percent; 3 sources, 2 lands and 1 other, 75 percent")).toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe("DeckStatsView colors card", () => {
     draw([spell("{U}"), land(["U", "B"], 2), spell("{1}", 1, true, ["U", "B"])]);
     expect(card()).toHaveTextContent("1 pip · 6 sources");
     expect(card()).toHaveTextContent("Land 4");
-    expect(card()).toHaveTextContent("Mana rock, dork or land search 2");
+    expect(card()).toHaveTextContent("Mana rock, dork, or land search 2");
   });
 
   it("does not draw or count a source whose color is unreadable, and does not say there are no rocks", () => {

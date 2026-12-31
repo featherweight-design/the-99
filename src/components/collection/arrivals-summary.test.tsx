@@ -222,7 +222,7 @@ describe("copy.summary.nowShort", () => {
     expect(copy.summary.nowShort(["Gishath"], "Replacing")).toBe("Replacing left a deck short: Gishath.");
   });
   it("joins three with and", () => {
-    expect(copy.summary.nowShort(["A", "B", "C"], "Replacing")).toBe("Replacing left 3 decks short: A, B and C.");
+    expect(copy.summary.nowShort(["A", "B", "C"], "Replacing")).toBe("Replacing left 3 decks short: A, B, and C.");
   });
 });
 

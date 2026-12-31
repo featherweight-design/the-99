@@ -340,7 +340,7 @@ export const hideCommanderCopy = {
       strong weight, as the hero's synergy notes draw theirs. */
   note: {
     heading: "Hidden.",
-    body: "It stays out of For you, Discover and Help me choose until you bring it back.",
+    body: "It stays out of For you, Discover, and Help me choose until you bring it back.",
   },
   /** The hero's rank clause. */
   rankLine: (rank: number, isBestFit: boolean) => `Rank ${rank}${isBestFit ? " · your best fit" : ""}`,

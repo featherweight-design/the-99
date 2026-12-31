@@ -281,7 +281,7 @@ describe("ArrivalsBanner, one launch (call 7, Ways-In “Banner · one launch”
 
   it("introduces a first-run reader in one line, Show me opening the /about index (A3)", () => {
     render(<ArrivalsBanner data={null} about={FIRST} />);
-    expect(region()).toHaveTextContent(/What The\s99 does: every tool, mark and figure in the app, and where to find it\./);
+    expect(region()).toHaveTextContent(/What The\s99 does: every tool, mark, and figure in the app, and where to find it\./);
     expect(screen.getByRole("link", { name: arrivalsCopy.aboutShow })).toHaveAttribute("href", "/about");
     expect(region()!.querySelectorAll("[data-about-glyph]")).toHaveLength(0);
   });

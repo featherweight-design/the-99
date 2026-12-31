@@ -85,9 +85,9 @@ export const landingCopy = {
     /** READINESS-audit Copy table: the Free chip and "always, no credits, no limits" cut, said once. */
     free: "All four are free.",
     steps: [
-      { icon: "collection", title: "Bring your collection", line: "Upload a CSV from the app you use now, or paste a list.", points: ["Reads counts, sets and foils", "Sync a newer export any time"] },
+      { icon: "collection", title: "Bring your collection", line: "Upload a CSV from the app you use now, or paste a list.", points: ["Reads counts, sets, and foils", "Sync a newer export any time"] },
       { icon: "commanders", title: "See what you can build", line: "Every commander your cards can build, ranked by what you already have to support it.", points: ["Why each one fits, in a sentence", "Discover the ones you don’t own yet"] },
-      { icon: "decks", title: "Build from what you own", line: "The 99 fills the deck from your cards first and marks what’s missing.", points: ["Analysis, stats and brackets", "Combos you’re one card from"] },
+      { icon: "decks", title: "Build from what you own", line: "The 99 fills the deck from your cards first and marks what’s missing.", points: ["Analysis, stats, and brackets", "Combos you’re one card from"] },
       { icon: "cart", title: "Buy only what’s missing", line: "One shopping list across your decks, surfacing cheaper stand-ins and friends’ spares.", points: ["Choose your preferred card vendor", "Trade with friends before you buy"] },
     ],
   },
@@ -336,7 +336,7 @@ export const landingCopy = {
     free: {
       title: "Free, always",
       sub: "No credits needed.",
-      items: ["Your collection", "Commanders, Discover and Help me choose", "Deck building and sample hands", "Analysis and stats", "The shopping list", "Combos, friends and pods", "The life tracker and game log"],
+      items: ["Your collection", "Commanders, Discover, and Help me choose", "Deck building and sample hands", "Analysis and stats", "The shopping list", "Combos, friends, and pods", "The life tracker and game log"],
     },
     paid: {
       title: "With credits",

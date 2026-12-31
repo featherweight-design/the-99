@@ -272,11 +272,11 @@ export const discoveryCopy = {
   },
 } as const;
 
-/** Picked theme labels as a phrase: `Tokens`, `Aristocrats and Tokens`, `Blink, Tokens and Treasure`,
+/** Picked theme labels as a phrase: `Tokens`, `Aristocrats and Tokens`, `Blink, Tokens, and Treasure`,
     then a count once a list would run long. */
 export function themeWords(labels: readonly string[]): string {
   if (labels.length <= 1) return labels[0] ?? "";
   if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
-  if (labels.length === 3) return `${labels[0]}, ${labels[1]} and ${labels[2]}`;
+  if (labels.length === 3) return `${labels[0]}, ${labels[1]}, and ${labels[2]}`;
   return `${labels.length} themes`;
 }

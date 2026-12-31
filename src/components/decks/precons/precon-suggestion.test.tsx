@@ -110,7 +110,7 @@ describe("LinkPreconRow", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("searches the precons by name, commander or set", () => {
+  it("searches the precons by name, commander, or set", () => {
     const dialog = open();
     fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "wilhelt" } });
     expect(within(dialog).getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["Select Undead Unleashed"]);

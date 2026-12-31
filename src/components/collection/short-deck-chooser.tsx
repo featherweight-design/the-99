@@ -38,7 +38,7 @@ export function keeperOf(choice: ShortChoice, marks: ReadonlySet<string>): Claim
   return marks.size === choice.claimants.length - 1 && kept.length === 1 ? kept[0] : null;
 }
 
-const joinNames = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const joinNames = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")}${names.length > 2 ? "," : ""} and ${names[names.length - 1]}`);
 
 export function ShortDeckChooser({
   titleId, cardName, choice, source = "remove", pending, error, notice, onCancel, onConfirm,

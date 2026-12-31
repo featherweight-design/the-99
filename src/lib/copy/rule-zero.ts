@@ -141,7 +141,7 @@ export const ruleZeroCopy = {
     since: "Since you looked",
     swappedTo: (name: Said, deck: Said) => personText`${name} swapped to ${deck}.`,
     honest:
-      "Each bracket is read from the list. Game Changers are exact; combos, tutors, extra turns and land denial can be " +
+      "Each bracket is read from the list. Game Changers are exact; combos, tutors, extra turns, and land denial can be " +
       "missed. A flag is a reason to talk, not a ruling.",
     // the opener is deckAnalysisCopy.provenance.toggle + " →"
   },
@@ -354,10 +354,10 @@ export function leftOutCards(seats: readonly { name: Said | null; cards: number 
 }
 
 /**
- * The seats a read compares, as T8 and T9 name them: `your seat and Colin’s`, `your seat, Colin’s and Max’s`. Null
+ * The seats a read compares, as T8 and T9 name them: `your seat and Colin’s`, `your seat, Colin’s, and Max’s`. Null
  * is the viewer. The first names the seat; the rest take the possessive alone.
  */
 export function seatNames(names: readonly (Said | null)[]): PersonParts {
   const words = names.map((n, i): PersonParts => (i === 0 ? (n === null ? ["your seat"] : personText`${n}’s seat`) : n === null ? ["yours"] : personText`${n}’s`));
-  return words.length < 2 ? joinSaid(words, "") : personText`${joinSaid(words.slice(0, -1), ", ")} and ${words[words.length - 1]}`;
+  return words.length < 2 ? joinSaid(words, "") : personText`${joinSaid(words.slice(0, -1), ", ")}${words.length > 2 ? "," : ""} and ${words[words.length - 1]}`;
 }

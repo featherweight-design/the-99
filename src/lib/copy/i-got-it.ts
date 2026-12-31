@@ -81,7 +81,7 @@ export const gotItCopy = {
     self: "It goes to this deck.",
     softSelf: (others: string[]) => (others.length === 0
       ? "It’s free, so this deck can use it."
-      : `It’s free, so this deck can use it. So can ${others.length < 2 ? others.join("") : `${others.slice(0, -1).join(", ")} and ${others[others.length - 1]}`}, which ${others.length === 1 ? "needs" : "need"} one too.`),
+      : `It’s free, so this deck can use it. So can ${others.length < 2 ? others.join("") : `${others.slice(0, -1).join(", ")}${others.length > 2 ? "," : ""} and ${others[others.length - 1]}`}, which ${others.length === 1 ? "needs" : "need"} one too.`),
     nobody: "No deck needs this copy, so it’s free.",
     change: "Change",
     changeAria: (card: string) => `Change where ${card} goes`,

@@ -94,7 +94,7 @@ export const newsPostsCopy = {
   guided: {
     title: "Guided build",
     hook: "Pick a commander, say how you want it to play, and get a full deck to start from, built from the cards you already own.",
-    line: "Pick a strategy, a bracket and which cards it can use, and get a full deck to start from.",
+    line: "Pick a strategy, a bracket, and which cards it can use, and get a full deck to start from.",
     press: "Start a new deck",
     note: "I usually know which commander I want. It’s the other 99 cards that wear me out.\n\nSome of my decks took ages to get right. My Kratos and Atreus deck is the one I built from the ground up, and it went through several versions before it felt like mine. I love that part, eventually. I don’t love staring at a pile of 3,000 cards trying to remember what’s in it.\n\nSo I wanted something that could get me to version one: a real deck, from my own cards, with a plan I can argue with. Then I get to do the fun part.\n\nTo see if it was any good, I had it build decks I’ve already built. My Yuriko deck runs 27 lands on purpose, and it tried to give me 35. We had some work to do.",
     steps: [
@@ -127,13 +127,13 @@ export const newsPostsCopy = {
   },
   tracker: {
     title: "Life tracker",
-    hook: "Put one phone in the middle of the table and track everyone’s life, counters and commander damage. Then log the game to your deck.",
+    hook: "Put one phone in the middle of the table and track everyone’s life, counters, and commander damage. Then log the game to your deck.",
     line: "Track the whole table, then log the game to your deck.",
     press: "Play a game",
     note: "There are plenty of life trackers. I built one anyway, because I kept finishing a game, closing the tracker, and forgetting everything that happened.\n\nI wanted the game to go somewhere. Who won, how long it took, and what I was playing, all saved to the deck, so I can tell whether my changes are doing anything.\n\nThen we took it to a real table and learned some things. The buttons were too small for people reaching across snacks. Giving everybody rad counters from The Wise Mothman took far too many taps. And you couldn’t always tell if a tap had counted.\n\nAll of that is fixed. That’s the good thing about testing with friends: nobody is polite about it.",
     steps: [
       { title: "Seat the table", text: "Pick your friends, or type a name for anyone who isn’t on The 99. It seats two to six." },
-      { title: "Play", text: "Tap to change life and hold to go faster. Commander damage, poison, rad, the monarch, the initiative, dice and turns are all there when you need them." },
+      { title: "Play", text: "Tap to change life and hold to go faster. Commander damage, poison, rad, the monarch, the initiative, dice, and turns are all there when you need them." },
       { title: "Log it", text: "When the game ends, the result is already filled in. Save it to your deck and it counts toward your stats." },
     ],
     went: "We drew every table shape from two players to six, so each number faces the person it belongs to.\n\nAfter the first playtest, the main buttons got bigger, taps got a visible flash, and rad and poison got one press that gives them to everyone.\n\nTurn tracking is optional. Some tables love it, and some just want the numbers.\n\nThe game stays on the phone it started on. If you close the app halfway through, Home has it right where you left it.",

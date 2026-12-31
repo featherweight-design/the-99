@@ -65,7 +65,7 @@ export const publicPagesCopy = {
     showAll: (itemCount: number) => `Show all ${itemCount}`,
     showAllCapped: "Show all 40 here",
     asCommander: (short: string) => `${short} as a commander`,
-    scryfall: "Rulings, prices and every printing on Scryfall",
+    scryfall: "Rulings, prices, and every printing on Scryfall",
     /** The card box's name when the catalog has no image (A4): the box is the identity gradient, drawn with no caption. */
     noImage: "No image for this card",
     front: "Front",
@@ -73,7 +73,7 @@ export const publicPagesCopy = {
   },
   commander: {
     kicker: "Commander",
-    cardLink: "The card, its text and printings",
+    cardLink: "The card, its text, and printings",
     /** Shipped (the signed-in commander page's heading). */
     why: "Why this commander",
     onEdhrec: "On EDHREC",
@@ -92,7 +92,7 @@ export const publicPagesCopy = {
     colorless: "Colorless",
     /** The handoff drew the title and body joined by an em dash; copy review made it a sentence break (READINESS audit finding 9). */
     absentTitle: (short: string) => `No deck data for ${short}.`,
-    absentBody: " EDHREC doesn’t track this commander, so there’s no rank, no themes and no cards to list here. The card is still all here.",
+    absentBody: " EDHREC doesn’t track this commander, so there’s no rank, no themes, and no cards to list here. The card is still all here.",
     degradedTitle: "Deck figures aren’t available right now.",
     degradedBody: " They come from EDHREC, which didn’t answer the last time this page was built. They return with the next refresh.",
   },

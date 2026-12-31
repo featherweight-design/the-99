@@ -14,7 +14,7 @@
 
 const n = (x: number) => x.toLocaleString("en-US");
 const and = (xs: string[]) =>
-  (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}${xs.length > 2 ? "," : ""} and ${xs[xs.length - 1]}`);
 
 export const addedCopyCopy = {
   /** Add Cards' long forms: a sentence per card, under `head`, in the saved state. */

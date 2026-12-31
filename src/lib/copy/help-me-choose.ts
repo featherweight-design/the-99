@@ -15,9 +15,9 @@
 import { availabilityCopy } from "./availability";
 import { BRACKET_NAMES, nameList, numberWord } from "./deck-analysis";
 
-/** Names joined by "or", with no serial comma, as `nameList` joins by "and": *Orcs, Elves or Wizards*. */
+/** Names joined by "or", as `nameList` joins by "and": *Orcs, Elves, or Wizards*. */
 export const orList = (names: readonly string[]) =>
-  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")}${names.length > 2 ? "," : ""} or ${names[names.length - 1]}`;
 
 const SMALL_NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const spelled = (n: number) => SMALL_NUMBERS[n] ?? n.toLocaleString("en-US");

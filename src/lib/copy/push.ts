@@ -153,9 +153,9 @@ export const pushCopy = {
     tradeMatchMany: { title: (spareCount: number) => `${spareCount} spares you want`, body: (friendNames: string) => `From ${friendNames}.` },
     combo: { title: (comboCount: number) => `You can make ${comboCount} new combos`, body: "From the cards you just added." },
   },
-  /** `Jace, Dina and 1 more`: the first two names, then the rest by count. No full stop; a body adds its own. */
+  /** `Jace, Dina, and 1 more`: the first two names, then the rest by count. No full stop; a body adds its own. */
   names: (names: readonly string[]): string => {
     if (names.length <= 2) return names.join(" and ");
-    return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+    return `${names[0]}, ${names[1]}, and ${names.length - 2} more`;
   },
 } as const;

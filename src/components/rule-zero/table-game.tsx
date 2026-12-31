@@ -265,10 +265,10 @@ function StartLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** "Max, Bo and you": the others in seat order, the viewer last. */
+/** "Max, Bo, and you": the others in seat order, the viewer last. */
 function listNames(seats: readonly { you: boolean; name: string | ThirdPartyName }[]): PersonParts {
   const names = [...seats.filter((w) => !w.you).map((w) => w.name), ...(seats.some((w) => w.you) ? [copy.youInList] : [])];
-  return names.flatMap((n, i) => (i === 0 ? [n] : [i === names.length - 1 ? " and " : ", ", n]));
+  return names.flatMap((n, i) => (i === 0 ? [n] : [i < names.length - 1 ? ", " : names.length > 2 ? ", and " : " and ", n]));
 }
 
 /** S1, S2 and S6's Start, at the head of the table's foot. */

@@ -173,9 +173,9 @@ function SeatView({
   );
 }
 
-/** "Sam", "Sam and Jo", "Sam, Jo and Lee". */
+/** "Sam", "Sam and Jo", "Sam, Jo, and Lee". */
 const names = (list: ReadonlyArray<string | ThirdPartyName>): PersonParts =>
-  list.length < 2 ? personText`${list[0] ?? ""}` : personText`${joinNames(list.slice(0, -1))} and ${list[list.length - 1]}`;
+  list.length < 2 ? personText`${list[0] ?? ""}` : personText`${joinNames(list.slice(0, -1))}${list.length > 2 ? "," : ""} and ${list[list.length - 1]}`;
 
 export function GameSeats({
   you, podSize, result, seats, busy, held, onSeat, onPod, onPodPending, onClear, onWon, onLabel,

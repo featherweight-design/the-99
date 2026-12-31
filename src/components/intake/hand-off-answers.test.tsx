@@ -47,7 +47,7 @@ describe("the answers block on the hand-off", () => {
       ],
     };
     render(<HandOffAnswersBlock answers={any} changeHref="/x" />);
-    expect(screen.getAllByTestId("hand-off-row").map((r) => r.textContent)).toEqual(["Any ofOrcs, Elves or Wizards44% of its decks are Wizards."]);
+    expect(screen.getAllByTestId("hand-off-row").map((r) => r.textContent)).toEqual(["Any ofOrcs, Elves, or Wizards44% of its decks are Wizards."]);
   });
 
   it("draws the sets as one row of their names", () => {

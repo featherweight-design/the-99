@@ -1,7 +1,7 @@
 // A cart purchase's History row names the decks it was bought for, and an add's row names the decks its copies
 // went to, entry line and row lines (History deck line, PRs 1 and 3; Hugh 2026-10-13), walked in a real browser at 390x844 and 1300x900.
 //
-// The cart row reads "From Shopping for all decks. Bought for A, B, C, 2 more and a deck you've since deleted.",
+// The cart row reads "From Shopping for all decks. Bought for A, B, C, 2 more, and a deck you've since deleted.",
 // each living deck linking to its page; an add entry reads "Went to A, B and C." and its opened rows each say
 // their own. JSDOM has no layout, so this reads the page the server drew from real ledger rows. It writes THREE
 // `collection_history` entries under the account it signs in as and deletes them in a `finally`: a cart
@@ -125,7 +125,7 @@ try {
     const line = entry.locator("p", { hasText: "Bought for" }).first();
     await line.waitFor({ timeout: 10_000 });
     const text = (await line.textContent()) ?? "";
-    const want = `From Shopping for all decks. Bought for ${decks[0].name}, ${decks[1].name}, ${decks[2].name}, 2 more and a deck you’ve since deleted.`;
+    const want = `From Shopping for all decks. Bought for ${decks[0].name}, ${decks[1].name}, ${decks[2].name}, 2 more, and a deck you’ve since deleted.`;
     check(text === want, `${w.name}: the cart row names its decks`, text === want ? "exact line" : `got "${text}"`);
     const hrefs = await line.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     check(hrefs.length === 4 && hrefs[0] === "/decks/shopping" && hrefs.slice(1).every((h, i) => h === `/decks/${decks[i].id}`), `${w.name}: the cart link then one link per named deck`, hrefs.join(" "));

@@ -187,7 +187,7 @@ export const refreshCopy = {
        * `collection_items` references no deck at all, which is why the second
        * half can be stated flatly.
        */
-      body: 'Its list, its versions and its game log go with it. Nothing leaves your collection.',
+      body: 'Its list, its versions, and its game log go with it. Nothing leaves your collection.',
       cancel: 'Keep it',
       confirm: 'Delete deck',
       /** The confirm's waiting word while the delete runs (pending K2: a write swaps to its waiting word). */
@@ -274,7 +274,7 @@ export const refreshCopy = {
     uploadCsv: 'Upload a CSV',
     pasteList: 'Paste a list',
     /** Public landing PR 7b: under the upload buttons, the line that opens the export guides (the link is `howTo`). */
-    howToLead: 'Coming from ManaBox, Moxfield, Archidekt or Deckbox?',
+    howToLead: 'Coming from ManaBox, Moxfield, Archidekt, or Deckbox?',
     howTo: 'How to export',
     // Names BOTH paths while it is still locked (first-run ruling 2, 2026-09-28): with the
     // import foot gone this card is the only place a first-run player learns import exists.

@@ -47,7 +47,7 @@ export const collectionEditCopy = {
   },
   empty: {
     uploadTitle: "Upload a file",
-    uploadSub: "A CSV from ManaBox, Moxfield, Archidekt or Deckbox",
+    uploadSub: "A CSV from ManaBox, Moxfield, Archidekt, or Deckbox",
     addTitle: "Add cards",
     addSub: "Search by name and add them one by one",
   },
@@ -561,8 +561,8 @@ export const collectionEditCopy = {
     choose: {
       intro: (printingCount: number) => `Which printing are you adding? ${n(printingCount)} printings.`,
       regionLabel: "Printings",
-      searchPlaceholder: "Set, code or number",
-      searchAria: "Search this card’s printings by set, code or number",
+      searchPlaceholder: "Set, code, or number",
+      searchAria: "Search this card’s printings by set, code, or number",
       emptyBody: (setSearch: string, card: string) => `No printing of ${card} comes from a set matching “${setSearch}”.`,
       tileOwned: (copyCount: number) => `you own ×${n(copyCount)}`,
       /** The scanner's short list leads; this press adds every other printing after it (new, for /copy-review). */

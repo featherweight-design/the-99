@@ -12,7 +12,7 @@ export const deckStatsCopy = {
     stats: "Stats",
     aria: "Show the deck as stats",
     groupAria: "What the deck panel shows",
-    provenance: "drawn from the live list, your collection and logged games",
+    provenance: "drawn from the live list, your collection, and logged games",
   },
   cards: {
     curve: "The curve, by card type",
@@ -32,8 +32,8 @@ export const deckStatsCopy = {
       "Shares are of all pips and all sources. A card that makes mana in a color we can’t read isn’t counted.",
     ],
     legendLand: "Land",
-    legendOther: "Mana rock, dork or land search",
-    onlyLands: "Every source is a land. This deck has no mana rocks, dorks or land search.",
+    legendOther: "Mana rock, dork, or land search",
+    onlyLands: "Every source is a land. This deck has no mana rocks, dorks, or land search.",
     monoLead: (color: string) => `Every pip is ${color}.`,
     noLands: "No lands yet, so no sources are counted.",
     names: { W: "white", U: "blue", B: "black", R: "red", G: "green", C: "colorless" },
@@ -95,7 +95,7 @@ export const deckStatsCopy = {
     noGames: "no games yet",
     unrecorded: "Version not recorded",
     emptyHead: "No games logged yet.",
-    emptyBody: "The record, the trend and results by version all draw from games you log.",
+    emptyBody: "The record, the trend, and results by version all draw from games you log.",
     emptyLink: "Log a game in Games",
     letters: { win: "W", loss: "L", draw: "D" },
     words: { win: "win", loss: "loss", draw: "draw" },
@@ -147,7 +147,7 @@ export const deckStatsCopy = {
     basisColors: (label: string) => `Each bar is this deck’s figure minus the average ${label} deck’s.`,
     basisBaseline: (name: string) =>
       `${name} has no average yet: not for the commander, a pair, or its colors. Each bar is this deck’s figure minus The 99’s starting mix.`,
-    baselineNote: "The starting mix has jobs only, so lands, the curve and card types don’t draw here. They return once this commander has an average.",
+    baselineNote: "The starting mix has jobs only, so lands, the curve, and card types don’t draw here. They return once this commander has an average.",
     thinNote: (cardCount: number, deckSize: number) =>
       `${cardCount} of ${deckSize} cards so far. A bar that runs past its end is cut off with a mark; the figures on the right are always whole.`,
     fewer: "FEWER",

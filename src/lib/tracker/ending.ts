@@ -10,10 +10,10 @@ import type { PlaySeat } from "./seat";
 const copy = trackerCopy.undo;
 type Who = string | ThirdPartyName;
 
-/** "Colin and you", "Max, Peter and you", "Colin −4 and you −3": the viewer last, as the Result's lists draw it. */
+/** "Colin and you", "Max, Peter, and you", "Colin −4 and you −3": the viewer last, as the Result's lists draw it. */
 function list(items: readonly PersonParts[]): PersonParts {
   if (items.length < 2) return items[0] ?? [];
-  return [...items.slice(0, -1).flatMap((c, i) => (i ? [", ", ...c] : c)), " and ", ...items[items.length - 1]];
+  return [...items.slice(0, -1).flatMap((c, i) => (i ? [", ", ...c] : c)), items.length > 2 ? ", and " : " and ", ...items[items.length - 1]];
 }
 
 /** The line naming the change that ended `game`, or null while the game runs or has nothing to undo. */

@@ -5,7 +5,7 @@ export const launchNoteCopy = {
   title: "Thank you for testing The 99",
   byline: { name: "Hugh", role: "creator of The 99" },
   paragraphs: [
-    "You were one of the first people to try The 99. Every deck, game and bit of feedback helped.",
+    "You were one of the first people to try The 99. Every deck, game, and bit of feedback helped.",
     "On January 28, The 99 opens to everyone. Here’s what changes that day:",
     "Credits you already have stay yours. Thank you for being here first.",
   ],

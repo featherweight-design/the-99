@@ -93,7 +93,7 @@ export const clerkEmailCopy = {
  */
 export const launchEmailCopy = {
   subject: "The 99 is open",
-  preheader: "Make a free account and see what your cards can build. You start with 10 credits.",
+  preheader: "Create a free account and see what your cards can build. You start with 10 credits.",
   fanAlt: "A fan of commander cards around The 99’s card back, which reads Now open",
   kicker: "Now open",
   /** The landing's hero title, shipped. */
@@ -101,7 +101,7 @@ export const launchEmailCopy = {
   lead: "The 99 is open to everyone, starting today.",
   textLead: "Your next commander is already in your binder. The 99 is open to everyone today.",
   /** The landing's loop title, shipped. */
-  section: "From your binder to a finished deck",
+  section: "From your collection to a finished deck",
   features: [
     {
       image: "feature-commanders",
@@ -112,7 +112,7 @@ export const launchEmailCopy = {
     {
       image: "feature-guided",
       title: "Have the whole 99 drafted",
-      body: "Pick your themes, a bracket and a budget. A Guided build drafts the deck, starting from your cards, and tells you what the key cards do. It uses 3 credits.",
+      body: "Pick your themes, a bracket, and a budget. A Guided build drafts the deck, starting from your cards, and tells you what the key cards do. It uses 3 credits.",
       alt: "Two win conditions from a finished build, Tyvar, the Pummeler and Lathril, Blade of the Elves, each with how it wins",
     },
     {

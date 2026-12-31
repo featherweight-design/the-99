@@ -51,7 +51,7 @@ export const preconUpgradeCopy = {
     lines: [
       { icon: "swap", head: "We swap 12 to 18 cards", body: "toward the strategy you pick." },
       { icon: "price", head: "No card we add costs over $12.", body: "Cuts come from the deck’s other themes, so the plan you pick gets stronger." },
-      { icon: "picks", head: "You choose who leads, the bracket and the strategy,", body: "in that order: each one changes what fits the next." },
+      { icon: "picks", head: "You choose who leads, the bracket, and the strategy,", body: "in that order: each one changes what fits the next." },
       { icon: "credit", head: "2 credits a run.", body: "If it doesn’t come through, or finds fewer than 12, both come back." },
       { icon: "versions", head: "Nothing changes until you start a deck from it.", body: "That makes a new draft. You can always compare it with the original precon." },
     ],

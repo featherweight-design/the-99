@@ -59,7 +59,7 @@ export const releaseCopy = {
     // Lore boost (B2–B5). Drafts for `/copy-review`.
     soonKicker: (date: string) => `Card of the week · from ${date}`,
     soonTitle: (plane: string) => `The story of ${plane}, every Monday`,
-    soonLine: (arc: string, weeks: number) => `${arc} ${cap(smallNumber(weeks))} Mondays, each a card, its artist and its part of the story, retold short with links to the rest on Wizards.`,
+    soonLine: (arc: string, weeks: number) => `${arc} ${cap(smallNumber(weeks))} Mondays, each a card, its artist, and its part of the story, retold short with links to the rest on Wizards.`,
     pieceKicker: (thisWeek: boolean, arc: string, week: number, weeks: number) => (thisWeek ? `This week · ${arc}, week ${week} of ${weeks}` : `Latest · ${arc}, week ${week} of ${weeks}`),
     readPiece: "Read the story",
     wizardsShort: "The full story on Wizards ↗",
@@ -119,7 +119,7 @@ export const releaseCopy = {
       }
       if (fitDecks && fitDecks > 0) {
         const who = `${smallNumber(fitDecks)} of your decks`;
-        return precons ? `New cards in the colors of ${who}, ${precons} and the story.` : `New cards in the colors of ${who}, and the story.`;
+        return precons ? `New cards in the colors of ${who}, ${precons}, and the story.` : `New cards in the colors of ${who}, and the story.`;
       }
       return precons ? `${cap(precons)}, and the story.` : "New cards, and the story.";
     },

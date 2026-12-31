@@ -95,7 +95,7 @@ export const deckCutsCopy = {
         `from ${cardCount} cards${decks === null ? "" : ` · EDHREC for ${commander}, ${decks.toLocaleString("en-US")} decks`}${bracket === null ? "" : ` · bracket ${bracket}, as declared`} · free`,
       dividerResult: "The count",
       dividerPart: "The count, as the list is now",
-      none: "Nothing runs long: no role, slot or flag is over.",
+      none: "Nothing runs long: no role, slot, or flag is over.",
     },
     sources: { role: "role", curve: "curve", bracket: "bracket", edhrec: "edhrec" },
     // A role-overage row opens the cards it counts (small items 11, item 1). Copy-reviewed.
@@ -109,7 +109,7 @@ export const deckCutsCopy = {
     showAgain: "Show it again",
     suggestion: "Suggestion",
     neverCut: (commander: string, lockedCount: number, keyCardCount: number) =>
-      `Never named: ${commander}${lockedCount > 0 ? `, the ${lockedCount} ${lockedCount === 1 ? "card" : "cards"} you locked` : ""}${keyCardCount > 0 ? `${lockedCount > 0 ? " and" : ", and"} the ${keyCardCount} Key ${keyCardCount === 1 ? "card" : "cards"}` : ""}.`,
+      `Never named: ${commander}${lockedCount > 0 ? `, the ${lockedCount} ${lockedCount === 1 ? "card" : "cards"} you locked` : ""}${keyCardCount > 0 ? `${lockedCount > 0 ? ", and" : " and"} the ${keyCardCount} Key ${keyCardCount === 1 ? "card" : "cards"}` : ""}.`,
     done: {
       // The count only when cuts were made from a result: a deck that reached the line some other way
       // (trimmed elsewhere while the tool was open) did not cut anything here (Hugh, 2026-10-15).
@@ -119,8 +119,8 @@ export const deckCutsCopy = {
     deeper: {
       offerTitle: (cutCount: number) => `Name the ${numberWord(cutCount)} ${cutCount === 1 ? "cut" : "cuts"}`,
       offerLead: (cutCount: number) =>
-        `Naming the cuts picks ${numberWord(cutCount)} ${cutCount === 1 ? "card" : "cards"} to cut, each with a reason. It reads the deck\u2019s combos, your commander\u2019s text, each card\u2019s cost and colors, the count below and your description.`,
-      offerLeadThin: "EDHREC has no list for this commander to count against, so naming the cuts uses the deck\u2019s combos, your commander\u2019s text, each card\u2019s cost and colors, roles, curve, bracket and your description.",
+        `Naming the cuts picks ${numberWord(cutCount)} ${cutCount === 1 ? "card" : "cards"} to cut, each with a reason. It reads the deck\u2019s combos, your commander\u2019s text, each card\u2019s cost and colors, the count below, and your description.`,
+      offerLeadThin: "EDHREC has no list for this commander to count against, so naming the cuts uses the deck\u2019s combos, your commander\u2019s text, each card\u2019s cost and colors, roles, curve, bracket, and your description.",
       action: "Name the cuts",
       credit: "1 credit",
       actionAria: "Name the cuts. Uses 1 credit.",

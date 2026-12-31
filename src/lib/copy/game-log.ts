@@ -279,7 +279,7 @@ export const gameLogCopy = {
     // floating under the ×, so every delete in the app reads the same (Hugh).
     // The sentence follows the deck's shape: what goes, then what does not.
     confirm: 'Delete this game?',
-    confirmBody: 'Its result, its marks and its note go with it. The deck is unchanged.',
+    confirmBody: 'Its result, its marks, and its note go with it. The deck is unchanged.',
     confirmYes: 'Delete game',
     /** The confirm's waiting word while the delete runs (pending K2). */
     deleting: 'Deleting…',

@@ -5,12 +5,12 @@ import type { Parts } from "./join";
 
 export const openSignUpCopy = {
   cardType: "Commander companion",
-  title: "Make your account",
+  title: "Create your account",
   body: "It’s free. Use Google or type your email.",
   haveOne: "Already on The 99?",
   signIn: "Sign in",
   /** Terms and Privacy are links between these three. */
-  legal: ["You need to be 18 or older. By making an account, you agree to the ", ". ", " covers what we keep."],
+  legal: ["You need to be 18 or older. By creating an account, you agree to the ", ". ", " covers what we keep."],
   codeTitle: "Check your email",
   /** True for a new email and for one that already has an account, so the page never says which it was. */
   codeBody: (email: string): Parts => ["We sent an email to ", { em: email }, ". If you’re new, it has a 6-digit code that’s valid for 10 minutes. If you already have an account, it tells you so."],
@@ -18,12 +18,12 @@ export const openSignUpCopy = {
   nameBody: (email: string): Parts => [{ em: email }, " is confirmed. Add your first name and a password."],
   /** A dead invitation link, once anyone can join. */
   deadTitle: "This link doesn’t work",
-  deadBody: "It may have been used already or it may have expired. You don’t need it: anyone can make a free account.",
-  make: "Make your account",
+  deadBody: "It may have been used already or it may have expired. You don’t need it: anyone can create a free account.",
+  make: "Create your account",
   /** An invite QR that ran out or was used: its own title over this. */
-  qrBody: "You don’t need it to join: anyone can make a free account. Afterward, ask your friend for their friend link.",
+  qrBody: "You don’t need it to join: anyone can create a free account. Afterward, ask your friend for their friend link.",
   /** A store code with no places left, or one that ended: its own title over this. */
-  codeFullBody: "You can still join: anyone can make a free account.",
+  codeFullBody: "You can still join: anyone can create a free account.",
   /** The home page's panel, in place of the launch list's, and the public pages' box. */
   panel: {
     title: "Create your free account",
@@ -46,13 +46,13 @@ export const openSignUpCopy = {
   /** The short sign-in page (the landing switched off), in place of the invite-only line. */
   fallback: "Free to join",
   /** What AI assistants read (/llms.txt). */
-  anyone: "Anyone can make a free account.",
+  anyone: "Anyone can create a free account.",
   /** A store code's page and its card. */
   storeTitle: "Welcome to The\u00A099",
   storeCardRules: "Join with 3 invites of your own for your pod.",
   /** The sign-in's foot line and its link, in place of the invite-only pair. */
   newHere: "New to The 99?",
-  makeOne: "Make an account",
+  makeOne: "Create an account",
   /** The sign-in, back from Google with an account that is not on The 99. */
-  googleRefused: "There’s no account for that Google email yet. Make one below, or type the email you signed up with.",
+  googleRefused: "There’s no account for that Google email yet. Create one below, or type the email you signed up with.",
 } as const;

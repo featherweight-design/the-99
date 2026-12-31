@@ -240,7 +240,7 @@ describe("SignUpFlow: the landing", () => {
   });
 });
 
-describe("SignUpFlow: Make my account (Q2 to Q5)", () => {
+describe("SignUpFlow: Create my account (Q2 to Q5)", () => {
   it("wakes only when the name and the password both have text", async () => {
     await toQ1();
     const make = () => screen.getByRole("button", { name: signUpCopy.make }) as HTMLButtonElement;
@@ -294,7 +294,7 @@ describe("SignUpFlow: Make my account (Q2 to Q5)", () => {
     expect(m.push).not.toHaveBeenCalled();
   });
 
-  it("Q5: locks both fields and reads Making your account…, then makes the account with the ticket, the name and the password", async () => {
+  it("Q5: locks both fields and reads Creating your account…, then makes the account with the ticket, the name and the password", async () => {
     let answer!: (v: { error: null }) => void;
     s.create.mockImplementation(() => new Promise((done) => { answer = done; }));
     await makeWith(" Sam ", "a long password");
@@ -322,7 +322,7 @@ describe("SignUpFlow: Make my account (Q2 to Q5)", () => {
     expect(s.finalize).toHaveBeenCalledTimes(1);
   });
 
-  it("a ticket refused at Make my account is R3 too", async () => {
+  it("a ticket refused at Create my account is R3 too", async () => {
     s.create.mockResolvedValue({ error: refusal("invitation_account_exists") });
     await makeWith();
     await screen.findByRole("heading", { name: signUpCopy.refusedTitle });

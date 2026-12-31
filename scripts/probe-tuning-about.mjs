@@ -3,7 +3,7 @@
 // At 390x844 and 1300x900, on a deck of the audit user's, it PRESSES rather than reads a URL:
 //  1. press the Tuning tab, then the ? (the header's on a phone, the rail's on a desktop);
 //  2. About opens on /about/decks scrolled to `#tuning`, the section named Tuning;
-//  3. that section draws the Suggested changes, Proposed cuts and Mana Balance labels, which keep their
+//  3. that section draws the Suggested changes, Proposed cuts, and Mana Balance labels, which keep their
 //     `decks/analysis/*` keys, and the Analysis section draws none of them;
 //  4. back on the deck, the ? on the Analysis tab still opens `#analysis`.
 // On main (before B3) step 2 fails: Tuning read as Analysis, so the ? landed on `#analysis`, and there is no `#tuning`.

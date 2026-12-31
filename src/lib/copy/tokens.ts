@@ -83,7 +83,7 @@ export const tokensCopy = {
     line: (names: string[]) =>
       names.length === 1
         ? `Makes ${/^[aeiou]/i.test(names[0]) ? "an" : "a"} ${names[0]} token`
-        : `Makes ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} tokens`,
+        : `Makes ${names.slice(0, -1).join(", ")}${names.length > 2 ? "," : ""} and ${names[names.length - 1]} tokens`,
     /** The `In this deck` box a token's details draw when opened from a deck. */
     boxHeading: "In this deck",
     inShopping: "In Shopping",

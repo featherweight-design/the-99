@@ -23,10 +23,10 @@ const TYPE_WORD: Record<BasicType, string> = {
   plains: "Plains", island: "Island", swamp: "Swamp", mountain: "Mountain", forest: "Forest",
 };
 
-/** `white`, `white and red`, `white, blue and red`. */
+/** `white`, `white and red`, `white, blue, and red`. */
 export function listWords(words: readonly string[], joiner: "and" | "or"): string {
   if (words.length <= 1) return words[0] ?? "";
-  return `${words.slice(0, -1).join(", ")} ${joiner} ${words.at(-1)}`;
+  return `${words.slice(0, -1).join(", ")}${words.length > 2 ? "," : ""} ${joiner} ${words.at(-1)}`;
 }
 
 const colorsText = (colors: readonly Color[]) => listWords(colors.map((c) => COLOR_WORD[c]), "and");

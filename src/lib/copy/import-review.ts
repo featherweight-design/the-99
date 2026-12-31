@@ -68,7 +68,7 @@ export const importReviewCopy = {
    * and art-series cards, `match.ts`), so "everything else is going in" is true. Playtest cards are not named: the ledger does not
    * hold them.
    */
-  skippedWhy: "Tokens, emblems and art cards aren’t in the catalog, so they stay out. Everything else is going in.",
+  skippedWhy: "Tokens, emblems, and art cards aren’t in the catalog, so they stay out. Everything else is going in.",
   errors: {
     fileTooLarge: (max: string) => `That file is too large (max ${max})`,
     pasteTooLarge: (max: string) => `That paste is too large (max ${max})`,

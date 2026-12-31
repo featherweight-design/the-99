@@ -134,11 +134,11 @@ describe("themes asked as any of", () => {
   it("orders by the theme each fits best, naming the group", () => {
     expect(orderLine("fit", anyFour, tribal)).toEqual({
       title: helpMeChooseCopy.results.byBestTheme,
-      sub: "You asked for any of Orcs, Elves, Dwarves or Wizards, so each commander ranks by the one it fits best. Every one it fits is shown.",
+      sub: "You asked for any of Orcs, Elves, Dwarves, or Wizards, so each commander ranks by the one it fits best. Every one it fits is shown.",
     });
     expect(orderLine("fit", { ...anyFour, card: "c" }, tribal)).toEqual({
       title: helpMeChooseCopy.results.all,
-      sub: "Each commander ranks by the theme of Orcs, Elves, Dwarves or Wizards it fits best, or by Regisaur Alpha where that figure is lower.",
+      sub: "Each commander ranks by the theme of Orcs, Elves, Dwarves, or Wizards it fits best, or by Regisaur Alpha where that figure is lower.",
     });
   });
 
@@ -169,14 +169,14 @@ describe("themes asked as any of", () => {
 
   it("drops the group whole, named as its chip names it", () => {
     const [drop] = narrowOptions({ without: [{ answers: [{ kind: "themes" }], count: 30 }], widen: null, anyOf: null, cardOverBracket: null }, anyFour, tribal);
-    expect(drop.label).toBe("Drop any of Orcs, Elves, Dwarves or Wizards");
+    expect(drop.label).toBe("Drop any of Orcs, Elves, Dwarves, or Wizards");
     expect(drop.params).toMatchObject({ themes: [], themeJoin: "all" });
   });
 
   it("draws one chip for the group, its names apart and its spoken name whole", () => {
     expect(answerChips(anyFour, tribal)).toEqual([{
       kind: helpMeChooseCopy.readAs.kinds.anyOf,
-      value: "Orcs, Elves, Dwarves or Wizards",
+      value: "Orcs, Elves, Dwarves, or Wizards",
       names: ["Orcs", "Elves", "Dwarves", "Wizards"],
     }]);
     expect(answerChips(four, tribal).map((c) => c.kind)).toEqual(["theme", "theme", "theme", "theme"]);

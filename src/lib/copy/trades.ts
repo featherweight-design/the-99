@@ -8,13 +8,13 @@ import type { TradeEvent } from "../feed/kinds";
 import { cartPanel } from "./all-decks-cart";
 
 /**
- * A list of card names for a line: `A`, `A and B`, and past two `A, B and N more` (N the rest). Plain card names, never a
+ * A list of card names for a line: `A`, `A and B`, and past two `A, B, and N more` (N the rest). Plain card names, never a
  * person's.
  */
 export function cardList(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";
   if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+  return `${names[0]}, ${names[1]}, and ${names.length - 2} more`;
 }
 
 // Push text names the friend as a plain string (`toPushItem` reveals it, the one server-side reveal), so a plain name
