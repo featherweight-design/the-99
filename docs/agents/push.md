@@ -5,8 +5,7 @@ This file holds what a reader of the code needs and the plan's decisions in one 
 
 ## What exists after PR 1 (foundation, no UI, no sender)
 
-- **Switch** `PUSH_ENABLED` (feature), unset in production and held in `ALL_FEATURES_EXCLUDED`
-  until close-out. Off, push has no column, no device row, no send and the foot line is as shipped.
+- **Switch** `PUSH_ENABLED` (feature), on in production since 2026-10-23. Off, push has no column, no device row, no send and the foot line is as shipped.
 - **Keys.** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (Sensitive), `VAPID_SUBJECT`, set by Hugh in Vercel, Production scope,
   on BOTH projects with a keypair each. `pnpm push:keys` prints a pair and touches nothing. `pushConfig(env)`
   (`src/lib/push/config.ts`) is `null` unless all three are present and well formed: the code is dormant, never throws,

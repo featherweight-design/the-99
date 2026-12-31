@@ -101,6 +101,16 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   (`const { env = process.env } = opts`) is a finding. It cannot see the environment reached through anything but
   `process.env` itself, or an env built by hand from member reads.
 
+## Hidden features are on for Hugh (2026-12-31)
+
+Hugh: "Production feature flags should be on for my user by default." His production account holds the All features row
+(`ALL_FEATURES`), which raises every `feature` and `model` flag. Until this date `ALL_FEATURES_EXCLUDED` left hidden
+features out of it, so each one waited for its own account row; that list is gone. A feature built hidden needs only its
+registry entry: the seed writes its app-wide row Off, and it is on for Hugh from the deploy that adds it. Do not add an
+account row for him or a list of exceptions. Plumbing flags stay app-wide only, and a kill still beats everything. To
+see the app without a feature, set that account's own Off on the flag's admin page.
+Any other account given All features gets the hidden features too: for a tester, turn on the one flag instead.
+
 ## The admin pages (flags-in-DB plan PR 7b)
 
 - The list is `/admin/flags` and one flag's page `/admin/flags/<NAME>` (`src/app/admin/flags/`). The old

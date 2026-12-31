@@ -1,6 +1,6 @@
 # Feature posts: New in The 99
 
-Handoff `design/design_handoff_the99_feature_posts/`. Behind `FEATURE_POSTS_ENABLED`, which All features leaves out. A page per big feature at `/new/<slug>`, the list at `/new`, a card on Home and a row on About. Not to be confused with `/announcements`, which holds Wizards' posts.
+Handoff `design/design_handoff_the99_feature_posts/`. Behind `FEATURE_POSTS_ENABLED`. A page per big feature at `/new/<slug>`, the list at `/new`, a card on Home and a row on About. Not to be confused with `/announcements`, which holds Wizards' posts.
 
 ## Where things are
 

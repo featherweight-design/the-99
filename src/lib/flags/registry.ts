@@ -39,16 +39,16 @@ export const FLAGS = [
   // Collection's tiles and rows show the same facts on every sort, and card details the date added (`lib/collection/same-info-flag.ts`).
   { name: "COLLECTION_SAME_INFO_ENABLED", kind: "feature" },
   // Feature posts (`/new`): the pages about The 99's own big features, Home's card about the newest and About's row. A feature, so Hugh
-  // reads and rewrites them on his account first (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  // reads and rewrites them on his account first.
   { name: "FEATURE_POSTS_ENABLED", kind: "feature" },
   { name: "FEEDBACK_ENABLED", kind: "feature" },
   { name: "FLYER_TRIAL_ENABLED", kind: "feature" },
   // Guided build v2 (plan phase P4): the Guided build drafts the deck instead of sharpening the free fill. A feature, so Hugh
-  // can have it on his account first by an account override (All features leaves it out, `ALL_FEATURES_EXCLUDED`); it raises
+  // has it on his account first; it raises
   // no capability of its own, since the Guided build it switches rides its parent.
   { name: "GUIDED_V2_ENABLED", kind: "feature", needs: "PRECON_UPGRADE_ENABLED" },
   // How this deck wins: the question before Analyze. The full Overview's section and its note join it; until they do it stays off, since nothing else edits an answer once the deck is analyzed. A feature, so Hugh has it on his
-  // account first by an account override (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  // account first.
   { name: "HOW_DECK_WINS_ENABLED", kind: "feature" },
   { name: "LIST_CACHE_ENABLED", kind: "plumbing", fallback: "on" },
   // Card of the week (Lore handoff Y0): the public `/lore` pages and the `lore` What's new kind. Plumbing, so app-wide
@@ -74,7 +74,7 @@ export const FLAGS = [
   // buy links. A feature, so a staging tester can have it per account; the admin preview route works either way (R17).
   { name: "RELEASE_ENABLED", kind: "feature" },
   // Reward credits: 3 free credits a week in place of 1 a day, and credits earned by trying features. A feature, so it can be
-  // tried per account before launch (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  // tried per account before launch.
   { name: "REWARD_CREDITS_ENABLED", kind: "feature" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },
   // Precon prices: what a sealed precon costs at the reader's store, and a price alert on it (`lib/precons/price-flag.ts`).
@@ -82,10 +82,10 @@ export const FLAGS = [
   // The scanner release: a steady screen, prices as cards scan, and Review over the camera (`lib/scan/release-flag.ts`).
   { name: "SCANNER_RELEASE_ENABLED", kind: "feature" },
   // The stack guide: Rules in the life tracker's Menu, The stack on the Rules page, and its page at /new. A feature, so a tester group
-  // can have it before everyone (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  // can have it before everyone.
   { name: "STACK_GUIDE_ENABLED", kind: "feature" },
   // Strategies for this commander: the commander page's section, the strategies in New deck and Guided build, Refine strategy and
-  // Suggested changes aimed at one. A feature, so Hugh has it on his account first (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
+  // Suggested changes aimed at one. A feature, so Hugh has it on his account first.
   { name: "STRATEGY_IDEAS_ENABLED", kind: "feature" },
   { name: "WELCOME_CREDITS_ENABLED", kind: "feature", needs: "PAYMENTS_ENABLED" },
 ] as const satisfies readonly { name: `${string}_ENABLED`; kind: SwitchKind; needs?: `${string}_ENABLED`; defaultOn?: true; fallback?: "on" }[];
@@ -145,65 +145,17 @@ export type OverrideName = SwitchName | typeof ALL_FEATURES;
 export const isOverrideName = (name: string): name is OverrideName => name === ALL_FEATURES || isSwitchName(name);
 
 /**
- * Switches All features leaves to their other rungs, each with the reason: a switch whose surface
- * breaks on a deployment lacking config it needs. A plumbing switch is never raised (it is not a
- * feature a reader tries), so it needs no entry here.
+ * What All features raises: every `feature` and `model` switch, and every parent those need, so a raised child is
+ * never held off by a parent the account would otherwise lack. Plumbing is never raised (it is app-wide only).
  *
- * Empty as of 2026-10-15, by an audit of every feature and model switch: none breaks without config. It held
- * `SPARE_REQUESTS_ENABLED` from 2026-10-22 until spare requests'
- * close-out (the asks and answers drawn, its About lines shipped; retired since). `NEAR_COMBOS_ENABLED` held it from 2026-10-22 and left it with its
- * About entry (`combos-one-away`) once the deck page and card details drew it.
- * `STRATEGY_FOCUS_ENABLED` left it on 2026-10-22 with Suggested changes aiming at the focus and its About entry (`deck-focus`).
- * `PUSH_ENABLED` held it from 2026-10-22 and left it on 2026-10-23 with its About entry (`push`), once Settings drew the push
- * column and the cron sent. Without the VAPID keys Settings draws no push column and nothing is sent (`pushAvailable`),
- * but the About `push` entry and the `whats-new` key follow the switch alone (`pushEnabled`: `visible.ts` sits on the proxy's
- * path, where the key parsing may not), so they would describe a column that is not there. Both Vercel projects carry the
- * keys (Production scope) and previews are not built, so that only happens on a local server run without them.
- * `SIGNATURE_CARD_ENABLED` held it from 2026-10-27 and left it with the `friends` entry's signature-card caption line (retired since).
- * `FEEDBACK_ENABLED` held it from 2026-10-30 and left it with Report a problem (flyer trial PR 5); the check-in and the
- * Feedback tab follow on the same switch. `FLYER_TRIAL_ENABLED` held it from 2026-10-30 and left it with the `/join`
- * page for a flyer code (PR 3); its admin section follows (PR 4).
- * A switch that joins it carries its reason beside it.
- * The model switches need `ANTHROPIC_API_KEY`, and without it a run ends refused rather than throwing
- * (`src/lib/model/client.ts`, `realMessages`); payment, webhook and cron secrets sit behind no switch;
- * every table a switch reads ships in a migration production applies on deploy.
- */
-export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>> = {
-  // The steady Collection cards joined 2026-12-31 (Hugh: features are built hidden, tried on his account, and released on a Wednesday).
-  COLLECTION_SAME_INFO_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-01-20",
-  // Feature posts joined 2026-12-26: their notes are drafts in Hugh's name until he rewrites them.
-  FEATURE_POSTS_ENABLED: "carries drafts in Hugh's name, and he is rewriting them before anyone else reads them",
-  // Guided build v2 joined 2026-12-21: it charges 3 credits while the shipped Guided copy still says 2, and its wait is not built
-  // yet. It is turned on by an account override until both ship.
-  GUIDED_V2_ENABLED: "charges 3 credits before the copy and the wait that go with it ship",
-  // How this deck wins joined 2026-12-24 (Hugh: hidden for a while, on for his account only).
-  HOW_DECK_WINS_ENABLED: "Hugh is testing it on his own account before anyone else sees it",
-  // Decks for your new cards joined 2026-12-31 (Hugh: features are built hidden, tried on his account, and released on a Wednesday).
-  NEW_CARDS_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-02-10",
-  // Reward credits joined 2026-12-25: a launch-day change (about January 28), turned on app-wide that day.
-  REWARD_CREDITS_ENABLED: "changes the account's free credits from daily to weekly, which starts for everyone on launch day",
-  // Archidekt links joined 2026-12-31, built hidden like the scanner below.
-  ARCHIDEKT_LINKS_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-02-10",
-  // The new scanner joined 2026-12-31 (Hugh: features are built hidden, tried on his account, and released on a Wednesday).
-  SCANNER_RELEASE_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-01-20",
-  // Precon prices joined 2026-12-31, released with the scanner.
-  PRECON_PRICES_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-01-20",
-  // The stack guide joined 2026-12-30 (Hugh: "significant testing before it releases", a tester group after launch).
-  STACK_GUIDE_ENABLED: "is being tested on chosen accounts before anyone else sees it",
-  // Strategies for this commander joined 2026-12-26: it lands in pieces, each merged with the switch off, and Hugh tries the whole first.
-  STRATEGY_IDEAS_ENABLED: "is still being built, and Hugh is testing it on his own account before anyone else sees it",
-  // SUGGESTED_CHANGES_V2_ENABLED left on 2026-10-29 (Hugh: switches are on by default for his account), once
-  // its intake, wait, results and apply had shipped; the switch itself retired 2026-12-21.
-};
-
-/**
- * What All features raises: every `feature` and `model` switch not excluded, and every parent those
- * need, so a raised child is never held off by a parent the account would otherwise lack.
+ * There is no list of exceptions (Hugh, 2026-12-31: production flags are on for his account by default). A feature
+ * built hidden is on for him the moment it deploys, while its app-wide row keeps it off for everyone else. To turn one
+ * off for an account that holds All features, set that account's own Off.
  */
 export const ALL_FEATURES_RAISES: ReadonlySet<SwitchName> = (() => {
   const out = new Set<SwitchName>();
   for (const s of FLAGS) {
-    if (s.kind === "plumbing" || s.name in ALL_FEATURES_EXCLUDED) continue;
+    if (s.kind === "plumbing") continue;
     for (let n: SwitchName | null = s.name; n && !out.has(n); n = switchParent(n)) out.add(n);
   }
   return out;
