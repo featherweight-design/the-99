@@ -137,3 +137,39 @@ describe("WhoSheet · one steady size", () => {
     expect(dialog()).toContain("max-md:h-[calc(var(--vv-h,100dvh)*0.86)]");
   });
 });
+
+describe("WhoSheet · Start a new game", () => {
+  const HELD = { deckId: "", name: named("Slivers"), commanderName: "Sliver Overlord", artCropUri: null };
+  const LISTED: SheetFriend = { ...FRIEND, decks: [{ deckId: "d-f", name: named("Elves"), commanderName: "Ezuri", artCropUri: null }], held: HELD };
+  const picks: SeatPick[] = [{ kind: "you", deck: "d-mine" }, { kind: "friend", publicId: "f-1", deck: null }];
+  const sheet = (over: object = {}, onDone = vi.fn(async () => "done" as const)) => (
+    <WhoSheet newGame decks={[MINE]} start={null} friends={[LISTED]} initial={picks} onClose={() => {}} onDone={onDone} {...over} />
+  );
+
+  it("opens on the decks, with the deck a friend sits on, and never offers to take it away", async () => {
+    const onDone = vi.fn(async () => "done" as const);
+    render(sheet({}, onDone));
+    expect(screen.getByTestId("who-decks").textContent).toContain("Slivers");
+    fireEvent.click(screen.getByText("Slivers"));
+    expect(screen.queryByText(trackerCopy.entry.noDeck)).toBeNull();
+    fireEvent.click(screen.getByText("Elves"));
+    await act(async () => fireEvent.click(screen.getByTestId("who-done")));
+    expect(onDone).toHaveBeenCalledWith([picks[0], { kind: "friend", publicId: "f-1", deck: "d-f" }]);
+  });
+
+  it("holds Next on the seats' shapes until the table is read, then starts from it", () => {
+    const { rerender } = render(sheet({ loading: true, rows: 4, friends: [], initial: undefined }));
+    expect(screen.getByTestId("who-done").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.queryByTestId("who-decks")).toBeNull();
+    rerender(sheet());
+    expect(screen.getByTestId("who-done").getAttribute("aria-disabled")).toBeNull();
+    expect(screen.getByTestId("who-decks").textContent).toContain("Slivers");
+  });
+
+  it("offers no way to the players when someone else set the table", () => {
+    const { rerender } = render(sheet());
+    expect(screen.getByRole("button", { name: ruleZeroCopy.setup.back })).toBeTruthy();
+    rerender(sheet({ locked: true }));
+    expect(screen.queryByRole("button", { name: ruleZeroCopy.setup.back })).toBeNull();
+  });
+});

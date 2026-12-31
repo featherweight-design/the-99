@@ -1,6 +1,6 @@
 // QuickPlay's mount (#3567): a logged game is set aside on a fresh Start and kept on a reload, and `?from=` leaves the
 // address bar once read, so a reload is never a fresh Start.
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Game } from "../../lib/tracker/engine";
 import { playTableId } from "../../lib/tracker/storage";
@@ -11,8 +11,14 @@ vi.mock("../../app/friends/table/setup-actions", () => ({ closeTableAction: vi.f
 vi.mock("../../app/friends/table/result-actions", () => ({ saveTableResultAction: vi.fn(async () => ({ ok: true })), undoTableResultAction: vi.fn(), gameLoggedAction: vi.fn(async () => null) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: vi.fn() }));
-vi.mock("./play-surface", () => ({ PlaySurface: () => null }));
-vi.mock("./who-sheet", () => ({ WhoSheet: () => null }));
+const h = vi.hoisted(() => ({ go: vi.fn(), sheet: null as null | { newGame?: boolean; initial?: unknown[]; onClose: () => void; onDone: (p: unknown[]) => Promise<unknown> } }));
+vi.mock("./play-surface", () => ({ PlaySurface: (p: { onNewGame: (go: () => void) => void }) => <button onClick={() => p.onNewGame(h.go)}>new game</button> }));
+vi.mock("./who-sheet", () => ({
+  WhoSheet: (p: NonNullable<typeof h.sheet>) => {
+    h.sheet = p;
+    return <div data-testid="who" />;
+  },
+}));
 
 const MARKER = "0123456789abcdef";
 const KEY = `the99.tracker.${playTableId(MARKER)}`;
@@ -53,5 +59,25 @@ describe("QuickPlay mount", () => {
     await open("direct");
     expect(window.localStorage.getItem(KEY)).not.toBeNull();
     expect(vi.mocked(mirrorUrl)).not.toHaveBeenCalled();
+  });
+});
+
+describe("QuickPlay Start a new game", () => {
+  it("opens Who's playing on the last game's seats and keeps that game until Next", async () => {
+    await open("direct");
+    fireEvent.click(screen.getByRole("button", { name: "new game" }));
+    expect(h.sheet).toMatchObject({ newGame: true, initial: [{ kind: "you" }] });
+    act(() => h.sheet!.onClose());
+    expect(screen.queryByTestId("who")).toBeNull();
+    expect(window.localStorage.getItem(KEY)).not.toBeNull();
+    expect(h.go).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "new game" }));
+    await act(async () => {
+      await h.sheet!.onDone([{ kind: "you", deck: null }, { kind: "guest", key: "guest-1", name: "Sam" }]);
+    });
+    expect(h.go).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    expect(screen.queryByTestId("who")).toBeNull();
   });
 });

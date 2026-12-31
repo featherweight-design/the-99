@@ -1,0 +1,106 @@
+[
+{
+"out": "r-result",
+"js": "again.js",
+"steps": [
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "r-decks",
+"js": "again.js",
+"steps": [
+"document.querySelector('[data-testid=result-new-game]').click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "r-list",
+"js": "again.js",
+"steps": [
+"document.querySelector('[data-testid=result-new-game]').click()",
+"document.querySelectorAll('[data-testid=who-decks] button')[0].click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "r-new",
+"js": "again.js",
+"steps": [
+"document.querySelector('[data-testid=result-new-game]').click()",
+"document.querySelectorAll('[data-testid=who-decks] button')[0].click()",
+"[...document.querySelectorAll('button')].find(b=>/Sai Thopters/.test(b.textContent)).click()",
+"document.querySelectorAll('[data-testid=who-decks] button')[1].click()",
+"[...document.querySelectorAll('button')].find(b=>/Rootha/.test(b.textContent)).click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "r-new-d",
+"w": 1180,
+"h": 820,
+"js": "again.js",
+"steps": [
+"document.querySelector('[data-testid=result-new-game]').click()",
+"document.querySelectorAll('[data-testid=who-decks] button')[0].click()",
+"[...document.querySelectorAll('button')].find(b=>/Sai Thopters/.test(b.textContent)).click()",
+"document.querySelectorAll('[data-testid=who-decks] button')[1].click()",
+"[...document.querySelectorAll('button')].find(b=>/Rootha/.test(b.textContent)).click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "s-on",
+"js": "setup.js",
+"steps": [
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "s-off",
+"js": "setup.js",
+"steps": [
+"[...document.querySelectorAll('[data-testid=setup-turns] button')][1].click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "s-on-d",
+"w": 1180,
+"h": 820,
+"full": true,
+"js": "setup.js",
+"steps": [
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "s-off-d",
+"w": 1180,
+"h": 820,
+"full": true,
+"js": "setup.js",
+"steps": [
+"[...document.querySelectorAll('[data-testid=setup-turns] button')][1].click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "r-held",
+"js": "again.js",
+"pre": "window.__HELD=1",
+"steps": [
+"document.querySelector('[data-testid=result-new-game]').click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+},
+{
+"out": "r-who",
+"js": "again.js",
+"steps": [
+"document.querySelector('[data-testid=result-new-game]').click()",
+"[...document.querySelectorAll('button')].find(b=>/^‹\\s*Players/.test(b.textContent)).click()",
+"document.activeElement&&document.activeElement.blur()"
+]
+}
+]

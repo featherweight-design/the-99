@@ -2,7 +2,7 @@
 
 // The result (F11, and S5 for a draw): the winner's art, or the drawn players' art split by an equals mark; everyone
 // else out, last first; Log this game, which opens the viewer's deck's Games tab with the saved result filled in;
-// and Rematch, same seats. Drawn at 390 only: the tablet shows the same column, centred (READINESS). Under the winner,
+// and Start a new game, which the caller opens on tonight's decks. Drawn at 390 only: the tablet shows the same column, centred (READINESS). Under the winner,
 // Undo the last change takes a mistaken ending back (addendum U1), or a note says why the ending stays (U3, U4, S4).
 
 import Link from "next/link";
@@ -58,7 +58,6 @@ export function Result({
   closesAt,
   undo,
   logged,
-  onRematch,
   onLog,
   onNewGame,
   backLabel,
@@ -84,11 +83,10 @@ export function Result({
   undo: { line: PersonParts; busy: boolean; onUndo: () => void; error: string | null } | null;
   /** Who seated logged this game first (U3), from the server; once anyone has, the ending stays. */
   logged: GameLogged | null;
-  onRematch: () => void;
   /** Called as Log is pressed, before it navigates: /play stamps its game logged (#3567). */
   onLog?: () => void;
-  /** Set the ended game aside for a fresh Who's playing: /play only, beside Log while the game is unlogged. */
-  onNewGame?: () => void;
+  /** Start a new game, the one way on to another: the caller asks for tonight's decks first, or opens setup. */
+  onNewGame: () => void;
   /** Back's words, when they are not the table's (entry addendum: Back to Home). */
   backLabel?: string;
   /** The line under Log this game, when it is not the table's (entry addendum: where the button goes). */
@@ -246,14 +244,9 @@ export function Result({
               <PersonText text={copy.logWin(win.name)} />
             )}
           </p> : null}
-          {live && onNewGame ? (
+          {stopped ? null : (
             <button type="button" onClick={onNewGame} className={ghost} data-testid="result-new-game">
               {copy.newGame}
-            </button>
-          ) : null}
-          {stopped ? null : (
-            <button type="button" onClick={onRematch} className={ghost} data-testid="result-rematch">
-              {copy.rematch}
             </button>
           )}
           {backHref !== null ? <Link href={backHref} className={ghost + " grid place-items-center"} data-testid="result-back">

@@ -113,7 +113,7 @@ describe("PlaySurface rematch at a friends table", () => {
   const open = () => <PlaySurface tableId="t1" roster="r" expiresAt={Date.now() + 3_600_000} seats={seats} backHref="/friends/table/t1" logHref={null} podName={null} />;
   const rematch = async () => {
     await endTheGame();
-    fireEvent.click(screen.getByTestId("result-rematch"));
+    fireEvent.click(screen.getByTestId("result-new-game"));
     await act(async () => {});
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await act(async () => {
@@ -130,7 +130,7 @@ describe("PlaySurface rematch at a friends table", () => {
     expect(nextGameRosterAction).toHaveBeenCalledWith("t1", "r");
     expect(vi.mocked(saveTableResultAction).mock.calls.map((c) => c[1])).toEqual(["r", "r-next"]);
     // A third game asks from the second's roster, so its id is later than both.
-    fireEvent.click(screen.getByTestId("result-rematch"));
+    fireEvent.click(screen.getByTestId("result-new-game"));
     await act(async () => {});
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await act(async () => {});
@@ -148,6 +148,25 @@ describe("PlaySurface rematch at a friends table", () => {
     await act(async () => {});
     expect(undoTableResultAction).not.toHaveBeenCalled();
     expect(screen.queryByTestId("tracker-result")).toBeNull();
+  });
+});
+
+describe("PlaySurface Start a new game", () => {
+  it("leaves the ended game standing until the caller goes on, then opens setup with everyone where they sat", async () => {
+    // Colin was dragged to the first side in the last game, so the kept game's order is his seat first.
+    const moved: Game = { ...game, config: { ...game.config, seats: [...game.config.seats].reverse(), snapshot: { players: [...seats].reverse(), roster: "r" } } };
+    window.localStorage.setItem("the99.tracker.t1", JSON.stringify({ v: 1, game: moved, expiresAt: Date.now() + 3_600_000 }));
+    let go = () => {};
+    render(<PlaySurface tableId="t1" roster="r" expiresAt={Date.now() + 3_600_000} seats={seats} onNewGame={(next) => (go = next)} backHref="/friends/table/t1" logHref={null} podName={null} />);
+    await endTheGame();
+    fireEvent.click(screen.getByTestId("result-new-game"));
+    expect(screen.getByTestId("tracker-result")).toBeTruthy();
+    expect(window.localStorage.getItem("the99.tracker.t1")).not.toBeNull();
+    await act(async () => go());
+    expect(screen.queryByTestId("tracker-result")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    const next = JSON.parse(window.localStorage.getItem("the99.tracker.t1")!) as { game: Game };
+    expect(next.game.config.seats.map((s) => s.seat)).toEqual([1, 0]);
   });
 });
 
@@ -175,7 +194,7 @@ describe("PlaySurface on a closed table (S4)", () => {
     expect(within(result).queryByTestId("result-closed-note")).toBeNull();
     expect(within(result).queryByTestId("result-log")).toBeNull();
     expect(within(result).queryByTestId("result-undo")).toBeNull();
-    expect(within(result).queryByTestId("result-rematch")).toBeNull();
+    expect(within(result).queryByTestId("result-new-game")).toBeNull();
     expect(within(result).getByTestId("result-back").textContent).toBe(trackerCopy.over.backFriends);
   });
 

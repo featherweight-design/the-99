@@ -14,6 +14,7 @@ import { captureClientError } from "../../lib/sentry/capture-client";
 import { useMemo, useRef, useState } from "react";
 import { ruleZeroCopy, type Said } from "../../lib/copy/rule-zero";
 import { PersonInitials, PersonName, PersonText, personAttrs, type ThirdPartyName } from "../../lib/person-name";
+import { trackerCopy } from "../../lib/copy/tracker";
 import { socialCopy } from "../../lib/copy/social";
 import { SEATS_MAX, SEATS_MIN } from "../../lib/social/client-rules";
 import type { PodSetup, SeatedNow, SetupDeck, SetupMember } from "../../lib/social/rule-zero";
@@ -22,7 +23,7 @@ import { SocialModal } from "../social/social-modal";
 import { SeatArt } from "../social/seat-art";
 import { FadingImg } from "../ui/hydrated-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
-import { PlayersLoading } from "./setup-loading";
+import { PlayersLoading, SeatRowsLoading } from "./setup-loading";
 
 const copy = ruleZeroCopy.setup;
 const pods = socialCopy.pods;
@@ -43,6 +44,8 @@ const INITIALS =
 export function SetupSheet({
   setup: read,
   podName,
+  newGame = false,
+  rows = SEATS_MIN,
   onRetry,
   onClose,
   onSave,
@@ -53,6 +56,10 @@ export function SetupSheet({
   setup: SetupData | null;
   /** The pod's name where the caller holds it, for the sentence under the title before `setup` lands. A string only for a pod the reader just renamed. */
   podName?: ThirdPartyName | string;
+  /** Start a new game, over the last one's result: opens on the decks, since the players are usually the same ones. */
+  newGame?: boolean;
+  /** How many seats the decks step draws as shapes before `setup` lands. */
+  rows?: number;
   /** The read failed: said in the sheet, with this to try again. */
   onRetry?: () => void;
   onClose: () => void;
@@ -72,7 +79,7 @@ export function SetupSheet({
   const [picks, setPicks] = useState<Record<string, string | null>>(starts);
   // A staying seat's new deck, only once the setter picks one (absent keeps the deck they sit with).
   const [repick, setRepick] = useState<Record<string, string>>({});
-  const [screen, setScreen] = useState<Screen>({ kind: "who" });
+  const [screen, setScreen] = useState<Screen>({ kind: newGame ? "decks" : "who" });
   // The first setup to land gives the seats and decks: nothing could be picked before it. One that lands over a setup kept
   // from earlier in the session leaves the reader's choices alone and mends only what no longer holds.
   const [landed, setLanded] = useState(read);
@@ -118,7 +125,7 @@ export function SetupSheet({
   }
 
   async function save() {
-    if (busyRef.current) return;
+    if (busyRef.current || !read) return;
     busyRef.current = true;
     setBusy(true);
     setFailed(null);
@@ -150,6 +157,7 @@ export function SetupSheet({
     return (
       <SocialModal
         steady
+        raised={newGame}
         title={m.kind === "you" ? copy.yourDecksTitle : copy.friendDecksTitle(name)}
         closeLabel={copy.close}
         onClose={onClose}
@@ -197,6 +205,7 @@ export function SetupSheet({
     return (
       <SocialModal
         steady
+        raised={newGame}
         title={copy.decksTitle}
         sub={copy.decksSub}
         closeLabel={copy.close}
@@ -213,13 +222,13 @@ export function SetupSheet({
               <span aria-hidden>‹</span>
               {copy.back}
             </button>
-            <button type="button" className={ACCENT_BUTTON} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void save()}>
-              {copy.set}
+            <button type="button" className={`${ACCENT_BUTTON} ${read ? "" : "opacity-50"}`} aria-disabled={busy || !read || undefined} aria-busy={busy || undefined} onClick={() => void save()}>
+              {newGame ? trackerCopy.entry.set : copy.set}
             </button>
           </>
         }
       >
-        <div className="flex flex-col gap-[8px]">
+        {read ? <div className="flex flex-col gap-[8px]">
           {ordered.map((p) => {
             const m = byId.get(p);
             return m ? <SeatRow key={p} member={m} kept={kept.get(p)} pick={kept.has(p) ? repick[p] ?? null : picks[p] ?? null} onOpen={() => setScreen({ kind: "friend", publicId: p })} /> : null;
@@ -229,7 +238,7 @@ export function SetupSheet({
               {failed === "occupied" ? copy.occupied : copy.failed}
             </p>
           ) : null}
-        </div>
+        </div> : <SeatRowsLoading rows={rows} />}
       </SocialModal>
     );
   }
@@ -237,6 +246,7 @@ export function SetupSheet({
   return (
     <SocialModal
       steady
+      raised={newGame}
       title={copy.whoTitle}
       sub={pod ? copy.whoSub(pod) : "\u00a0"}
       closeLabel={copy.close}

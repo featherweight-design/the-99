@@ -1,0 +1,158 @@
+--- /home/user/the-99/src/components/tracker/result.tsx	2026-12-31 06:29:02.082712005 +0000
++++ src/components/tracker/result.tsx	2026-12-31 06:49:21.640584999 +0000
+@@ -246,14 +246,9 @@
+               <PersonText text={copy.logWin(win.name)} />
+             )}
+           </p> : null}
+-          {live && onNewGame ? (
+-            <button type="button" onClick={onNewGame} className={ghost} data-testid="result-new-game">
+-              {copy.newGame}
+-            </button>
+-          ) : null}
+           {stopped ? null : (
+-            <button type="button" onClick={onRematch} className={ghost} data-testid="result-rematch">
+-              {copy.rematch}
++            <button type="button" onClick={onRematch} className={ghost} data-testid="result-new-game">
++              {copy.newGame}
+             </button>
+           )}
+           {backHref !== null ? <Link href={backHref} className={ghost + " grid place-items-center"} data-testid="result-back">
+--- /home/user/the-99/src/components/tracker/who-sheet.tsx	2026-12-31 06:29:02.082712005 +0000
++++ src/components/tracker/who-sheet.tsx	2026-12-31 06:49:21.639550323 +0000
+@@ -41,7 +41,7 @@
+ export type DoneOutcome = "done" | "occupied" | "failed";
+ 
+ /** A friend the viewer can seat (`friendsSetup`): their face, the decks they share with friends, and the one they start on. */
+-export type SheetFriend = { publicId: string; displayName: ThirdPartyName; art: string | null; decks: SheetDeck[]; start: string | null };
++export type SheetFriend = { publicId: string; displayName: ThirdPartyName; art: string | null; decks: SheetDeck[]; start: string | null; /** A rematch: the deck this seat holds at the table, drawn when the viewer cannot pick for them. */ held?: SheetDeck | null };
+ 
+ /** One seat as the sheet leaves it, in seating order. */
+ export type SeatPick =
+@@ -59,6 +59,8 @@
+   initial,
+   pods: podList = [],
+   loading = false,
++  rematch = false,
++  locked = false,
+   onRetry,
+   onClose,
+   onDone,
+@@ -77,6 +79,10 @@
+   initial?: readonly SeatPick[];
+   /** The friends and decks are still being read: the sheet stands open on the players' shapes, then starts from them. */
+   loading?: boolean;
++  /** After a game: the sheet opens on the decks step, on last game's players and decks. */
++  rematch?: boolean;
++  /** Someone else set the table: the players stay as they are. */
++  locked?: boolean;
+   /** The read failed: said in the sheet, with this to try again. */
+   onRetry?: () => void;
+   onClose: () => void;
+@@ -103,7 +109,7 @@
+     setGuests(startGuests());
+     setPicks(startPicks());
+   }
+-  const [screen, setScreen] = useState<Screen>({ kind: "who" });
++  const [screen, setScreen] = useState<Screen>({ kind: rematch ? "decks" : "who" });
+   const [adding, setAdding] = useState(false);
+   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
+   const [busy, setBusy] = useState(false);
+@@ -216,7 +222,7 @@
+       setScreen({ kind: "decks" });
+     };
+     return (
+-      <SocialModal steady title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
++      <SocialModal steady raised={rematch} title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
+         <ul {...personAttrs({ "aria-label": k === "you" || !f ? copy.yourDecksTitle : copy.friendDecksList(f.displayName) }, "m-0 flex list-none flex-col gap-[2px] p-0 pt-[12px] md:pt-[16px]")}>
+           {list.map((d) => (
+             <li key={d.deckId}>
+@@ -245,6 +251,7 @@
+     return (
+       <SocialModal
+         steady
++        raised={rematch}
+         title={copy.decksTitle}
+         sub={entry.decksSub}
+         closeLabel={copy.close}
+@@ -253,7 +260,7 @@
+         width={640}
+         footer={
+           <>
+-            <button
++            {locked ? <span /> : <button
+               type="button"
+               onClick={() => {
+                 setFailed(null);
+@@ -263,7 +270,7 @@
+             >
+               <span aria-hidden>‹</span>
+               {copy.back}
+-            </button>
++            </button>}
+             <button type="button" className={`${ACCENT_BUTTON} ${needsDeck && !busy ? "opacity-50" : ""}`} aria-disabled={busy || needsDeck || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
+               {entry.set}
+             </button>
+@@ -280,7 +287,7 @@
+             if (g) return <SeatRow key={k} who={g.name} guest face={g.name} deck={null} empty={{ name: entry.noDeck, sub: entry.guestDeckSub }} />;
+             const f = byFriend.get(k);
+             if (!f) return null;
+-            const d = f.decks.find((x) => x.deckId === picks[k]) ?? null;
++            const d = f.decks.find((x) => x.deckId === picks[k]) ?? (f.decks.length ? null : f.held ?? null);
+             return (
+               <SeatRow
+                 key={k}
+@@ -312,6 +319,7 @@
+   return (
+     <SocialModal
+       steady
++      raised={rematch}
+       title={copy.whoTitle}
+       sub={entry.whoSub}
+       closeLabel={copy.close}
+--- /home/user/the-99/src/components/tracker/setup.tsx	2026-12-31 06:29:02.082712005 +0000
++++ src/components/tracker/setup.tsx	2026-12-31 06:30:58.061510855 +0000
+@@ -108,9 +108,13 @@
+   const clamp = (n: number) => Math.min(LIFE_MAX, Math.max(LIFE_MIN, n));
+   // Random throws the d20s as the game starts, so the dice library starts loading while Random is chosen.
+   useEffect(() => {
+-    if (mode === "random") warmDice();
+-  }, [mode]);
++    if (turns && mode === "random") warmDice();
++  }, [mode, turns]);
++  // With turns off nothing on the board shows a first player, so none is asked for or rolled.
++  const asksFirst = turns;
++  const picking = asksFirst && mode === "pick";
+   const begin = () => {
++    if (!asksFirst) return onStart({ layout, life, order, first: picked, rolls: null, turns });
+     if (mode === "pick") return onStart({ layout, life, order, first: picked, rolls: null, turns });
+     const { first, rounds } = rollForFirst(order, () => rollFair(20));
+     onStart({ layout, life, order, first, rolls: rounds, turns });
+@@ -130,10 +134,10 @@
+         </Link>
+       </div>
+       <p className="mt-[4px] mb-[16px] text-[14px] leading-[1.45] text-[color:var(--fg-body)]">
+-        {mode === "pick" ? copy.pickLead : copy.lead}
++        {picking ? copy.pickLead : copy.lead}
+       </p>
+ 
+-      <SeatMap seats={seats} order={order} layout={layoutNow} pick={mode === "pick"} first={picked} onMove={setMoved} onPick={setPicked} />
++      <SeatMap seats={seats} order={order} layout={layoutNow} pick={picking} first={picked} onMove={setMoved} onPick={setPicked} />
+ 
+       {onPlayers ? (
+         <PlayersRow
+@@ -193,6 +197,7 @@
+         </div>
+       </div>
+ 
++      {asksFirst ? (
+       <div className={ROW}>
+         <span className={KEY}>{copy.first}</span>
+         <div className="flex rounded-[10px] p-[3px] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+@@ -200,6 +205,7 @@
+           <button type="button" aria-pressed={mode === "pick"} onClick={() => setMode("pick")} className={`${SEG} ${mode === "pick" ? SEG_ON : SEG_OFF}`}>{copy.pick}</button>
+         </div>
+       </div>
++      ) : null}
+       {/* Pinned to the foot: in reach on a short screen, never scrolled away. */}
+       <div className="sticky bottom-0 mt-auto bg-[color:var(--bg)] pt-[12px] pb-[22px]">
+         <button

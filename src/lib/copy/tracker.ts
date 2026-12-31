@@ -233,7 +233,7 @@ export const trackerCopy = {
     closedBy: (closer: Name, at: string, until: string): PersonParts => personText`${closer} closed the table at ${at}. This game still logs from it until ${until}.`,
     closedByUnknown: (closeTime: string, until: string) => `The table was closed at ${closeTime}. This game still logs from it until ${until}.`,
     // The table's logging ended while the result was open: the line takes Log this game's place.
-    // U4: the table's logging ended while the result was open. The note takes Undo's slot, and Log and Rematch go.
+    // U4: the table's logging ended while the result was open. The note takes Undo's slot, and Log and Start a new game go.
     stopped: (closeTime: string) => `This table stopped logging at ${closeTime}, so this ending stays. Log it from your deck’s Games tab.`,
     backFriends: "Back to Friends",
   },
@@ -261,10 +261,11 @@ export const trackerCopy = {
     // "Logs as a draw for Colin and you, and a loss for Max and Peter."
     logDraw: (drew: PersonParts, lost: PersonParts | null): PersonParts =>
       lost ? personText`Logs as a draw for ${drew}, and a loss for ${lost}.` : personText`Logs as a draw for ${drew}.`,
-    rematch: "Rematch, same seats",
     newGame: "Start a new game",
-    // The toast as Who's playing opens: the ended game was kept, not discarded (game start, 4.6).
+    // The toast as the next game's setup opens: the ended game was kept, not discarded (game start, 4.6).
     newGameKept: "Your last game is in Game to log on Home.",
+    // The table could not be read for its decks (no connection), so setup opened on the seats this device holds.
+    newGameOffline: "Decks didn’t load, so everyone keeps their last one.",
   },
   // Undo a mistaken ending (addendum U1 to U5): the row under the winner, its line naming the change that ended the game,
   // the toast once the game is back on, and the note that takes the row's place once someone seated has logged it.

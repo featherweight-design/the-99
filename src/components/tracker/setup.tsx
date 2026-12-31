@@ -72,8 +72,8 @@ export function Setup({
   layouts: readonly Layout[];
   /** Quarter turns the table is drawn at, for the minis (the screen held the other way). */
   turn?: Turn;
-  /** A rematch opens on last game's table and life. */
-  initial?: { layout: string; life: number };
+  /** A new game after another opens on the last one's table and life and, with the same players, on where they sat. */
+  initial?: { layout: string; life: number; order?: number[] };
   /** The ✕: back to the table this game is for. */
   backHref: string;
   /** A game seated from Who's playing (entry addendum): the Players row, whose Change reopens the sheet. */
@@ -102,16 +102,18 @@ export function Setup({
   // I'll pick starts on the viewer's own seat, so Start never waits on a choice.
   const [picked, setPicked] = useState<number>(() => (seats.find((s) => s.you) ?? seats[0]).seat);
   // Who sits where, by cell. Seats that change under setup (a join, a leave) reset it to the table's own order.
-  const [moved, setMoved] = useState<number[] | null>(null);
+  const [moved, setMoved] = useState<number[] | null>(initial?.order ?? null);
   const order = moved && moved.length === seats.length && seats.every((s) => moved.includes(s.seat)) ? moved : seats.map((s) => s.seat);
   const layoutNow = layouts.find((l) => l.id === layout) ?? layouts[0];
   const clamp = (n: number) => Math.min(LIFE_MAX, Math.max(LIFE_MIN, n));
+  // With turns off nothing on the board shows a first player, so none is asked for and none is rolled.
+  const picking = turns && mode === "pick";
   // Random throws the d20s as the game starts, so the dice library starts loading while Random is chosen.
   useEffect(() => {
-    if (mode === "random") warmDice();
-  }, [mode]);
+    if (turns && mode === "random") warmDice();
+  }, [mode, turns]);
   const begin = () => {
-    if (mode === "pick") return onStart({ layout, life, order, first: picked, rolls: null, turns });
+    if (!turns || mode === "pick") return onStart({ layout, life, order, first: picked, rolls: null, turns });
     const { first, rounds } = rollForFirst(order, () => rollFair(20));
     onStart({ layout, life, order, first, rolls: rounds, turns });
   };
@@ -130,10 +132,10 @@ export function Setup({
         </Link>
       </div>
       <p className="mt-[4px] mb-[16px] text-[14px] leading-[1.45] text-[color:var(--fg-body)]">
-        {mode === "pick" ? copy.pickLead : copy.lead}
+        {picking ? copy.pickLead : copy.lead}
       </p>
 
-      <SeatMap seats={seats} order={order} layout={layoutNow} pick={mode === "pick"} first={picked} onMove={setMoved} onPick={setPicked} />
+      <SeatMap seats={seats} order={order} layout={layoutNow} pick={picking} first={picked} onMove={setMoved} onPick={setPicked} />
 
       {onPlayers ? (
         <PlayersRow
@@ -193,13 +195,15 @@ export function Setup({
         </div>
       </div>
 
-      <div className={ROW}>
-        <span className={KEY}>{copy.first}</span>
-        <div className="flex rounded-[10px] p-[3px] shadow-[inset_0_0_0_1px_var(--border-strong)]">
-          <button type="button" aria-pressed={mode === "random"} onClick={() => setMode("random")} className={`${SEG} ${mode === "random" ? SEG_ON : SEG_OFF}`}>{copy.random}</button>
-          <button type="button" aria-pressed={mode === "pick"} onClick={() => setMode("pick")} className={`${SEG} ${mode === "pick" ? SEG_ON : SEG_OFF}`}>{copy.pick}</button>
+      {turns ? (
+        <div className={ROW}>
+          <span className={KEY}>{copy.first}</span>
+          <div className="flex rounded-[10px] p-[3px] shadow-[inset_0_0_0_1px_var(--border-strong)]">
+            <button type="button" aria-pressed={mode === "random"} onClick={() => setMode("random")} className={`${SEG} ${mode === "random" ? SEG_ON : SEG_OFF}`}>{copy.random}</button>
+            <button type="button" aria-pressed={mode === "pick"} onClick={() => setMode("pick")} className={`${SEG} ${mode === "pick" ? SEG_ON : SEG_OFF}`}>{copy.pick}</button>
+          </div>
         </div>
-      </div>
+      ) : null}
       {/* Pinned to the foot: in reach on a short screen, never scrolled away. */}
       <div className="sticky bottom-0 mt-auto bg-[color:var(--bg)] pt-[12px] pb-[22px]">
         <button

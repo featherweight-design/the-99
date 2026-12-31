@@ -116,7 +116,7 @@ describe("startsFresh (#3567)", () => {
   // The viewer's seat has a deck, so the result offers Log.
   const ended: Game = { config: config(deck), log: [{ t: "life", seat: 2, delta: -40 }], endedAt: 1 };
   const running: Game = { config: config(deck), log: [{ t: "life", seat: 2, delta: -3 }] };
-  // No deck on the viewer's seat: the result offers no Log, only Rematch and Back to Home.
+  // No deck on the viewer's seat: the result offers no Log, only Start a new game and Back to Home.
   const noLog: Game = { ...ended, config: config() };
 
   it("opens fresh setup from Home, the shortcut or a deck once the game has ended and been logged", () => {

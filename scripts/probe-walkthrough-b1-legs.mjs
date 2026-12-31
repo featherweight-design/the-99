@@ -71,8 +71,8 @@ export function register({ leg, check, OUT, BASE }) {
     const choice = page.getByTestId("result-new-game");
     check((await choice.count()) === 1 && (await page.getByTestId("result-log").count()) === 1, `new-game @${vp.width}: Home Start shows the ended game's result with Log and Start a new game`);
     await choice.click();
-    const asked = await page.getByRole("button", { name: /Next: decks/ }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
-    check(asked && (await page.getByTestId("tracker-result").count()) === 0, `new-game @${vp.width}: Start a new game closes the result and opens Who's playing`);
+    const asked = await page.getByTestId("who-decks").waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    check(asked && (await page.getByTestId("tracker-result").count()) === 1, `new-game @${vp.width}: Start a new game opens tonight's decks over the result`);
     await page.screenshot({ path: `${OUT}/new-game-after-${vp.width}.png` });
   });
   leg("notes", async (page, vp) => {

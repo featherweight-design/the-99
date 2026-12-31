@@ -7,6 +7,24 @@ import { MutationError } from "../ui/mutation-error";
 
 const copy = ruleZeroCopy.setup;
 
+/** The decks step while the table is read: one seat row's shape for each player, at `SeatRow`'s own art, lines and box. */
+export function SeatRowsLoading({ rows }: { rows: number }) {
+  return (
+    <LoadingShapes label={copy.loading} className="flex flex-col gap-[8px]">
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} data-testid="seat-row-loading" className="flex min-h-[64px] items-center gap-[12px] rounded-[10px] bg-[color:var(--surface-rail)] py-[8px] pl-[8px] pr-[6px] [border:1px_solid_var(--border)]">
+          <span className="h-[46px] w-[64px] flex-none rounded-[7px] bg-[color:var(--elevated)]" />
+          <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
+            <LineShape w={44} h={8} line={18} />
+            <LineShape w={`${[52, 44, 60, 48][i % 4]}%`} h={10} line={21} />
+            <LineShape w={`${[40, 50, 36, 46][i % 4]}%`} h={7} line={16} />
+          </span>
+        </span>
+      ))}
+    </LoadingShapes>
+  );
+}
+
 export function PlayersLoading({ onRetry }: { onRetry?: () => void }) {
   if (onRetry) {
     return (

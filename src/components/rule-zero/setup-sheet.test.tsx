@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
+import { trackerCopy } from "../../lib/copy/tracker";
 import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 import type { SetupMember } from "../../lib/social/rule-zero";
@@ -322,5 +323,21 @@ describe("SetupSheet · one steady size", () => {
     fireEvent.click(screen.getByText("Zimone Combo").closest("button")!);
     expect(dialog()).toContain(STEADY);
     expect(dialog()).toContain(PHONE);
+  });
+});
+
+describe("Start a new game at a pod's table", () => {
+  it("opens on the decks as shapes, holds Next until the table is read, and says where Next goes", async () => {
+    const onSave = vi.fn(async () => ({ ok: true as const, tableId: "t" }));
+    const sheet = (setup: SetupData | null) => <SetupSheet newGame rows={2} setup={setup} onClose={() => {}} onSave={onSave} onDone={() => {}} />;
+    const { rerender } = render(sheet(null));
+    const next = () => screen.getByRole("button", { name: trackerCopy.entry.set });
+    expect(next()).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(next());
+    expect(onSave).not.toHaveBeenCalled();
+    rerender(sheet({ ...SETUP, tableId: "t" }));
+    expect(next()).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(next());
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   });
 });

@@ -479,11 +479,17 @@ async function entryWalk(browser, width) {
     await startWithGuest(page);
     await endGame(page);
     await page.getByTestId("result-new-game").click();
-    const keptToast = await page.getByRole("status").filter({ hasText: "Your last game is in Game to log on Home." }).waitFor({ timeout: 15_000 }).then(() => true, () => false);
-    report(L("Start a new game raises the kept-game toast as Who's playing opens"), keptToast && (await sheetOpen(page)));
-    report(L("Start a new game sets the device's game aside"), (await held(page)) === null);
-    await page.getByTestId("who-tiles").waitFor({ timeout: 10_000 }).catch(() => {});
+    const asked = await page.getByTestId("who-decks").waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    report(L("Start a new game opens tonight's decks over the result, and the game is still held"), asked && (await page.getByTestId("tracker-result").count()) === 1 && (await held(page)) !== null);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/play-entry-new-game-${width.label}.png` });
+    await page.getByRole("button", { name: "Close", exact: true }).first().click();
+    report(L("closing it goes back to the result, with nothing lost"), (await page.getByTestId("who-decks").count()) === 0 && (await page.getByTestId("tracker-result").count()) === 1 && (await held(page)) !== null);
+    await page.getByTestId("result-new-game").click();
+    await page.getByTestId("who-done").click();
+    const keptToast = await page.getByRole("status").filter({ hasText: "Your last game is in Game to log on Home." }).waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    const atSetup = await page.getByTestId("tracker-setup").waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    report(L("Next opens setup with the kept-game toast"), keptToast && atSetup);
+    report(L("Next sets the device's game aside"), (await held(page)) === null);
 
     // Game start (4.6) PR 3: the kept game is on Home as a Game to log card (two or more start collapsed, so open it);
     // Log carries its id, the ✕ hides a tracker game with an Undo, and saving the log takes that game off the card.

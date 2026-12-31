@@ -198,7 +198,7 @@ export const ABOUT_REGIONS = {
   "play/who/guest": both("p-play-who", "d-play-who", "body [data-testid='who-guest-open']"),
   "play/after/undo": both("p-play-after", "d-play-after", "body [data-testid='result-undo']"),
   "play/after/log": both("p-play-after", "d-play-after", "body [data-testid='result-log']"),
-  "play/after/rematch": both("p-play-after", "d-play-after", "body [data-testid='result-rematch']"),
+  "play/after/rematch": both("p-play-after", "d-play-after", "body [data-testid='result-new-game']"),
 };
 
 /**
