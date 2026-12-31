@@ -546,7 +546,7 @@ function AddedPanel(p: ScannerViewProps & { panel: Extract<ScanPanel, { kind: "a
             <span className="flex h-[28px] items-center gap-[8px] font-mono text-[12px] text-[color:var(--fg-faint)]">
               {listed ? (
                 <>
-                  {listed.setIcon && <RarityIcon uri={listed.setIcon} rarity={listed.rarity} size={28} />}
+                  {listed.setIcon && <RarityIcon uri={listed.setIcon} rarity={listed.rarity} size={20} />}
                   {listed.label}
                 </>
               ) : (
