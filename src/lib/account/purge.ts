@@ -56,6 +56,7 @@ export const PURGE_ORDER = [
   "collection_history", "collection_items", "collection_value_days", "card_art_preferences", "commander_scores", "hidden_commanders", "csv_uploads", "user_prefs",
   "owned_support_counts", "owned_support_stamps",
   "wishlist_items", "wishlist_collected", "wishlist_synced_decks", "wishlist_synced", "wishlist_sync_skips", "wishlist_sync_state",
+  "precon_alerts",
   "spare_keep", "rate_hits",
   "push_subscriptions", "push_outbox", "feed_dismissals",
   "account_mailboxes",

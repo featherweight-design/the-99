@@ -2360,6 +2360,13 @@
       "when": 1798708961234,
       "tag": "0339_new_cards_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798710390636,
+      "tag": "0340_precon_prices",
+      "breakpoints": true
     }
   ]
 }
