@@ -42,7 +42,7 @@ describe("a feed view as a push item", () => {
     const c = (name: string) => ({ ...card, name });
     const trade = { id: "t1", event: "offer" as const, theirs: [c("A"), c("B"), c("C")], yours: [c("D")] };
     expect(toPushItem(view({ kind: "trade", friend, trade, card: c("A") }), "b")).toEqual({
-      kind: "trade", key: "k1", batch: "b", friend: "Colin", publicId: "p-colin", trade: "t1", event: "offer", theirs: "A, B and 1 more", yours: "D", image: "img",
+      kind: "trade", key: "k1", batch: "b", friend: "Colin", publicId: "p-colin", trade: "t1", event: "offer", theirs: "A, B, and 1 more", yours: "D", image: "img",
     });
     expect(toPushItem(view({ kind: "trade", friend }), "b")).toBeNull();
     expect(toPushItem(view({ kind: "trade", trade }), "b")).toBeNull();

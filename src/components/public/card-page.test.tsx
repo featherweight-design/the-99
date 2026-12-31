@@ -93,7 +93,7 @@ describe("the public card page", () => {
     const chip = screen.getByRole("link", { name: "SOC 8, the printing shown, on Scryfall" });
     expect(chip.getAttribute("href")).toBe("https://scryfall.com/card/soc/8");
     expect(screen.getByText(publicPagesCopy.card.printingsNote)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Rulings, prices and every printing on Scryfall/ }).getAttribute("href")).toBe("https://scryfall.com/card/soc/8");
+    expect(screen.getByRole("link", { name: /Rulings, prices, and every printing on Scryfall/ }).getAttribute("href")).toBe("https://scryfall.com/card/soc/8");
     expect(screen.queryByTestId("public-bracket-facts")).toBeNull();
     expect(screen.queryByTestId("public-rules-face-rule")).toBeNull();
     expect(screen.queryByRole("button", { name: /Turn over/ })).toBeNull();

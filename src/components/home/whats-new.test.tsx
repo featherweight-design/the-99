@@ -315,7 +315,7 @@ describe("WhatsNew, never chosen: the offer line (announcements call 3)", () => 
     expect(line(container)?.getAttribute("data-feed-offer")).toBe("closed");
     expect(line(container)?.textContent).toContain(o.lead);
     // It names only the kinds this reader can pick, never one they cannot get.
-    expect(line(container)?.textContent).toContain("New sets, price drops on your wishlist and combos you can make.");
+    expect(line(container)?.textContent).toContain("New sets, price drops on your wishlist, and combos you can make.");
     expect(line(container)?.textContent).not.toContain(feedCopy.home.quietName["trade-match"]);
     // Last in the box, under the rows.
     expect(line(container)?.parentElement?.lastElementChild).toBe(line(container));

@@ -40,9 +40,9 @@ export const deckTuningCopy = {
     /** Strategy focus: the one sentence the never-run lead gains (handoff Call 2). */
     focusLead: (name: string) => `They aim at ${name}, the deck\u2019s focus.`,
     noGamesLead:
-      "No games logged yet, so we will read this list, the recommended mix and what you own, and suggest up to five cards to add and five to cut. Log a game and suggestions can also cite how the deck played.",
+      "No games logged yet, so we will read this list, the recommended mix, and what you own, and suggest up to five cards to add and five to cut. Log a game and suggestions can also cite how the deck played.",
     unmarkedLead: (gamesWord: string) =>
-      `${gamesWord} games logged, and none is marked for what worked or hurt. We will read the results, your game notes, this list and what you own, and suggest up to five cards to add and five to cut. Mark what decided a game and suggestions can point at it.`,
+      `${gamesWord} games logged, and none is marked for what worked or hurt. We will read the results, your game notes, this list, and what you own, and suggest up to five cards to add and five to cut. Mark what decided a game and suggestions can point at it.`,
     loadingHeading: "Shuffling through your deck\u2026",
     loadingLead:
       "Reading your deck. The list below stays on screen when the suggestions arrive.",
@@ -130,7 +130,7 @@ export const deckTuningCopy = {
       tag: "unavailable",
       heading: "We couldn\u2019t reach the service",
       body: "It isn’t something you did.",
-      kept: "Your games, your notes and your list are untouched. Nothing was changed and no credit was used.",
+      kept: "Your games, your notes, and your list are untouched. Nothing was changed and no credit was used.",
       note: "or come back later: the button will be here",
     },
     timeout: {
@@ -144,7 +144,7 @@ export const deckTuningCopy = {
       tag: "unusable answer",
       heading: "We couldn\u2019t use that answer",
       body: "We won’t show you a guess at what it meant.",
-      kept: "Your games, your notes and your list are untouched, nothing was applied, and no credit was used.",
+      kept: "Your games, your notes, and your list are untouched, nothing was applied, and no credit was used.",
       note: "this one is on us",
     },
     ungrounded: {

@@ -24,7 +24,7 @@ describe("the stand-ins sheet's model", () => {
   it("joins words the way the copy reads them", () => {
     expect(listWords(["white"], "and")).toBe("white");
     expect(listWords(["white", "red"], "and")).toBe("white and red");
-    expect(listWords(["Plains", "Island", "Swamp"], "or")).toBe("Plains, Island or Swamp");
+    expect(listWords(["Plains", "Island", "Swamp"], "or")).toBe("Plains, Island, or Swamp");
   });
 
   it("prints the front face's text as one paragraph, with no reminder text", () => {

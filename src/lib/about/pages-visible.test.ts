@@ -420,10 +420,11 @@ describe("a section's sub-line", () => {
 
   it("draws one or two sentences under every combination of the switches its sentences name (Small items 3, item 4)", () => {
     // A section whose screen is reached from another names that way in as one more sentence (Small items 7, item 6:
-    // Shopping for all decks ends "Open it from the top of Decks."). Guided build names its three (final refresh A1).
+    // Shopping for all decks ends "Open it from the top of Decks."). Guided build names its three (final refresh A1),
+    // after Hugh's own two short sentences ("You pick the plan. We do the rest.", 2026-12-28).
     const WAY_IN: Record<string, string> = {
       "all-decks": " Open it from the top of Decks.",
-      "guided-build": " Start one from New deck, a commander’s page or Help me choose.",
+      "guided-build": " We do the rest. Start one from New deck, a commander’s page, or Help me choose.",
     };
     for (const sec of ABOUT_SECTIONS) {
       const names = [...new Set(Object.values(sec.subSentences ?? {}).flatMap(named))];

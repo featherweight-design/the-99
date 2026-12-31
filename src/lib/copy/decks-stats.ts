@@ -19,7 +19,7 @@ const ord = (k: number) => {
   return `${k}${sfx[(v - 20) % 10] || sfx[v] || sfx[0]}`;
 };
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const and = (xs: readonly string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const and = (xs: readonly string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}${xs.length > 2 ? "," : ""} and ${xs[xs.length - 1]}`);
 const brews = (k: number) => `${n(k)} ${k === 1 ? "brew" : "brews"}`;
 
 export const decksStatsCopy = {

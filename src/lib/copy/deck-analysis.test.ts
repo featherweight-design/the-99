@@ -88,11 +88,11 @@ describe("the detection statements", () => {
 });
 
 describe("the shared helpers", () => {
-  it("joins names without an Oxford comma, because these are read aloud", () => {
+  it("joins three or more names with a comma before the last", () => {
     expect(nameList([])).toBe("");
     expect(nameList(["A"])).toBe("A");
     expect(nameList(["A", "B"])).toBe("A and B");
-    expect(nameList(["A", "B", "C"])).toBe("A, B and C");
+    expect(nameList(["A", "B", "C"])).toBe("A, B, and C");
   });
 
   it("words a small count and gives up past twelve", () => {

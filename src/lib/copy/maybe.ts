@@ -13,7 +13,7 @@ export const maybeCopy = {
     /** Header note (desktop) / sub-line (phone): said once, as the Tokens box says it. */
     note: "not in the 99 · not counted",
     /** The empty box: one line. */
-    empty: "None yet. Send a card here from search, card details or Tuning.",
+    empty: "None yet. Send a card here from search, card details, or Tuning.",
   },
   /** The press on Proposed cuts rows and Suggested changes lines. */
   send: "Send to Maybeboard",

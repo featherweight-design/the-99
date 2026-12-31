@@ -56,7 +56,7 @@ export function bracketFace(bracket: Bracket): string {
 }
 
 /**
- * "Wave of Vitriol and Cataclysm" — an Oxford-free list, because these are read aloud.
+ * "Wave of Vitriol and Cataclysm", and a comma before "and" from three names up (`docs/agents/copy-rules.md`).
  *
  * Exported because Round 4's copy reaches for it: a helper that is private here is one every
  * other copy module writes again, and two implementations of a joiner drift on the comma.
@@ -65,7 +65,7 @@ export function nameList(names: readonly string[]): string {
   if (names.length === 0) return "";
   if (names.length === 1) return names[0];
   if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
 }
 
 /**

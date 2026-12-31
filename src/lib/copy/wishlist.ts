@@ -10,10 +10,10 @@ import { STORE_INFO } from "../stores/info";
 /** A run of text, drawn strong (500 or 600 in `--fg`) where the boards draw it bold. */
 export type CopyPart = { text: string; strong?: true };
 
-/** "A", "A and B", "A, B and C" (the app's list join, no serial comma), each name strong. */
+/** "A", "A and B", "A, B, and C" (the app's list join), each name strong. */
 const joinNames = (names: readonly string[]): CopyPart[] =>
   names.flatMap((name, i) => [
-    ...(i === 0 ? [] : [{ text: i === names.length - 1 ? " and " : ", " }]),
+    ...(i === 0 ? [] : [{ text: i === names.length - 1 ? (names.length > 2 ? ", and " : " and ") : ", " }]),
     { text: name, strong: true as const },
   ]);
 
@@ -23,7 +23,7 @@ const joinCapped = (names: readonly string[]): CopyPart[] =>
   // One over the cap is named: "and 1 more" is no shorter than most names.
   names.length <= NAMED + 1 ? joinNames(names)
     : [...names.slice(0, NAMED).flatMap((name, i) => [...(i === 0 ? [] : [{ text: ", " }]), { text: name, strong: true as const }]),
-      { text: ` and ${(names.length - NAMED).toLocaleString("en-US")} more` }];
+      { text: `, and ${(names.length - NAMED).toLocaleString("en-US")} more` }];
 
 /** A card's short name for the phone's strip: before its first comma, and its front face alone. */
 const shortName = (name: string) => name.split(" // ")[0]!.split(", ")[0]!;

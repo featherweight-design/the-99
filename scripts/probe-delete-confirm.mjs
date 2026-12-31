@@ -461,7 +461,7 @@ async function run() {
       check(await heading.isVisible(), "the pane names the deck it would delete");
       check(
         await panel
-          .getByText("Its list, its versions and its game log go with it.", { exact: false })
+          .getByText("Its list, its versions, and its game log go with it.", { exact: false })
           .isVisible(),
         "the pane states what goes and what does not",
       );

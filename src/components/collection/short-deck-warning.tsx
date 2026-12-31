@@ -22,7 +22,7 @@ type DeckRow = { deckId: string; deckName: string; cards: { oracleId: string; ca
 
 const factsLine = (f: ShortFacts) =>
   f.since === null ? collectionEditCopy.shortWarning.facts.lineUndated(f.listed) : collectionEditCopy.shortWarning.facts.line(f.listed, formatShortDeckDate(new Date(f.since)));
-const joinNames = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const joinNames = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")}${names.length > 2 ? "," : ""} and ${names[names.length - 1]}`);
 
 /** One row per deck, most short first; a tie keeps the order the server sent (stable sort). */
 export function groupShortDecks(decks: ShortDeck[]): DeckRow[] {

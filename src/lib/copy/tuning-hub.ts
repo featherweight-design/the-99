@@ -34,7 +34,7 @@ export const tuningHubCopy = {
     },
     suggested: {
       name: "Suggested changes",
-      purpose: "Up to five swaps, read from your games, their notes and the list.",
+      purpose: "Up to five swaps, read from your games, their notes, and the list.",
       cost: "1 credit per run",
       /** Engineering (Hugh 2026-10-30): the cost of a v2 run (every reader's since its switch retired, 2026-12-21). A v2 run costs 2
        *  credits at any count. Chosen where it draws: the hub's tile, the Tools card. */

@@ -70,7 +70,7 @@ export const socialCopy = {
     // The head's name line. `name` is the viewer's own display name.
     nameLine: (name: string) => ({ before: "Friends see you as ", name, action: "Change" }),
     // The privacy line (menu and Home PR 7, G4): what a friend's Decks tab shows of yours. Undrawn; words through /copy-review.
-    decksSeen: "Friends see your deck names, commanders and statuses, never the lists.",
+    decksSeen: "Friends see your deck names, commanders, and statuses, never the lists.",
     // With friend decks on (`SOCIAL_FRIENDS_ENABLED`), the line follows the reader's own two Settings rules, and
     // `settings` is drawn as a link to /settings. Passed /copy-review.
     decksSeenBy: {
@@ -108,7 +108,7 @@ export const socialCopy = {
     remove: "Remove friend",
     removeHeading: (name: ThirdPartyName) => personText`Remove ${name}?`,
     // THE SENTENCE: unfriend removes each from the pods the other owns, and is silent.
-    removeBody: (name: ThirdPartyName) => personText`${name} leaves the pods you own, and you leave ${name}’s. ${name} isn’t told.`,
+    removeBody: (name: ThirdPartyName) => personText`${name} leaves the pods you own, and you leave ${name}’s. ${name} isn’t notified.`,
     removeConfirm: "Remove friend",
     removing: "Removing…",
     removeFailed: "We couldn’t remove that friend. Try again.", // toast, role alert
@@ -286,7 +286,7 @@ export const socialCopy = {
     usualArt: "Usual art",
     /** The preview's printing line: "Eternal Masters · EMA". */
     previewLine: (set: string, code: string) => `${set} · ${code}`,
-    setSearch: "Search sets, codes or numbers",
+    setSearch: "Search sets, codes, or numbers",
     setNoResults: (query: string) => `No printing matches “${query}”.`,
     /** A printing tile's name, spoken: set, code and collector number, so two printings of one set differ. */
     tileName: (set: string, code: string, number: string) => (number ? `${set} ${code} #${number}` : `${set} ${code}`),
@@ -351,7 +351,7 @@ export const socialCopy = {
     accept: "Accept",
     accepting: "Accepting…",
     decline: "Decline",
-    openFine: (name: ThirdPartyName) => personText`${name} isn’t told if you decline.`,
+    openFine: (name: ThirdPartyName) => personText`${name} isn’t notified if you decline.`,
     expiredTitle: "This friend link has expired",
     expiredBody: "Friend links last 7 days. Ask for a new one.",
     // Redeemed, declined, revoked and not found: one card, no name.
@@ -366,7 +366,7 @@ export const socialCopy = {
     alreadyTitle: (name: ThirdPartyName) => personText`You and ${name} are already friends`,
     alreadyBody: "Nothing to accept. This link is used up now.", // opening it spent it (SpendFriendLink)
     declinedTitle: "Request declined",
-    declinedBody: (name: ThirdPartyName) => personText`${name} isn’t told. The link no longer works.`,
+    declinedBody: (name: ThirdPartyName) => personText`${name} isn’t notified. The link no longer works.`,
     toFriends: "Go to Friends",
     toHome: "Go to Home",
     acceptFailed: "We couldn’t accept that friend request. Try again.", // toast, Try again
@@ -398,7 +398,7 @@ export const socialCopy = {
     share: "Share my spares with this pod",
     // Add friends (dialog at desktop, sheet at phone).
     addTitle: (pod: string | ThirdPartyName) => personText`Add to ${pod}`,
-    addSub: "Only your friends can be added. They aren’t told.",
+    addSub: "Only your friends can be added. They aren’t notified.",
     addConfirm: (friendCount: number) => (friendCount === 0 ? "Add friends" : `Add ${friends(friendCount)}`), // held at 0
     addAllIn: "Every friend is already in this pod.",
     addNoFriends: "No friends to add yet. Add one first.",
@@ -412,17 +412,17 @@ export const socialCopy = {
     leave: "Leave pod",
     del: "Delete pod",
     leaveHeading: (pod: string | ThirdPartyName) => personText`Leave “${pod}”?`,
-    leaveOwnerBody: (next: ThirdPartyName) => personText`It passes to ${next}, its longest-standing member. Nobody is told.`,
-    leaveMemberBody: (owner: ThirdPartyName) => personText`Only ${owner} can add you back. Nobody is told.`,
+    leaveOwnerBody: (next: ThirdPartyName) => personText`It passes to ${next}, its longest-standing member. Nobody is notified.`,
+    leaveMemberBody: (owner: ThirdPartyName) => personText`Only ${owner} can add you back. Nobody is notified.`,
     // The owner adds only their own friends, so a member who is not theirs (after a hand-on) needs that first (C1).
-    leaveMemberStrangerBody: (owner: ThirdPartyName) => personText`Only ${owner} can add you back, once you’re friends. Nobody is told.`,
+    leaveMemberStrangerBody: (owner: ThirdPartyName) => personText`Only ${owner} can add you back, once you’re friends. Nobody is notified.`,
     /** A pod drawn with no owner seat (it cannot be, bar a redraw in flight): the line that names nobody. */
-    leaveNoOwnerBody: "Only its owner can add you back. Nobody is told.",
+    leaveNoOwnerBody: "Only its owner can add you back. Nobody is notified.",
     leaveLastBody: "You’re its last member, so leaving deletes it.",
     leaveConfirm: "Leave pod",
     leaveLastConfirm: "Leave and delete",
     delHeading: (pod: string | ThirdPartyName) => personText`Delete “${pod}”?`,
-    delBody: "No friendship changes, and nobody is told.",
+    delBody: "No friendship changes, and nobody is notified.",
     delConfirm: "Delete pod",
     deleting: "Deleting…",
     leaving: "Leaving…",
@@ -520,9 +520,9 @@ export const spareCopy = {
     receiptKind: { yes: "Spare request · accepted", no: "Spare request · declined" },
     sparing: (card: string, friend: string | ThirdPartyName) => personText`You’re giving ${card} to ${friend}`,
     sparingDetail: (friend: string | ThirdPartyName, card: string) =>
-      personText`${friend}’s been told. Hand ${card} over when you meet; your collection stays as it is until you change it.`,
+      personText`${friend}’s been notified. Hand ${card} over when you meet; your collection stays as it is until you change it.`,
     keeping: (card: string) => `You’re keeping ${card}`,
-    keepingDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been told.`,
+    keepingDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been notified.`,
     /**
      * An OFFER made to the reader (You have it, PR 3a; handoff `design_handoff_the99_you_have_it`, board Friends C1 to C2):
      * the friend's Waiting on you row, Yes and No as an ask's, and its receipt. The row's title is `feedCopy.home.title.spareOffer`.
@@ -534,9 +534,9 @@ export const spareCopy = {
       noAria: (friend: string | ThirdPartyName, card: string) => personText`No, pass on ${card} from ${friend}`,
       receiptKind: { yes: "Spare offer · accepted", no: "Spare offer · declined" },
       accepted: (card: string, friend: string | ThirdPartyName) => personText`You said yes to ${card} from ${friend}`,
-      acceptedDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been told. You two arrange the handover.`,
+      acceptedDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been notified. You two arrange the handover.`,
       declined: (card: string, friend: string | ThirdPartyName) => personText`You passed on ${card} from ${friend}`,
-      declinedDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been told. Nothing else changes.`,
+      declinedDetail: (friend: string | ThirdPartyName) => personText`${friend}’s been notified. Nothing else changes.`,
       /** The offerer's side: the friend's answer to the reader's offer, as a Home item (the push says the same). */
       answered: {
         yes: (friend: string | ThirdPartyName, card: string) => personText`${friend} said yes to ${card}`,
@@ -625,7 +625,7 @@ export const haveItCopy = {
     offer: (friend: ThirdPartyName) => personText`Offer it and ${friend} answers yes or no. Trade to ask for one of ${friend}’s spares back.`,
     /** The card sits in a live trade with this friend: the sheet's one action opens it. */
     inTrade: (friend: ThirdPartyName) => personText`It’s in your trade with ${friend}. Open it to change what’s in it.`,
-    offered: (friend: ThirdPartyName) => personText`${friend} has been told. You’ll hear when they answer.`,
+    offered: (friend: ThirdPartyName) => personText`${friend} has been notified. You’ll hear when they answer.`,
     asked: (friend: ThirdPartyName) => personText`${friend} asked you for it. Yes tells them it’s theirs.`,
     accepted: (friend: ThirdPartyName) =>
       personText`${friend} said yes. Hand it over when you meet; your collection stays as it is until you change it.`,
@@ -634,10 +634,10 @@ export const haveItCopy = {
     eyebrow: "Your spares",
     title: (spareCount: number) => `You have ${spareCount} to spare`,
     body: "Offer one from its tile, or trade.",
-    /** Up to four names read whole ("A, B, C and D"); past four, the first three and how many more. */
+    /** Up to four names read whole ("A, B, C, and D"); past four, the first three and how many more. */
     names: (list: readonly string[]) => {
-      const join = (l: readonly string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
-      return list.length <= 4 ? join(list) : `${list.slice(0, 3).join(", ")} and ${list.length - 3} more`;
+      const join = (l: readonly string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")}${l.length > 2 ? "," : ""} and ${l[l.length - 1]}`);
+      return list.length <= 4 ? join(list) : `${list.slice(0, 3).join(", ")}, and ${list.length - 3} more`;
     },
     filterAria: "Show",
     filterAll: "All ·",

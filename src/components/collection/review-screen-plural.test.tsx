@@ -63,7 +63,7 @@ describe("ReviewScreen counts", () => {
 // Landing PR 7b: why the skipped rows stay out, said only when the skipped ledger is all that was left out.
 describe("ReviewScreen · why the skipped rows stay out", () => {
   const WHY = importReviewCopy.skippedWhy;
-  it("says it when only tokens, emblems and art cards were left out", () => {
+  it("says it when only tokens, emblems, and art cards were left out", () => {
     expect(text(preview({ skippedByDesignCount: 4, unmatchedRows: [], parseErrors: [] }))).toContain(WHY);
   });
   it("never says it over an unmatched name or an unreadable line, since not everything else came in", () => {

@@ -174,7 +174,7 @@ export const swapToolsCopy = {
     /** A take that threw rather than refused (F11): MutationError under the row. Owed to /copy-review. */
     takeFailed: "We couldn’t make that swap. The deck is unchanged.",
     foot: (s: StoreInfo, when: string) => `Cheapest printing of each, from ${s.name} · last checked ${when}`,
-    loadingHeading: "Checking the binder",
+    loadingHeading: "Checking your collection",
     loadingSpells: (roles: string) => `finding cheaper ${roles}…`,
     failed: {
       tag: "didn’t load",

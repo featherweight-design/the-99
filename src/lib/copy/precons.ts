@@ -28,11 +28,11 @@ export const preconAddedDate = (isoTimestamp: string) =>
 export const preconAddedDay = (isoTimestamp: string) =>
   new Date(isoTimestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-/** `A`, `A and B`, `A, B and C`, then `A, B and 4 others`. */
+/** `A`, `A and B`, `A, B, and C`, then `A, B, and 4 others`. */
 function names(xs: readonly string[]): string {
   if (xs.length <= 1) return xs[0] ?? "";
-  if (xs.length <= 3) return `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
-  return `${xs.slice(0, 2).join(", ")} and ${n(xs.length - 2)} others`;
+  if (xs.length <= 3) return `${xs.slice(0, -1).join(", ")}${xs.length > 2 ? "," : ""} and ${xs[xs.length - 1]}`;
+  return `${xs.slice(0, 2).join(", ")}, and ${n(xs.length - 2)} others`;
 }
 
 /** The catalog gap the arrival band still owes: a leading space and a sentence, or nothing when every card mapped. */
@@ -58,7 +58,7 @@ export const preconsCopy = {
       `${plural(count, "decklist", "decklists")}, ${first} to ${last} · the count is the cards you own, basic lands not counted`,
     subPhone: (count: number, first: string, last: string) =>
       `${plural(count, "decklist", "decklists")} · ${first} to ${last} · basic lands not counted`,
-    search: "Search by name, commander or set",
+    search: "Search by name, commander, or set",
     sortHeading: "Sort",
     sort: { newest: "Newest", owned: "Most owned" },
     sortTrigger: (label: string) => `Sort · ${label.toLowerCase()}`,
@@ -269,7 +269,7 @@ export const preconsCopy = {
     pickPrecon: {
       title: (deck: string) => `Which precon was ${deck} built from?`,
       lead: "Link the precon you started from, and its list becomes v0, before v1.",
-      search: "Search by name, commander or set",
+      search: "Search by name, commander, or set",
       label: "Shares the most with this deck",
       fig: (shared: number, of: number) => `${n(shared)} of ${n(of)}`,
       figSub: "in this deck",
@@ -325,7 +325,7 @@ export const preconsCopy = {
   none: {
     head: (query: string) => `No precon matches “${query}”`,
     headColours: "No precon matches those colors",
-    body: "The search looks at each precon’s name, its commanders and its set.",
+    body: "The search looks at each precon’s name, its commanders, and its set.",
     clear: "Clear the search",
     clearColours: "Clear the colors",
   },

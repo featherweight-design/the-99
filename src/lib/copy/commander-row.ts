@@ -28,7 +28,7 @@ function unplayedParts(labels: string[]): GapPart[] {
       { label: a! },
       ", ",
       { label: b! },
-      " or ",
+      ", or ",
       { label: c! },
       ".",
     ];
@@ -57,7 +57,7 @@ function topStylesParts(labels: string[], capped: boolean): GapPart[] {
     ? "This commander’s top three play styles are "
     : "This commander’s play styles are ";
   if (labels.length >= 3) {
-    return [lead, { label: a! }, ", ", { label: b! }, " and ", { label: c! }, "."];
+    return [lead, { label: a! }, ", ", { label: b! }, ", and ", { label: c! }, "."];
   }
   if (labels.length === 2) return [lead, { label: a! }, " and ", { label: b! }, "."];
   // One theme is not a list, and "play styles are X" reads wrong for it. The
@@ -79,7 +79,7 @@ function pickedStylesParts(picked: string[], rest: string[]): (string | { label:
   const names = [...picked.map((label) => ({ label, picked: true })), ...rest.filter((r) => !picked.includes(r)).map((label) => ({ label }))].slice(0, 3);
   if (names.length === 1) return ["This commander’s play styles include ", names[0]!, "."];
   if (names.length === 2) return ["This commander’s play styles include ", names[0]!, " and ", names[1]!, "."];
-  return ["This commander’s play styles include ", names[0]!, ", ", names[1]!, " and ", names[2]!, "."];
+  return ["This commander’s play styles include ", names[0]!, ", ", names[1]!, ", and ", names[2]!, "."];
 }
 
 export const commanderRowCopy = {

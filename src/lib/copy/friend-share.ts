@@ -27,7 +27,7 @@ export const friendShareCopy = {
     /** The checkbox's spoken name. */
     aria: (name: Name) => personText`Share my spares with ${name}`,
     /** T2, on. */
-    on: (name: Name) => personText`${name} can see them, ask for one and offer a trade.`,
+    on: (name: Name) => personText`${name} can see them, ask for one, and offer a trade.`,
     /** T2, off while one of the reader's pods shares with them. */
     podCovers: (name: Name, pods: readonly ThirdPartyName[]) => personText`${name} already sees them through ${listNames(pods)}.`,
     /** T2, on while a pod shares too. */
@@ -95,7 +95,7 @@ export const friendShareCopy = {
     quietName: "friends asking to see your spares",
     /** The sharer's item: a friend asks. */
     title: askTitle,
-    line: (friend: ThirdPartyName) => personText`One share lets ${friend} see them, ask for one and offer a trade.`,
+    line: (friend: ThirdPartyName) => personText`One share lets ${friend} see them, ask for one, and offer a trade.`,
     press: "Share my spares",
     pressAria: (friend: ThirdPartyName) => personText`Share my spares with ${friend}`,
     /** The row once shared, from the row or the friend's page (N2): the line, then the link to the box. */

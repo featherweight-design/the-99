@@ -24,7 +24,7 @@ export const inviteCopy = {
   // Add a friend: the chooser (A1 to A3, D1, D2). The dialog's title stays `socialCopy.dialog.title`.
   chooser: {
     /** (new, for /copy-review) */
-    sub: "Already playing, or new to The 99? You choose; nobody is looked up.",
+    sub: "Already have an account or new to The 99? You choose; nobody is looked up.",
     /** (new, for /copy-review) */
     onTitle: "They’re on The 99",
     /** (new, for /copy-review) */
@@ -96,7 +96,7 @@ export const inviteCopy = {
     /** After the m:ss timer: "14:52 left". (new, for /copy-review) */
     left: "left",
     /** (new, for /copy-review) */
-    meta: "Works once · holds 1 invite until it’s used or runs out",
+    meta: "Works once · holds 1 invite until it’s used or expires",
     /** (new, for /copy-review) */
     done: "Done",
     /** Drawn uppercase; spoken as `expiredAria`. (new, for /copy-review) */
@@ -104,7 +104,7 @@ export const inviteCopy = {
     /** (new, for /copy-review) */
     expiredAria: "Expired",
     /** (new, for /copy-review) */
-    expiredBody: "This QR ran out before anyone used it. Its invite is back.",
+    expiredBody: "This QR expired before anyone used it. Its invite is back.",
     /** (new, for /copy-review) */
     makeNew: "Make a new QR",
     /** Make a new QR's waiting word (K2, Hugh 2026-12-20). */

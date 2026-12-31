@@ -34,7 +34,7 @@ describe("ruleZeroCopy", () => {
   // Brief lock 3: the read says what it cannot see, on every read and on every low seat.
   it("says counts can miss cards on the honesty line and on a low seat", () => {
     expect(copy.read.honest).toBe(
-      "Each bracket is read from the list. Game Changers are exact; combos, tutors, extra turns and land denial can be "
+      "Each bracket is read from the list. Game Changers are exact; combos, tutors, extra turns, and land denial can be "
         + "missed. A flag is a reason to talk, not a ruling.",
     );
     expect(copy.seat.whyLow("Battlecruiser")).toContain("Counts can miss cards");

@@ -159,7 +159,7 @@ describe("several of one kind, as one", () => {
   });
   it("price drops: the first two names, then the count, landing on Home", () => {
     expect(toMessage([drop("a", "Jace"), drop("b", "Dina"), drop("c", "Gisa")])).toMatchObject({
-      title: "3 cards on your wishlist got cheaper", body: "Jace, Dina and 1 more.", route: "/", openCard: null,
+      title: "3 cards on your wishlist got cheaper", body: "Jace, Dina, and 1 more.", route: "/", openCard: null,
     });
   });
   it("trade matches from one friend land on that friend; from several, on Friends", () => {

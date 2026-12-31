@@ -107,7 +107,7 @@ describe("CreatePreFilled", () => {
     expect(block.textContent).toContain(guidedBuildCopy.choice.picks.buy);
     expect(block.textContent).toContain(guidedBuildCopy.choice.picks.kept);
     expect(screen.getByRole("link", { name: "Change on Gishath’s page" }).getAttribute("href")).toBe("/commanders/gishath");
-    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("your 2 picks and 97 empty slots");
+    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("your 2 picks, and 97 empty slots");
   });
 
   it("draws a held pick's capacity chip without naming the deck (commander page R2, C4)", () => {
@@ -162,7 +162,7 @@ describe("CreatePreFilled", () => {
     expect(block.textContent).toContain("Walkers from the yard");
     expect(block.textContent).not.toContain(guidedBuildCopy.choice.picks.label(6));
     expect(screen.getByRole("radio", { name: /Free build/ }).closest("label")!.textContent).toContain("Its 6 cards, then we fill");
-    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("Gishath, its 6 cards and 93 empty slots");
+    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("Gishath, its 6 cards, and 93 empty slots");
     fireEvent.change(screen.getByLabelText(renameCopy.fieldAria), { target: { value: "Walkers" } });
     await act(async () => fireEvent.submit(screen.getByLabelText(renameCopy.fieldAria).closest("form")!));
     expect(createDeck).toHaveBeenCalledWith(COMMANDER, "Walkers", ids, null, null, "free");

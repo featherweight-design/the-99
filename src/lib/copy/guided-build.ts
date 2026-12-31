@@ -35,12 +35,12 @@ export const guidedBuildCopy = {
     guided: {
       name: "Guided build",
       cost: "2 credits",
-      line: "You pick a strategy, a bracket and which cards it can use. We fill the 99 and sharpen 12 to 18 cards toward the strategy.",
+      line: "You pick a strategy, a bracket, and which cards it can use. We fill the 99 and sharpen 12 to 18 cards toward the strategy.",
       back: "Both credits come back if it doesn’t come through or finds fewer than 12.",
       /** Guided v2 (addendum-guided-wait N4): the drafted build, at `GUIDED_V2_UNITS`, while the reader's v2 switch is on. */
       v2: {
         cost: "3 credits",
-        line: "You pick the themes, a bracket and which cards it can use. We draft the whole 99 toward them and check it against your picks.",
+        line: "You pick the themes, a bracket, and which cards it can use. We draft the whole 99 toward them and check it against your picks.",
         back: "All 3 credits come back if it doesn’t come through.",
         shortMore: (have: number) => `You have ${have} of 3 credits left.`,
         shortOff: (have: number) => `You have ${have} of 3 credits. Free credits alone can’t run one.`,
@@ -72,18 +72,18 @@ export const guidedBuildCopy = {
     /** With picks carried from the commander page (?select=): each row says what it does with them. */
     withPicks: {
       free: (pickCount: number) => `We fill the rest of the 99 around your ${pickCount === 1 ? "pick" : `${pickCount} picks`}, from your cards first, then add cards to buy where you run short.`,
-      empty: (commanderName: string, pickCount: number) => `${commanderName}, your ${pickCount === 1 ? "pick" : `${pickCount} picks`} and ${99 - pickCount} empty slots. Build it your way.`,
+      empty: (commanderName: string, pickCount: number) => `${commanderName}, your ${pickCount === 1 ? "pick" : `${pickCount} picks`}, and ${99 - pickCount} empty slots. Build it your way.`,
       /** The same with a partner. */
-      emptyPairOne: (commanderName: string, partnerName: string, slotCount: number) => `${commanderName} and ${partnerName}, your pick and ${slotCount} empty slots. Build it your way.`,
-      emptyPairMany: (commanderName: string, partnerName: string, pickCount: number, slotCount: number) => `${commanderName} and ${partnerName}, your ${pickCount} picks and ${slotCount} empty slots. Build it your way.`,
+      emptyPairOne: (commanderName: string, partnerName: string, slotCount: number) => `${commanderName} and ${partnerName}, your pick, and ${slotCount} empty slots. Build it your way.`,
+      emptyPairMany: (commanderName: string, partnerName: string, pickCount: number, slotCount: number) => `${commanderName} and ${partnerName}, your ${pickCount} picks, and ${slotCount} empty slots. Build it your way.`,
     },
     /** With a strategy carried from the commander page (?strategy=). "Its" is the strategy, named above the rows. */
     withStrategy: {
       label: "Your strategy",
       free: (cardCount: number) => `Its ${cardCount} cards, then we fill the rest of the 99 from your collection.`,
       guided: (cardCount: number) => `Its ${cardCount} cards, then we draft the rest of the 99 toward the strategy and check it.`,
-      empty: (commanderName: string, cardCount: number, slotCount: number) => `${commanderName}, its ${cardCount} cards and ${slotCount} empty slots. Build it your way.`,
-      emptyPair: (commanderName: string, partnerName: string, cardCount: number, slotCount: number) => `${commanderName} and ${partnerName}, the strategy’s ${cardCount} cards and ${slotCount} empty slots. Build it your way.`,
+      empty: (commanderName: string, cardCount: number, slotCount: number) => `${commanderName}, its ${cardCount} cards, and ${slotCount} empty slots. Build it your way.`,
+      emptyPair: (commanderName: string, partnerName: string, cardCount: number, slotCount: number) => `${commanderName} and ${partnerName}, the strategy’s ${cardCount} cards, and ${slotCount} empty slots. Build it your way.`,
     },
     picks: {
       label: (pickCount: number) => `Your picks · ${pickCount}`,
@@ -206,7 +206,7 @@ export const guidedBuildCopy = {
         pool: { now: "Gathering the cards that fit", why: "Every card your picks allow in its colors, your spare copies first." },
         reading: { now: (commanderName: string) => `Reading ${commanderName}`, why: "Working out what its text rewards, so the deck builds toward it." },
         drafting: { now: "Drafting the 99", why: "The long step: each card is picked for a role and for the plan." },
-        checking: { now: "A second look", why: "Checking the draft against your bracket, your budget and your words, and swapping what’s off." },
+        checking: { now: "A second look", why: "Checking the draft against your bracket, your budget, and your words, and swapping what’s off." },
         lands: { now: "Setting the mana base", why: "Lands from the deck’s curve and colors, then the deck is saved." },
       },
       /** What a finished step found, said back on its row. */
@@ -304,7 +304,7 @@ export const guidedBuildCopy = {
         reveals: (n: number) => `${n} cards are reveals you rarely pay for, so they don’t add lands.`,
         /** After the bracket mark: the bracket the deck plays as, and what put it there. */
         bracket: (name: string) => name,
-        /** `first` is every route but the last, comma-joined. */
+        /** `first` is every route but the last, comma-joined, with the comma that comes before "and" from three up. */
         bracketThroughOne: (name: string, route: string) => `${name}, through ${route}`,
         bracketThrough: (name: string, first: string, last: string) => `${name}, through ${first} and ${last}`,
         routes: { gameChangers: "Game Changers", extraTurns: "extra turns", comboOne: "a two-card combo", combos: "two-card combos", fastMana: "fast mana", landDenial: "mass land denial" },
@@ -324,10 +324,10 @@ export const guidedBuildCopy = {
         missedLine: (plays: string, why: string) => `It plays as ${plays}. ${why}`,
         missedWhy: {
           ownedClash: "You don’t own enough Game Changers that fit this deck to make it a 3.",
-          ownedHigh: "You don’t own enough Game Changers, extra turns or combos that fit this deck to make it a 4.",
+          ownedHigh: "You don’t own enough Game Changers, extra turns, or combos that fit this deck to make it a 4.",
           cap: (bracket: number, cap: string) => `Making it a ${bracket} takes cards over ${cap}, the most Buy some spends on one card.`,
           budgetClash: (budget: string) => `The Game Changers that would make it a 3 don’t fit in your ${budget} budget.`,
-          budgetHigh: (budget: string) => `The Game Changers, extra turns or combos that would make it a 4 don’t fit in your ${budget} budget.`,
+          budgetHigh: (budget: string) => `The Game Changers, extra turns, or combos that would make it a 4 don’t fit in your ${budget} budget.`,
           /** A strategy takes a deck past High-Power, and none of the cards that do it are in. */
           beyond: "The strategy’s cards that would take it further aren’t in the deck.",
           words: (bracket: number) => `What you wrote rules out the cards that would make it a ${bracket}.`,

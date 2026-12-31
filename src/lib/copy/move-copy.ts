@@ -18,7 +18,7 @@ export const moveCopyCopy = {
   /** History: after a move, the line keeps the record and adds where the copy is now (`Went to A. Now B has it.`). */
   history: {
     now: (decks: readonly string[]) => {
-      const list = decks.length <= 1 ? (decks[0] ?? "") : `${decks.slice(0, -1).join(", ")} and ${decks[decks.length - 1]}`;
+      const list = decks.length <= 1 ? (decks[0] ?? "") : `${decks.slice(0, -1).join(", ")}${decks.length > 2 ? "," : ""} and ${decks[decks.length - 1]}`;
       return `Now ${list} ${decks.length === 1 ? "has" : "have"} it.`;
     },
   },

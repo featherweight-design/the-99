@@ -69,7 +69,7 @@ describe("noticedChips: New in (new cards for your decks G1, G2)", () => {
   it("names the first three cards as tags and counts the rest", () => {
     const [chip] = noticedChips({ ...none, newSet: { name: "Fixture Set", cards: cards(5) } });
     expect(chip).toMatchObject({ kind: "new", text: "New in Fixture Set", meta: "5 cards" });
-    expect(chip.sentence).toBe(`Consider the new Fixture Set cards: [[${id(1)}|Card 1]], [[${id(2)}|Card 2]], [[${id(3)}|Card 3]] and 2 more.`);
+    expect(chip.sentence).toBe(`Consider the new Fixture Set cards: [[${id(1)}|Card 1]], [[${id(2)}|Card 2]], [[${id(3)}|Card 3]], and 2 more.`);
     expect(noticedChips({ ...none, newSet: { name: "S", cards: cards(2) } })[0].sentence).toBe(`Consider the new S cards: [[${id(1)}|Card 1]] and [[${id(2)}|Card 2]].`);
     expect(noticedChips({ ...none, newSet: { name: "S", cards: cards(1) } })[0]).toMatchObject({ meta: copy.noticed.newMeta(1), sentence: `Consider the new S cards: [[${id(1)}|Card 1]].` });
   });

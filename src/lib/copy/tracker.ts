@@ -163,13 +163,13 @@ export const trackerCopy = {
     monarch: ["Monarch", "Tap it, then tap who takes the crown.", "Tap, then tap who’s crowned."],
     initiative: ["Initiative", "Tap it, then tap who takes it.", "Tap, then tap who takes it."],
     dayNight: ["Day and night", "Off until a card starts it. Tap for day, tap again to flip.", "Tap for day, again to flip."],
-    dice: ["Dice", "Roll a d6 or a d20, or flip a coin.", "A d6, a d20 or a coin."],
+    dice: ["Dice", "Roll a d6 or a d20, or flip a coin.", "A d6, a d20, or a coin."],
     undo: ["Undo", "Takes back the last change, one at a time.", "Takes back the last change."],
     menu: ["Menu", "Turn tracking and this\u00a0guide.", "Turn tracking and this\u00a0guide."],
     /** The Menu's row once Rules (the stack guide) is in it. */
     menuRules: ["Menu", "Rules, turn tracking, and this\u00a0guide.", "Rules, turn tracking, and this\u00a0guide."],
     endTurn: ["End turn", "Only on the player whose turn it is. Their edge is lit.", "Passes play on."],
-    sheet: ["Your sheet", "Damage, counters, tax, mana, history.", "Damage, counters and more."],
+    sheet: ["Your sheet", "Damage, counters, tax, mana, history.", "Damage, counters, and more."],
     badges: ["What’s on you", "Damage and counters you carry. Tap one to open it.", "Damage and counters you carry. Tap one to open it."],
     life: ["Life", "Tap − or + for 1. Hold for 10 at a time. It settles after 2 seconds.", "Tap − or + for 1. Hold for 10."],
   },
@@ -305,7 +305,7 @@ export const trackerCopy = {
     startSub: "Tracks life and counters on this phone. Lay it in the middle of the table.",
     startSubDevice: "Tracks life and counters on this device. Lay it in the middle of the table.",
     // S6: Start returns under the last game.
-    again: "Same seats, layout and starting life as last time; change any of it at setup.",
+    again: "Same seats, layout, and starting life as last time; change any of it at setup.",
     // S3 and S4: the game this device holds.
     inProgress: "Game in progress",
     inProgressAria: "A game in progress",

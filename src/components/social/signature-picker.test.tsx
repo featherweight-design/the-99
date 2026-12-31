@@ -163,7 +163,7 @@ describe("SignaturePicker", () => {
     expect(screen.getByText(s.previewLine(s.usualArt, "STA"))).toBeTruthy();
   });
 
-  it("offers the set search over twelve tiles, matching a set's name, code or number", async () => {
+  it("offers the set search over twelve tiles, matching a set's name, code, or number", async () => {
     const many = Array.from({ length: 12 }, (_, i) => printing(`bbbbbbbb-0000-4000-8000-${String(i).padStart(12, "0")}`, `Set ${i}`, `S${i}`));
     a.searchFaceCardsAction.mockResolvedValue({ ok: true, hits: [hit(TUTOR, "Mystical Tutor", 12)] });
     a.listFacePrintingsAction.mockResolvedValue({ ok: true, card: { ...TUTOR_PRINTINGS, printings: many } });

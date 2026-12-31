@@ -302,7 +302,7 @@ describe("HistoryList", () => {
     const cartDecks = { named: [{ id: "d1", name: "Gishath" }, { id: "d2", name: "Omnath" }, { id: "d3", name: "Atraxa" }], more: 2, gone: 1 };
     draw([entry({ kind: "edit", source: "shopping:cart:d1,d2,d3", firstName: "Sol Ring", shoppingCart: true, cartDecks })]);
     const p = screen.getByRole("link", { name: gotItCopy.history.fromCart.link }).closest("p")!;
-    expect(p.textContent).toBe("From Shopping for all decks. Bought for Gishath, Omnath, Atraxa, 2 more and a deck you’ve since deleted.");
+    expect(p.textContent).toBe("From Shopping for all decks. Bought for Gishath, Omnath, Atraxa, 2 more, and a deck you’ve since deleted.");
     expect(screen.getByRole("link", { name: "Omnath" }).getAttribute("href")).toBe("/decks/d2");
   });
 
@@ -320,7 +320,7 @@ describe("HistoryList", () => {
       entry({ id: "w3", wentTo: { decks: { named: [], more: 0, gone: 2 }, soft: false } }),
     ]);
     const first = screen.getByRole("link", { name: "Gishath" }).closest("p")!;
-    expect(first.textContent).toBe("Went to Gishath, Omnath and 1 more.");
+    expect(first.textContent).toBe("Went to Gishath, Omnath, and 1 more.");
     expect(screen.getByRole("link", { name: "Omnath" }).getAttribute("href")).toBe("/decks/d2");
     expect(screen.getByRole("link", { name: "Brew" }).closest("p")?.textContent).toBe("Wanted by Brew.");
     expect(screen.getAllByText((_, n) => n?.tagName === "P" && n.textContent === "Went to 2 decks you’ve since deleted.")).toHaveLength(1);

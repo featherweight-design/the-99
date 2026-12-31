@@ -174,8 +174,8 @@ export const cardAssignmentsCopy = {
       const shown = names.slice(0, 3);
       const rest = names.length - shown.length;
       const list = rest > 0
-        ? `${shown.join(", ")} and ${fmt(rest)} more`
-        : `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
+        ? `${shown.join(", ")}, and ${fmt(rest)} more`
+        : `${shown.slice(0, -1).join(", ")}${shown.length > 2 ? "," : ""} and ${shown[shown.length - 1]}`;
       return `${verb} left ${fmt(names.length)} decks short: ${list}.`;
     },
     fileStamp: (date: string, filename: string) => `uploaded ${date} · ${filename}`,

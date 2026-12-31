@@ -54,7 +54,7 @@ export const topOffCopy = {
     /** Top-off refresh T4: the roles the deck is short of that the list has a card for, most short first, then the
      *  seeded figure. Today's `rowBody` when nothing is short. */
     rowBodyShort: (roles: readonly string[], seededCountText: string) => {
-      const list = roles.length <= 2 ? roles.join(' and ') : `${roles.slice(0, -1).join(', ')} and ${roles[roles.length - 1]}`;
+      const list = roles.length <= 2 ? roles.join(' and ') : `${roles.slice(0, -1).join(', ')}, and ${roles[roles.length - 1]}`;
       return `Short on ${list}. ${seededCountText} from your collection fit.`;
     },
     rowBodyNoneOwned: (candidateCountText: string) =>

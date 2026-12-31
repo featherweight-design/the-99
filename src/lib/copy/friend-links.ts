@@ -22,7 +22,7 @@ export const friendLinkCopy = {
     invitesNone: "Out of invites. Players already on The 99 can still add you, but someone new can’t join yet.",
     email: "Invite someone new by email",
     /** In place of both lines above while anyone can make an account: a friend link spends no invite. */
-    openToAll: "Someone new can make a free account from your link.",
+    openToAll: "Someone new can create a free account from your link.",
     emailSub: (invitesLeft: number) => (invitesLeft > 0 ? `Uses an invite when they join · ${invitesLeft} left` : "Out of invites"),
     loadFailed: "We couldn’t load your link. Try again.",
     retry: "Try again",
@@ -30,7 +30,7 @@ export const friendLinkCopy = {
   reset: {
     open: "Reset link and code",
     title: "Reset your link and code?",
-    body: "The old link, QR code and code stop working for anyone you’ve sent them to. Your friends stay, and so do requests already waiting.",
+    body: "The old link, QR code, and code stop working for anyone you’ve sent them to. Your friends stay, and so do requests already waiting.",
     confirm: "Reset link and code",
     busy: "Resetting…",
     keep: "Keep them",
@@ -82,7 +82,7 @@ export const friendLinkCopy = {
     joining: "Opening…",
     joinFine: (name: Name) => personText`Joining uses one of ${name}’s invites once your account is created.`,
     /** While anyone can make an account: Join leads to sign-up, which comes back to this link. */
-    signedOutBodyOpen: (name: Name) => personText`New to The 99? Make a free account and your request goes to ${name}. Already have an account? Sign in to send it.`,
+    signedOutBodyOpen: (name: Name) => personText`New to The 99? Create a free account and your request goes to ${name}. Already have an account? Sign in to send it.`,
     joinFineOpen: "Free to join. No card details.",
     noneFine: (name: Name) => personText`${name} is out of invites, so new players can’t join through this link until they have more.`,
     signedOutRules: (name: Name) => personText`You’re friends once ${name} accepts.`,
@@ -111,7 +111,7 @@ export const friendLinkCopy = {
     acceptedDetail: (name: Name) => personText`${name} is in your friends now, and you’re in theirs.`,
     declinedKind: "Declined",
     declinedTitle: (name: Name) => personText`Declined ${name}’s request`,
-    declinedDetail: (name: Name) => personText`${name} isn’t told.`,
+    declinedDetail: (name: Name) => personText`${name} isn’t notified.`,
     putBack: "Put back",
     newcomerBand: (name: Name) => personText`Your friend request went to ${name}.`,
     failed: "We couldn’t answer that. Try again.",

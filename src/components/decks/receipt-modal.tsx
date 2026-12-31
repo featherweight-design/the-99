@@ -971,7 +971,7 @@ function LiveLine({ live, art }: { live: ComboLive; art: FindingArt }) {
         {t.met[live.need]}{" "}
         {/* Three names at most: a deck with fifteen mana creatures needs only to show it has some. */}
         <span style={{ color: "var(--fg)" }}>{live.cards.slice(0, 3).map((c) => art.get(c.oracleId)?.name ?? c.name).join(", ")}</span>
-        {live.cards.length > 3 ? ` ${t.metMore(live.cards.length - 3)}` : null}
+        {live.cards.length > 3 ? `, ${t.metMore(live.cards.length - 3)}` : null}
       </span>
     );
   }

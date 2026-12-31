@@ -37,7 +37,7 @@ export const historyCopy = {
   },
   theirsYes: "You said yes. You two arrange the handover.",
   theirsNo: "You said no.",
-  theirsExpired: "It ran out after 14 days without an answer.",
+  theirsExpired: "It expired after 14 days without an answer.",
   older: "Show older requests",
   olderFailed: "Couldn’t load older requests. Try again.",
   olderTrades: "Show older trades",

@@ -50,7 +50,7 @@ describe("UploadEntry file size", () => {
 describe("UploadEntry · the guides line", () => {
   it("offers the guides from the first run's buttons entry, and not on the replace page's drop zone", () => {
     const { unmount } = render(<UploadEntry onFile={() => {}} currentCardCount={0} onPreview={() => {}} entry="buttons" />);
-    expect(screen.getByText(/Coming from ManaBox, Moxfield, Archidekt or Deckbox\?/)).toBeTruthy();
+    expect(screen.getByText(/Coming from ManaBox, Moxfield, Archidekt, or Deckbox\?/)).toBeTruthy();
     unmount();
     render(<UploadEntry onFile={() => {}} currentCardCount={0} onPreview={() => {}} />);
     expect(screen.queryByText(/Coming from ManaBox/)).toBeNull();

@@ -23,11 +23,11 @@ const copy = trackerCopy.result;
 
 type Who = string | ThirdPartyName;
 
-/** "Colin and you", "Max, Peter and you": the viewer always last, so "you" never opens a sentence. */
+/** "Colin and you", "Max, Peter, and you": the viewer always last, so "you" never opens a sentence. */
 function andList(seats: readonly PlaySeat[]): PersonParts {
   const names: Who[] = [...seats.filter((s) => !s.you).map((s) => s.name), ...(seats.some((s) => s.you) ? ["you"] : [])];
   if (names.length < 2) return names;
-  return [...joinNames(names.slice(0, -1)), " and ", names[names.length - 1]];
+  return [...joinNames(names.slice(0, -1)), names.length > 2 ? ", and " : " and ", names[names.length - 1]];
 }
 
 /**

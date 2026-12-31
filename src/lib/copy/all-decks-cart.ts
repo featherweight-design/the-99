@@ -13,9 +13,9 @@ const copies = (x: number) => (x === 1 ? "1 copy" : `${n(x)} copies`);
 const decks = (x: number) => (x === 1 ? "1 deck" : `${n(x)} decks`);
 const cards = (x: number) => (x === 1 ? "1 card" : `${n(x)} cards`);
 const spares = (x: number) => (x === 1 ? "1 spare" : `${n(x)} spares`);
-/** `Gishath, Kratos and Thorin`: receipt prose only, since a line names its decks with commas. */
+/** `Gishath, Kratos, and Thorin`: receipt prose only, since a line names its decks with commas. */
 const and = (names: string[]) =>
-  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")}${names.length > 2 ? "," : ""} and ${names[names.length - 1]}`;
 
 const ASPICKED = "as you picked";
 

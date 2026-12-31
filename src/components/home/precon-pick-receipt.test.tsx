@@ -19,14 +19,14 @@ describe("the precon pick's receipt (S5)", () => {
   it("names the boxes, their cards and tokens, and History, as a status", () => {
     render(<PreconPickReceipt receipt={receipt} />);
     const strip = screen.getByRole("status");
-    expect(strip).toHaveTextContent("Added 3 decks and their cards to your collection: Abzan Armor, Sultai Arisen and Temur Roar. 300 cards and 31 tokens. History");
+    expect(strip).toHaveTextContent("Added 3 decks and their cards to your collection: Abzan Armor, Sultai Arisen, and Temur Roar. 300 cards and 31 tokens. History");
     expect(strip).toHaveTextContent("3 decks added · 300 cards · History");
     expect(screen.getAllByRole("link", { name: "History" })[0]).toHaveAttribute("href", "/collection/history");
   });
 
   it("names four or more boxes by two and a count", () => {
     render(<PreconPickReceipt receipt={{ ...receipt, entryIds: ["a", "b", "c", "d"], names: ["A", "B", "C", "D"], decks: 4 }} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Added 4 decks and their cards to your collection: A, B and 2 others.");
+    expect(screen.getByRole("status")).toHaveTextContent("Added 4 decks and their cards to your collection: A, B, and 2 others.");
   });
 
   it("spends the address's claim once seen and keeps drawing the strip", () => {
@@ -35,7 +35,7 @@ describe("the precon pick's receipt (S5)", () => {
     expect(new URL(mirrored[0]).searchParams.has("precons")).toBe(false);
     // Held for the visit: a later render handed other figures still draws the receipt the claim named.
     rerender(<PreconPickReceipt receipt={{ ...receipt, names: ["Other"], copies: 1 }} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Abzan Armor, Sultai Arisen and Temur Roar. 300 cards");
+    expect(screen.getByRole("status")).toHaveTextContent("Abzan Armor, Sultai Arisen, and Temur Roar. 300 cards");
   });
 
   it("dismisses with the ✕ alone, under its own key and not a deck's", () => {

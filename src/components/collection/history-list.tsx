@@ -199,7 +199,7 @@ function DeckNames({ decks, linked }: { decks: CartDecks; linked: boolean }) {
   return (
     <>
       {items.map((it, i) => (
-        <span key={i}>{i === 0 ? "" : i === items.length - 1 ? collectionPlaceCopy.andJoin : ", "}{it}</span>
+        <span key={i}>{i === 0 ? "" : i < items.length - 1 ? ", " : (items.length > 2 ? "," : "") + collectionPlaceCopy.andJoin}{it}</span>
       ))}
     </>
   );

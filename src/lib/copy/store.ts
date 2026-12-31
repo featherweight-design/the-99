@@ -16,7 +16,7 @@ export const storeCopy = {
       cardkingdom: "Listing prices, no bulk buy links.",
     } satisfies Record<Store, string>,
     /** The one place the app says Mana Pool is the default (call 5). */
-    foot: "Mana Pool is the default. Changing store changes every price, buy link and price-drop alert.",
+    foot: "Mana Pool is the default. Changing store changes every price, buy link, and price-drop alert.",
     groupLabel: "Store for prices and buy links",
     failed: "We couldn’t save that. Try again.", // toast, role alert
   },

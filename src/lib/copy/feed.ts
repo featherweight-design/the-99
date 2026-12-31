@@ -78,7 +78,7 @@ export const feedCopy = {
       "commander-decklists": { name: "Commander decklists", line: "When Wizards posts a Commander set’s decklists." },
       "wizards-news": { name: "Other Wizards news", line: "Everything else Wizards announces." },
       // Card of the week (Lore handoff S1): default on. Draft for `/copy-review`.
-      lore: { name: "Card of the week", line: "Every Monday morning: a card, its artist and the story behind it." },
+      lore: { name: "Card of the week", line: "Every Monday morning: a card, its artist, and the story behind it." },
       "price-drop": { name: "Price drops on your wishlist", line: "A card you want gets cheaper." },
       "trade-match": { name: "Trade matches", line: "A friend has a spare of a card on your wishlist." },
       "spare-request": { name: "Friends asking for your spares", line: "A friend asks for one of your spares." },
@@ -190,13 +190,13 @@ export const feedCopy = {
       lead: "Pick what else you want to hear about.",
       /**
        * The kinds this reader can still pick, by their quiet names, never a kind they cannot get (wishlist or friends
-       * off): the first three, then "and more" past three. The board's "New sets, price drops, trade matches and more." is
+       * off): the first three, then "and more" past three. The board's "New sets, price drops, trade matches, and more." is
        * this with all of them on.
        */
       rest: (names: readonly string[]) => {
         const shown = names.slice(0, 3);
-        const head = shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(", ")}${names.length > 3 ? ", " : " and "}${shown.at(-1)}`;
-        const line = names.length > 3 ? `${head} and more.` : `${head}.`;
+        const head = shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(", ")}${names.length > 3 ? ", " : names.length === 3 ? ", and " : " and "}${shown.at(-1)}`;
+        const line = names.length > 3 ? `${head}, and more.` : `${head}.`;
         return line.charAt(0).toUpperCase() + line.slice(1);
       },
       openRest: "You can change it in Settings.",
@@ -256,13 +256,13 @@ export const feedCopy = {
       priceDropAt: (printing: string) => `at ${printing}.`,
       tradeMatch: "It’s on your wishlist.",
       /**
-       * A rolled row's line (Q1): two cards by name, then how many more. `Sai, Ghalta and 2 more. On your wishlist.`;
+       * A rolled row's line (Q1): two cards by name, then how many more. `Sai, Ghalta, and 2 more. On your wishlist.`;
        * two in all, `Miku and Captain America. On your wishlist.` `names` is the cards the catalog still holds, newest first.
        */
       tradeMatchRolled: (names: readonly string[], cardCount: number) => {
         const shown = names.slice(0, 2);
         const more = cardCount - shown.length;
-        const list = shown.length === 0 ? "" : more > 0 ? `${shown.join(", ")} and ${more} more. ` : `${shown.join(" and ")}. `;
+        const list = shown.length === 0 ? "" : more > 0 ? `${shown.join(", ")}${shown.length > 1 ? "," : ""} and ${more} more. ` : `${shown.join(" and ")}. `;
         return `${list}On your wishlist.`;
       },
       spareRequest: "Answer in Friends.",

@@ -18,7 +18,7 @@ export const gameMatchupsCopy = {
     byCommander: "Commander",
     byColors: "Colors",
     byFriend: "Friend",
-    empty: "No opponents recorded yet. Add who sat across the table when you log a game, and this splits your games by commander, colors and friend.",
+    empty: "No opponents recorded yet. Add who sat across the table when you log a game, and this splits your games by commander, colors, and friend.",
     mostlyOne: "Most rows are a single game. They’ll tell you more as you log more.",
     allOne: "Every row so far is a single game.",
     games,

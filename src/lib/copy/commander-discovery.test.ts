@@ -44,7 +44,7 @@ describe("discoveryCopy", () => {
     expect(themeWords([])).toBe("");
     expect(themeWords(["Tokens"])).toBe("Tokens");
     expect(themeWords(["Aristocrats", "Tokens"])).toBe("Aristocrats and Tokens");
-    expect(themeWords(["Blink", "Tokens", "Treasure"])).toBe("Blink, Tokens and Treasure");
+    expect(themeWords(["Blink", "Tokens", "Treasure"])).toBe("Blink, Tokens, and Treasure");
     expect(themeWords(["a", "b", "c", "d"])).toBe("4 themes");
   });
 

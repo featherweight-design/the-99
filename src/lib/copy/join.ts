@@ -32,13 +32,13 @@ export const joinCopy = {
   codeWrong: "That code isn’t right. Check the email and try again.",
   codeExpired: "That code has expired. Send a new one.",
   okTitle: "Email address confirmed",
-  okBody: (name: ThirdPartyName) => personText`Once you make your account, you’ll join as ${name}’s friend!`,
+  okBody: (name: ThirdPartyName) => personText`Once you create your account, you’ll join as ${name}’s friend!`,
   toSignUp: "Continue to sign-up",
   continuing: "Continuing…",
   haveAccountTitle: "You already have an account",
   haveAccountBody: (email: string, name: ThirdPartyName): Parts => [{ em: email }, ...personText` is already on The 99. Sign in, then ask ${name} for a friend link.`],
   signIn: "Sign in",
-  expiredTitle: "This invite QR has run out",
+  expiredTitle: "This invite QR has expired",
   expiredBody: "An invite QR lasts 15 minutes. Ask whoever showed it to you to make a new one.",
   endedTitle: "This invite QR no longer works",
   endedBody: "Each invite QR works once. Ask whoever showed it to you to make a new one.",
@@ -109,7 +109,7 @@ export const flyerJoinCopy = {
   haveAccountBody: (email: string): Parts => [{ em: email }, " is already on The 99. Sign in instead."],
   launchedTitle: "The 99 is officially open",
   launchedBody: "Start creating your account below.",
-  launchedPress: "Make your account",
+  launchedPress: "Create your account",
 } as const;
 
 /**
@@ -178,14 +178,14 @@ export const signUpCopy = {
   cardName: "The 99",
   cardRules: "Build Commander decks from the cards you already own.",
   cardCredit: "The 99",
-  title: "Make your account",
+  title: "Create your account",
   body: (email: string): Parts => [{ em: email }, " was invited to The 99. Pick a name and password for your account or link through Google."],
   /** Q6: back from Google with something still missing. */
   googleBody: (email: string): Parts => ["Google confirmed ", { em: email }, ". Add what Google didn’t send."],
   nameLabel: "Your first name",
   nameHint: "Friends see it on your signature card. Change it any time in Settings.",
-  make: "Make my account",
-  making: "Making your account…",
+  make: "Create my account",
+  making: "Creating your account…",
   /** R2, and the landing while the ticket is checked. */
   checking: "Checking your invitation…",
   googleHint: (email: string) => `Use the Google account for ${email}.`,

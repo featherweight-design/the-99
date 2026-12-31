@@ -97,7 +97,7 @@ function bracketRow(facts: GuidedFacts, picked: 2 | 3 | 4 | 5) {
   ];
   const lines = [...routes.map((x) => x.line), ...(gcRoute || gcs.length === 0 ? [] : [gc])];
   const names = routes.map((x) => x.name);
-  const head = names.length === 0 ? w.bracket(name) : names.length === 1 ? w.bracketThroughOne(name, names[0]!) : w.bracketThrough(name, names.slice(0, -1).join(", "), names.at(-1)!);
+  const head = names.length === 0 ? w.bracket(name) : names.length === 1 ? w.bracketThroughOne(name, names[0]!) : w.bracketThrough(name, names.slice(0, -1).join(", ") + (names.length > 2 ? "," : ""), names.at(-1)!);
   return { head, line: lines.map((l) => <span key={l} className="block">{l}</span>), mark };
 }
 
