@@ -3,8 +3,9 @@
 // answers, including a table expiring between two reads.
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import { plain } from "../person-name/testing";
 import { friendsTableLock, tableEnded, tableKept, tableLoggable, tableOpen, tablePastKept } from "./rule-zero-open";
-import { closeTableWhere, closeTable, friendsSetupDecksQuery, markSeen, openTablesQuery, podSetup, tableFacesQuery, podSetupMembers, reseatTable, setSeatDeck, setTable, setupDecksQuery, startDeck, tableSetup } from "./rule-zero";
+import { closeTableWhere, closeTable, friendsSetupDecksQuery, markSeen, openTableSeen, openTablesQuery, podSetup, tableFacesQuery, podSetupMembers, reseatTable, setSeatDeck, setTable, setupDecksQuery, startDeck, tableSetup } from "./rule-zero";
 
 const VIEWER = "user_viewer";
 const POD = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -26,11 +27,32 @@ describe("openTablesQuery", () => {
     expect(q.sql).toContain(`inner join "rule_zero_seats" "mine" on ("mine"."table_id" = "rule_zero_tables"."id" and "mine"."user_id" = $1)`);
     expect(flat(q.sql)).toContain(VIEWER_CIRCLE);
     expect(q.sql).not.toContain("viewer_in");
-    expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, VIEWER]);
+    expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, VIEWER, VIEWER]);
+    expect(q.sql).toContain(`left join "friend_links" "setter_friend" on ("setter_friend"."user_id" = $2 and "setter_friend"."friend_user_id" = "rule_zero_tables"."set_by")`);
   });
 
   it("left-joins the table's pod, so a pod-less (friends) table is on Home's table card too", () => {
     expect(q.sql).toContain(`left join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
+  });
+});
+
+describe("openTableSeen", () => {
+  const face = (userId: string, displayName: string, friend: string | null) => ({ tableId: "t1", userId, displayName, friend, commanderOracleId: null, commanderName: null, commanderArt: null });
+  const table = { tableId: "t1", podId: null, podName: null, closesAt: new Date(0), setBy: "user_colin", setterName: "Colin Smith", setterFriend: null, yourDeck: null };
+  const faces = [face(VIEWER, "Ada Lane", null), face("user_colin", "Colin Smith", null), face("user_maya", "Maya Jones", "user_maya")];
+  const names = (t: ReturnType<typeof openTableSeen>) => t.seats.map((s) => plain(s.displayName as string));
+
+  it("draws a player who is not the viewer's friend by initials at a friends table, the setter too", () => {
+    const seen = openTableSeen(table, faces, VIEWER);
+    expect(names(seen)).toEqual(["Ada Lane", "CS", "Maya Jones"]);
+    expect(plain(seen.setterName as string)).toBe("CS");
+  });
+
+  it("names everyone at a pod's table, and a setter who is a friend", () => {
+    const pod = openTableSeen({ ...table, podId: POD, podName: "Thursday night" }, faces, VIEWER);
+    expect(names(pod)).toEqual(["Ada Lane", "Colin Smith", "Maya Jones"]);
+    expect(plain(pod.setterName as string)).toBe("Colin Smith");
+    expect(plain(openTableSeen({ ...table, setterFriend: "user_colin" }, faces, VIEWER).setterName as string)).toBe("Colin Smith");
   });
 });
 

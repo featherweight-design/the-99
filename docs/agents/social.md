@@ -316,7 +316,7 @@ tab for the rows the reader started). Probe: `probe:you-have-it-r2c`.
 
 ## Tonight's table on Home
 
-`loadHomeTables` lists every open table the viewer sits at, a pod's or a friends table (Play a game, no pod: `podId` and `podName` null). The card heads a friends table with the other players' names, and Play a game stays under it, because only the setter can close one. The pod rows on `/friends` match by pod id, so a friends table never draws there. Design: `design/design_handoff_the99_game_start/addendum-home-friends-table/`.
+`loadHomeTables` lists every open table the viewer sits at, a pod's or a friends table (Play a game, no pod: `podId` and `podName` null). The card heads a friends table with the other players' names (a non-friend's, the setter's too, as initials: `openTableSeen`, by the table page's `seatDisplayName` rule), and Play a game stays under it, because only the setter can close one. The pod rows on `/friends` match by pod id, so a friends table never draws there. Design: `design/design_handoff_the99_game_start/addendum-home-friends-table/`.
 
 ## Log reminder (Home's Game to log card)
 

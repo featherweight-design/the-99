@@ -162,7 +162,7 @@ describe("Home's table card (E3, F3)", () => {
     expect(heading.querySelector(".ph-no-capture")).not.toBeNull();
     expect(screen.getByRole("link", { name: e.homeOpen }).getAttribute("href")).toBe("/friends/table/t1?from=home");
     cleanup();
-    // Everyone else has left the setter's friends: no empty heading.
+    // The others' profiles are gone, so no seat but yours is read: no empty heading.
     render(<HomeTableCard table={{ ...friends, seats: [friends.seats[0]] }} now={NOW} />);
     expect(screen.queryByRole("heading")).toBeNull();
   });

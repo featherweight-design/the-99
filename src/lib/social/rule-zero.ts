@@ -34,7 +34,7 @@ import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, t
 import { friendDecksIn, pickerSeesDeck } from "./games";
 import { tableClosesAt } from "../rule-zero/rules";
 import { isUuid } from "./rules";
-import { friendsTableLock, inTableCircle, inTableCircleAs, seatPlayer, tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
+import { friendsTableLock, inTableCircle, inTableCircleAs, seatDisplayName, seatPlayer, tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
 import { ownedDeckArt, type DeckArt } from "./rule-zero-art";
 import { enqueueSeatPushQuery } from "../push/seat";
 import { kickPush } from "../push/kick";
@@ -521,6 +521,7 @@ const mine = alias(ruleZeroSeats, "mine");
 const viewerIn = alias(podMembers, "viewer_in");
 const setter = alias(socialProfiles, "setter");
 const viewerFriend = alias(friendLinks, "viewer_friend");
+const setterFriend = alias(friendLinks, "setter_friend");
 const mineDeck = alias(decks, "mine_deck");
 
 /**
@@ -538,12 +539,14 @@ export function openTablesQuery(viewerId: string, q: Reader = db) {
       closesAt: ruleZeroTables.expiresAt,
       setBy: ruleZeroTables.setBy,
       setterName: setter.displayName,
+      setterFriend: setterFriend.friendUserId,
       yourDeck: mineDeck.name,
     })
     .from(ruleZeroTables)
     .innerJoin(mine, and(eq(mine.tableId, ruleZeroTables.id), eq(mine.userId, viewerId)))
     .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .leftJoin(setter, eq(setter.userId, ruleZeroTables.setBy))
+    .leftJoin(setterFriend, and(eq(setterFriend.userId, viewerId), eq(setterFriend.friendUserId, ruleZeroTables.setBy)))
     .leftJoin(mineDeck, eq(mineDeck.id, mine.deckId))
     .where(and(tableOpen, inTableCircle(sql`${viewerId}`)))
     .orderBy(asc(ruleZeroTables.expiresAt), asc(ruleZeroTables.id));
@@ -572,27 +575,39 @@ export function tableFacesQuery(viewerId: string, tableIds: readonly string[], q
     .orderBy(asc(ruleZeroSeats.tableId), asc(ruleZeroSeats.seat));
 }
 
+/**
+ * Pure: an open table as the viewer may see it. At a friends table a player the viewer is not friends with, the setter
+ * too, reads by initials (`seatDisplayName`), as on the table's own page, so their name never reaches Home.
+ */
+export function openTableSeen(
+  t: Awaited<ReturnType<typeof openTablesQuery>>[number],
+  faces: Awaited<ReturnType<typeof tableFacesQuery>>,
+  viewerId: string,
+): OpenTable {
+  const setByYou = t.setBy === viewerId;
+  return {
+    tableId: t.tableId,
+    podId: t.podId,
+    podName: t.podName === null ? null : named(t.podName),
+    closesAt: t.closesAt,
+    setByYou,
+    setterName: t.setterName === null || setByYou ? t.setterName : named(seatDisplayName({ podId: t.podId, userId: t.setBy, friend: t.setterFriend }, t.setterName, viewerId)),
+    yourDeck: t.yourDeck,
+    seats: faces.map((f) => {
+      const you = f.userId === viewerId;
+      const name = you ? f.displayName : named(seatDisplayName({ podId: t.podId, userId: f.userId, friend: f.friend }, f.displayName, viewerId));
+      return { displayName: name, you, commander: you || f.friend !== null ? toCommander(f) : null };
+    }),
+  };
+}
+
 /** The viewer's open tables with their seated faces, from ONE snapshot (the pod row on `/friends`, Home's card). */
 export async function openTablesFor(viewerId: string): Promise<OpenTable[]> {
   return db.transaction(async (tx) => {
     const tables = await openTablesQuery(viewerId, tx);
     if (tables.length === 0) return [];
     const faces = await tableFacesQuery(viewerId, tables.map((t) => t.tableId), tx);
-    return tables.map((t) => ({
-      tableId: t.tableId,
-      podId: t.podId,
-      podName: t.podName === null ? null : named(t.podName),
-      closesAt: t.closesAt,
-      setByYou: t.setBy === viewerId,
-      setterName: t.setterName === null || t.setBy === viewerId ? t.setterName : named(t.setterName),
-      yourDeck: t.yourDeck,
-      seats: faces
-        .filter((f) => f.tableId === t.tableId)
-        .map((f) => {
-          const you = f.userId === viewerId;
-          return { displayName: you ? f.displayName : named(f.displayName), you, commander: you || f.friend !== null ? toCommander(f) : null };
-        }),
-    }));
+    return tables.map((t) => openTableSeen(t, faces.filter((f) => f.tableId === t.tableId), viewerId));
   // Repeatable read, never read-only: a read-only transaction poisons the pooled connection (cuts-read.ts).
   }, { isolationLevel: "repeatable read" });
 }
