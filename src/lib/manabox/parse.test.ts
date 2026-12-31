@@ -303,7 +303,7 @@ describe("ManaBox lists (Binder Type)", () => {
     );
     expect(names(result)).toEqual([["Sol Ring", 2, 3], ["Llanowar Elves", 1, 4]]);
     expect(result.errors).toEqual([]);
-    expect(result.listRows).toBe(2);
+    expect(result.listCards).toBe(2);
   });
 
   it("does not report an unreadable list row, and still reports a binder's", () => {
@@ -329,7 +329,7 @@ describe("ManaBox lists (Binder Type)", () => {
     const result = read(row("Shoebox", "list", "Sol Ring", "1"), row("Main", "binder", "Opt", "abc"));
     expect(names(result)).toEqual([["Sol Ring", 1, 2]]);
     expect(result.errors.map((e) => e.line)).toEqual([3]);
-    expect(result.listRows).toBe(0);
+    expect(result.listCards).toBe(0);
   });
 
   it("keeps list rows for a deck import", () => {

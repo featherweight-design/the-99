@@ -69,6 +69,9 @@ export const importReviewCopy = {
    * hold them.
    */
   skippedWhy: "Tokens, emblems, and art cards aren’t in the catalog, so they stay out. Everything else is going in.",
+  /** A whole ManaBox collection file: the cards in its lists, which are never counted as owned. */
+  listsLeftOut: (cardCount: number) =>
+    `Your ManaBox lists (${cards(cardCount)}) were left out, because lists can hold cards you don’t own. To add one, export that list by itself.`,
   errors: {
     fileTooLarge: (max: string) => `That file is too large (max ${max})`,
     pasteTooLarge: (max: string) => `That paste is too large (max ${max})`,

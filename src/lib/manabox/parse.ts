@@ -251,7 +251,7 @@ export function missingRequiredColumn(csvText: string): "Name" | "Quantity" | nu
 }
 
 /**
- * Reads a collection export. ManaBox `list` rows, readable or not, are left out and counted in `listRows`: counting them
+ * Reads a collection export. ManaBox `list` rows, readable or not, are left out, their copies counted in `listCards`: counting them
  * as cards would call a wishlist owned. When no other row can be read, the lists are read instead: that player keeps
  * their cards in lists, and an upload with no cards would only fail. A deck import passes `keepLists`, because what a
  * player pastes as a deck is the deck, owned or not.
@@ -259,18 +259,18 @@ export function missingRequiredColumn(csvText: string): "Name" | "Quantity" | nu
 export function parseCollectionCsv(
   csvText: string,
   { keepLists = false }: { keepLists?: boolean } = {},
-): { rows: CollectionRow[]; errors: ParseError[]; listRows: number } {
+): { rows: CollectionRow[]; errors: ParseError[]; listCards: number } {
   const lines = linesOf(csvText);
   if (lines.every((l) => l.trim() === "")) {
-    return { rows: [], errors: [{ line: 1, raw: "", reason: "empty file" }], listRows: 0 };
+    return { rows: [], errors: [{ line: 1, raw: "", reason: "empty file" }], listCards: 0 };
   }
 
   const { headerAt, separator, header, nameIdx, qtyIdx } = readHeader(lines);
   if (nameIdx === -1) {
-    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Name column" }], listRows: 0 };
+    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Name column" }], listCards: 0 };
   }
   if (qtyIdx === -1) {
-    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Quantity column" }], listRows: 0 };
+    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Quantity column" }], listCards: 0 };
   }
   const setIdx = findHeaderIndex(header, SET_HEADERS);
   // Dragon Shield and TCGplayer call it "Card Number", beside a Set CODE column. Deckbox uses the same header beside an
@@ -322,8 +322,8 @@ export function parseCollectionCsv(
     });
   }
   if (held.rows.length === 0) {
-    return { rows: listed.rows, errors: [...held.errors, ...listed.errors].sort((a, b) => a.line - b.line), listRows: 0 };
+    return { rows: listed.rows, errors: [...held.errors, ...listed.errors].sort((a, b) => a.line - b.line), listCards: 0 };
   }
-  return { ...held, listRows: listed.rows.length + listed.errors.length };
+  return { ...held, listCards: listed.rows.reduce((n, r) => n + r.quantity, 0) };
 }
 

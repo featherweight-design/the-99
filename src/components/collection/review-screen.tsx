@@ -266,11 +266,18 @@ export function ReviewScreen({
 
         {/* Landing PR 7b: why the skipped rows stay out, said only when the skipped ledger is ALL that was left out (no
             unmatched name, no unreadable line, no ManaBox list), so "everything else is going in" is true. A Sync's own tokens line stands. */}
-        {!syncData && skippedByDesign > 0 && preview.unmatchedRows.length === 0 && preview.parseErrors.length === 0 && !preview.listRowCount && (
+        {!syncData && skippedByDesign > 0 && preview.unmatchedRows.length === 0 && preview.parseErrors.length === 0 && !preview.listCardCount && (
           <p data-skipped-why="" className="m-0 mt-[12px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">
             {importReviewCopy.skippedWhy}
           </p>
         )}
+
+        {/* A ManaBox file's lists stay out (`parseCollectionCsv`), so a player who keeps owned cards in one can act on it. */}
+        {preview.listCardCount ? (
+          <p data-lists-left-out="" className="m-0 mt-[12px] text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)] [text-wrap:pretty]">
+            {importReviewCopy.listsLeftOut(preview.listCardCount)}
+          </p>
+        ) : null}
 
         {change ? (
           <ReplaceReviewDetail
