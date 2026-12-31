@@ -74,3 +74,22 @@ describe("ReviewScreen · why the skipped rows stay out", () => {
     expect(text(preview({ skippedByDesignCount: 0, unmatchedRows: [], parseErrors: [] }))).not.toContain(WHY);
   });
 });
+
+// A whole ManaBox collection file also carries the player's lists, which stay out of the collection.
+describe("ReviewScreen · ManaBox lists left out", () => {
+  const LINE = importReviewCopy.listsLeftOut(47);
+  it("says how many cards the lists held, on a first import and on a replace", () => {
+    expect(text(preview({ listCardCount: 47, currentCollectionCount: 0 }))).toContain(LINE);
+    expect(text(preview({ listCardCount: 47, currentCollectionCount: 7 }))).toContain(LINE);
+  });
+  it("takes the place of the line that says everything else is going in", () => {
+    const t = text(preview({ listCardCount: 47, skippedByDesignCount: 4, unmatchedRows: [], parseErrors: [] }));
+    expect(t).toContain(LINE);
+    expect(t).not.toContain(importReviewCopy.skippedWhy);
+  });
+  it("draws nothing when the file had no lists", () => {
+    const { container } = render(<ReviewScreen preview={preview({ listCardCount: 0 })} onCancel={() => {}} onContinue={() => {}} />);
+    expect(container.querySelector("[data-lists-left-out]")).toBeNull();
+    expect(container.textContent).not.toContain("ManaBox");
+  });
+});
