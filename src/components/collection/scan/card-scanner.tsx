@@ -214,8 +214,8 @@ export function CardScanner({
 }
 
 /**
- * Posts the session's timing row (`POST /api/card-scan/timing`, which logs it only while `SCAN_LAB_ENABLED` is on for the
- * reader), two frames after the scanner closed, so the sheet's list is drawn first. A scanner that read no frame posts nothing, and a post that fails is dropped.
+ * Posts the session's timing row (`POST /api/card-scan/timing`, which logs it only while `SCAN_LAB_ENABLED` or the scanner
+ * release is on for the reader), two frames after the scanner closed, so the sheet's list is drawn first. A scanner that read no frame posts nothing, and a post that fails is dropped.
  */
 async function sendTiming(timer: ScanTimer, post: typeof fetch | null) {
   await nextFrame();
