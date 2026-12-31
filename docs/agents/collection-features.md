@@ -112,7 +112,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   read, Review to the list, the median read; no id, no card name) to `POST /api/card-scan/timing`, which logs one
   `[scan-timing]` line only while `SCAN_LAB_ENABLED` is on for the reader (staging); find them with
   `vercel logs --scope featherweight-design -p the-99-staging -q "scan-timing"`. It is off in production
-  (`SCAN_LAB_ENABLED` is plumbing, so All features never raises it).
+  (`SCAN_LAB_ENABLED` is plumbing, so All features never raises it), except for an account with `SCANNER_RELEASE_ENABLED` on,
+  until that switch goes on 2027-01-20 (production's lines: `-p the-99`).
   **The first scan's start-up** (lane 58, 2026-11-13): the runtime and both model files start downloading as the
   scanner mounts, beside the camera request, never after the camera has a picture; each session runs once on a blank
   input before the first card (onnxruntime-web's first run plans its memory). The model files are kept in Cache
