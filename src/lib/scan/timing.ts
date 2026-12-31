@@ -1,7 +1,7 @@
 /**
  * The scanner's timing row (card-scan speed work, 2026-10-16): one per scan session, what the scanner made the player
  * wait for, posted when the scanner closes and logged by `POST /api/card-scan/timing` as one `[scan-timing]` line,
- * behind the scan lab's plumbing switch `SCAN_LAB_ENABLED` (staging only). Shared by the recorder that builds it and the route
+ * behind the scan lab's plumbing switch `SCAN_LAB_ENABLED` (staging only) or for an account trying the scanner release. Shared by the recorder that builds it and the route
  * that checks it, field by field: a closed enum, bounded integers and bounded lists of them. No id and no card name.
  *
  * - `guess`: from the first frame that held a card to the scanner's answer for it (the frame's own read included).
