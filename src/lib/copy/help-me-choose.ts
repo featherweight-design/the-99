@@ -299,8 +299,8 @@ export const helpMeChooseCopy = {
      *  charges it (audit 8), and it is the one buy. */
     budgetOwnCard: (card: string, price: string | null) =>
       price === null
-        ? `${card} has no price on record, so the budget can’t count it. The fill buys nothing else for the 99.`
-        : `${card} takes ${price} of it. The fill buys nothing else for the 99.`,
+        ? `We don’t have a price for ${card}, so it isn’t counted in your budget. We won’t buy anything else for the 99.`
+        : `${card} takes ${price} of it. We won’t buy anything else for the 99.`,
     poolValue: "From cards you own",
     poolLine: "We use only your free copies, then finish with basics.",
     bracketValue: (bracket: 1 | 2 | 3 | 4 | 5) => `${bracket} · ${BRACKET_NAMES[bracket]}`, // canvas
@@ -318,7 +318,7 @@ export const helpMeChooseCopy = {
       /** One Game Changer the player owns gets the deck there. */
       reachedOne: (card: string, bracket: number) => `We’re adding ${card}, a Game Changer you own, so the deck is bracket ${bracket}.`,
       /** A combo, or several cards: named, never called a Game Changer. */
-      reachedMany: (cards: readonly string[], bracket: number) => `The fill places ${nameList(cards)} from your cards, so the deck is bracket ${bracket}.`,
+      reachedMany: (cards: readonly string[], bracket: number) => `We’re adding ${nameList(cards)} from your cards, so the deck is bracket ${bracket}.`,
       /** Short of the answer: a statement, no choice (Hugh, 2026-12-21). Buying toward a bracket is Guided's. */
       short: (deckBracket: string) => `From your cards, the free build is bracket ${deckBracket}.`,
       /** Nothing the fill can place reaches the target: the reason is the target's own. */
@@ -327,7 +327,7 @@ export const helpMeChooseCopy = {
         // fast mana card or a two-card combo (`bracketReach`).
         bracketNumber === 3
           ? `None of the Game Changers we can use fit this commander, so the deck is bracket ${deckBracket}.`
-          : `The fill can’t place four Game Changers, a fast mana card or a two-card combo for this commander, so the deck is bracket ${deckBracket}.`,
+          : `We can’t add four Game Changers, a fast mana card, or a two-card combo for this commander, so the deck is bracket ${deckBracket}.`,
     },
   },
   searchFailed: {

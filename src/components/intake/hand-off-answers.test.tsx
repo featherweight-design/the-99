@@ -79,12 +79,12 @@ describe("the answers block on the hand-off", () => {
     // Owned with every copy held: the fill buys it, so the budget pays for it first.
     const held = card({ owned: true, held: { deck: "Atraxa" } });
     expect(budgetLine(held)).toMatch(/^Regisaur Alpha takes \$1\.10 of it\. We spend the rest/);
-    expect(budgetLine(held, false, true)).toBe("Regisaur Alpha takes $1.10 of it. The fill buys nothing else for the 99.");
+    expect(budgetLine(held, false, true)).toBe("Regisaur Alpha takes $1.10 of it. We won’t buy anything else for the 99.");
     // Own-only: nothing is bought for the 99, unless the card is the one buy.
     expect(budgetLine(null, false, true)).toBe(helpMeChooseCopy.handOff.budgetOwn);
     expect(budgetLine(card({ owned: true }), false, true)).toBe(helpMeChooseCopy.handOff.budgetOwn);
-    expect(budgetLine(card(), false, true)).toBe("Regisaur Alpha takes $1.10 of it. The fill buys nothing else for the 99.");
-    expect(budgetLine(card({ price: { kind: "absent" } }), false, true)).toMatch(/^Regisaur Alpha has no price on record.*nothing else/);
+    expect(budgetLine(card(), false, true)).toBe("Regisaur Alpha takes $1.10 of it. We won’t buy anything else for the 99.");
+    expect(budgetLine(card({ price: { kind: "absent" } }), false, true)).toMatch(/^We don’t have a price for Regisaur Alpha.*anything else/);
   });
 });
 

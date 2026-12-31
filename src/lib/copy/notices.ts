@@ -93,7 +93,7 @@ export const deckNoticesCopy = {
       /** Every notice is a rules change the reading already follows: re-analyzing only clears the notice. */
       applied: "Your bracket already follows these rules. Re-analyze to clear this notice.",
       appliedDirty:
-        "Your bracket already follows these rules. Your own edits are waiting: the Re-analyze on the Analysis tab reads them.",
+        "Your bracket already follows these rules. Re-analyze to include your own edits.",
       toTab: "Analysis tab",
       /** Undrawn in the handoff: the foot's own press failing. Queued for /copy-review. */
       failed: "We couldn’t re-analyze. Your bracket holds as it was.",
