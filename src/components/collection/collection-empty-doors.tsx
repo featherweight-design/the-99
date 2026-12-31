@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { settleCollectionWrite } from "../../app/collection/edit-actions";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet } from "./add-cards-sheet";
+import { announceCollectionSaved } from "./edit-toast-frame";
 import { ReplaceIcon } from "./replace-icon";
 import { PendingReporter } from "../shell/pending-reporter";
 import { WaysGroup } from "./ways-group";
@@ -102,7 +103,8 @@ export function CollectionEmptyDoors({
           }}
           onClose={() => {
             setAdding(false);
-            if (saved.current) void settleCollectionWrite();
+            // The place head above keeps its counts in state of its own: it re-reads them once the write has settled.
+            if (saved.current) void settleCollectionWrite().then(announceCollectionSaved, () => {});
           }}
         />
       ) : null}
