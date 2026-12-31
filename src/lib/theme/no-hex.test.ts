@@ -54,6 +54,9 @@ const ALLOWED = new Set([
   "components/public/og-commander-image.tsx",
   // The public deck's link-preview image, the commander image with the deck in place: same inks, same one literal shade.
   "components/public/og-deck-image.tsx",
+  // A set symbol in its rarity's color (scanner release, R5): Magic's own silver, gold and orange, which a player reads
+  // on the card itself, so they stay the same in every theme.
+  "components/sets/rarity-icon.tsx",
   // The theme library's own tests are about hex values, so they contain them.
   "lib/theme/color.test.ts",
   "lib/theme/parse-css.test.ts",
