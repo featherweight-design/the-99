@@ -36,6 +36,8 @@ export const FLAGS = [
   { name: "ANNOUNCEMENTS_ENABLED", kind: "feature" },
   // Import a deck from its Archidekt link (`lib/archidekt/flag.ts`). Killing it is how the app stops asking Archidekt for anything.
   { name: "ARCHIDEKT_LINKS_ENABLED", kind: "feature" },
+  // Collection's tiles and rows show the same facts on every sort, and card details the date added (`lib/collection/same-info-flag.ts`).
+  { name: "COLLECTION_SAME_INFO_ENABLED", kind: "feature" },
   // Feature posts (`/new`): the pages about The 99's own big features, Home's card about the newest and About's row. A feature, so Hugh
   // reads and rewrites them on his account first (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "FEATURE_POSTS_ENABLED", kind: "feature" },
@@ -163,6 +165,8 @@ export const isOverrideName = (name: string): name is OverrideName => name === A
  * every table a switch reads ships in a migration production applies on deploy.
  */
 export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>> = {
+  // The steady Collection cards joined 2026-12-31 (Hugh: features are built hidden, tried on his account, and released on a Wednesday).
+  COLLECTION_SAME_INFO_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-01-20",
   // Feature posts joined 2026-12-26: their notes are drafts in Hugh's name until he rewrites them.
   FEATURE_POSTS_ENABLED: "carries drafts in Hugh's name, and he is rewriting them before anyone else reads them",
   // Guided build v2 joined 2026-12-21: it charges 3 credits while the shipped Guided copy still says 2, and its wait is not built

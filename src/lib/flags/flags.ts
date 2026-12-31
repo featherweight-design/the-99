@@ -21,6 +21,7 @@ import { scannerReleaseEnabled } from "../scan/release-flag";
 import { stackGuideEnabled } from "../rules/stack-flag";
 import { openSignUpEnabled } from "../sign-up/flag";
 import { archidektLinksEnabled } from "../archidekt/flag";
+import { sameInfoEnabled } from "../collection/same-info-flag";
 import type { SwitchName } from "./registry";
 
 /**
@@ -45,6 +46,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   PUBLIC_DECK_LINKS_ENABLED: publicDeckLinksEnabled,
   PUBLIC_LANDING_ENABLED: publicLandingEnabled,
   PUBLIC_PAGES_ENABLED: publicPagesEnabled,
+  COLLECTION_SAME_INFO_ENABLED: sameInfoEnabled,
   RELEASE_ENABLED: releaseEnabled,
   REWARD_CREDITS_ENABLED: rewardCreditsEnabled,
   SCAN_LAB_ENABLED: scanLabEnabled,

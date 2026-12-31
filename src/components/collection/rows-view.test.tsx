@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Availability } from "../../lib/decks/availability";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { RowsView } from "./rows-view";
+import { collectionPriceCopy } from "../../lib/copy/collection-price";
 import { availabilityCopy } from "../../lib/copy/availability";
 
 const card: BrowseListCard = {
@@ -125,6 +126,38 @@ describe("RowsView availability marker", () => {
     );
     expect(seamed).toHaveLength(1);
     expect((seamed[0] as HTMLElement).style.borderLeft).toBe("1px solid var(--row-bg)");
+  });
+});
+
+// The same facts on every sort (collection same-info handoff): given `setIcons`, neither sort prop changes a row.
+describe("RowsView with set symbols", () => {
+  const row = (c: BrowseListCard, sort: { showPrice?: boolean; showAdded?: boolean } = {}) =>
+    render(<RowsView cards={[c]} totalCards={1} onShowMore={() => {}} onOpen={() => {}} setIcons={{ RVR: "https://icons.example/rvr.svg" }} {...sort} />);
+
+  it("draws the same row whatever the sort, the price spoken last", () => {
+    const c = { ...card, price: 2000 * 8, added: 1 };
+    const looks = [{}, { showPrice: true }, { showAdded: true }].map((sort) => {
+      const { unmount } = row(c, sort);
+      const html = screen.getByRole("button", { name: /Smothering Tithe/ }).outerHTML;
+      unmount();
+      return html;
+    });
+    expect(new Set(looks).size).toBe(1);
+    row(c);
+    expect(screen.getByRole("button", { name: /Smothering Tithe/ }).getAttribute("aria-label")?.endsWith(collectionPriceCopy.aria.priced("$20.00", "Mana Pool"))).toBe(true);
+    // One for the phone's column and one for the desktop's.
+    expect(screen.getAllByTestId("set-symbol")).toHaveLength(2);
+  });
+
+  it("draws a token with no price on any sort", () => {
+    row({ ...card, kind: "token", price: 2000 * 8 }, { showPrice: true });
+    expect(screen.getByRole("button", { name: /Smothering Tithe/ }).textContent).not.toContain("$");
+  });
+
+  it("draws no symbol and no price without them", () => {
+    renderRows({ ...card, price: 2000 * 8 });
+    expect(screen.queryByTestId("set-symbol")).toBeNull();
+    expect(screen.getByRole("button", { name: /Smothering Tithe/ }).textContent).not.toContain("$");
   });
 });
 

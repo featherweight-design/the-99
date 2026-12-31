@@ -28,6 +28,7 @@ export function CollectionClient({
   ownedSets,
   availabilityOk,
   pricesFailed = false,
+  setIcons = null,
   viewHint,
   savedToken = null,
   findADeck = null,
@@ -38,6 +39,8 @@ export function CollectionClient({
   availabilityOk: boolean;
   /** The price read failed for the whole list (F1): Price still sorts, every card silent, A to Z. */
   pricesFailed?: boolean;
+  /** Set symbols by set code (`CollectionBrowser`), or null with the switch off. */
+  setIcons?: Readonly<Record<string, string>> | null;
   /** The page's two view-cookie hints. Absent reads as no hint, as `CollectionBrowser` reads it. */
   viewHint?: ViewHint;
   /** The token the server says the browser's saved fields are good for (`lib/collection/saved-token`); null keeps none. */
@@ -101,6 +104,7 @@ export function CollectionClient({
         ownedSets={ownedSets}
         availabilityOk={availabilityOk}
         pricesFailed={pricesFailed}
+        setIcons={setIcons}
         viewHint={viewHint}
         savedToken={savedToken}
         findADeck={findADeck}

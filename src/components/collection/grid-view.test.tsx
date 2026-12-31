@@ -8,6 +8,7 @@ import type { Availability } from "../../lib/decks/availability";
 import type { BrowseListCard } from "../../lib/collection/browse";
 import { comboAwarenessCopy } from "../../lib/copy/combo-awareness";
 import { availabilityCopy } from "../../lib/copy/availability";
+import { collectionPriceCopy } from "../../lib/copy/collection-price";
 import { GRID_EAGER_TILES, GridView } from "./grid-view";
 
 const card: BrowseListCard = {
@@ -324,6 +325,57 @@ describe("GridView Date added figure", () => {
     expect(screen.getByRole("button", { name: /Smothering Tithe/ }).textContent).not.toMatch(/added|since/);
     rerender(<GridView cards={[{ ...card, added: 1 }]} totalCards={1} onShowMore={() => {}} onOpen={open} />);
     expect(screen.getByRole("button", { name: /Smothering Tithe/ }).textContent).not.toMatch(/added/);
+  });
+});
+
+// The same facts on every sort (collection same-info handoff): given `setIcons`, neither sort prop changes a tile.
+describe("GridView with set symbols", () => {
+  const icons = { RVR: "https://icons.example/rvr.svg" };
+  const tile = (c: BrowseListCard, sort: { showPrice?: boolean; showAdded?: boolean } = {}) =>
+    render(<GridView cards={[c]} totalCards={1} onOpen={() => {}} setIcons={icons} {...sort} />);
+  const drawn = () => screen.getByRole("button", { name: /Smothering Tithe/ });
+
+  it("draws the same tile whatever the sort: the code, the rarity spoken once, and the price last", () => {
+    const c = { ...card, price: 2000 * 8, added: 1 };
+    const looks = [{}, { showPrice: true }, { showAdded: true }].map((sort) => {
+      const { unmount } = tile(c, sort);
+      const html = drawn().outerHTML;
+      unmount();
+      return html;
+    });
+    expect(new Set(looks).size).toBe(1);
+    tile(c);
+    const name = drawn().textContent ?? "";
+    expect(name.endsWith(collectionPriceCopy.aria.priced("$20.00", "Mana Pool"))).toBe(true);
+    expect(name.match(/rare/g)).toHaveLength(1);
+    expect(screen.getByTestId("set-symbol").querySelector("[role=img]")).toBeTruthy();
+  });
+
+  it("keeps the symbol's space when its set has none on file, and draws a token's with no price or rarity", () => {
+    const { unmount } = tile({ ...card, primarySetCode: "XYZ" });
+    expect(screen.getByTestId("set-symbol")).toBeEmptyDOMElement();
+    unmount();
+    tile({ ...card, kind: "token", price: 2000 * 8 });
+    expect(drawn().textContent).not.toMatch(/\$|rare/);
+    expect(screen.getByTestId("set-symbol").querySelector("[role=img]")).toBeNull();
+  });
+
+  it("folds the marks one sooner beside an availability chip, and as before without one", () => {
+    const facts: BrowseListCard["facts"] = ["gameChanger", "extraTurns", "massLandDenial"];
+    const { unmount } = tile({ ...card, facts, availability: avail(1, 0) });
+    expect(screen.queryByText("+2")).toBeNull();
+    unmount();
+    tile({ ...card, facts, availability: avail(1, 1, 0, ["Atraxa"]) });
+    expect(screen.getByText("+2")).toBeTruthy();
+  });
+
+  it("leaves the marks off the phone only where the glint, the ban mark and the chip already fill the line", () => {
+    const c: BrowseListCard = { ...card, facts: ["gameChanger"], foilCopies: 1, availability: avail(1, 1, 0, ["Atraxa"]) };
+    const { unmount } = tile({ ...c, notLegal: true });
+    expect(screen.getByTestId("tile-marks").className).toContain("max-md:hidden");
+    unmount();
+    tile(c);
+    expect(screen.getByTestId("tile-marks").className).not.toContain("max-md:hidden");
   });
 });
 

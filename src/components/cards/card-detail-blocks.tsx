@@ -9,6 +9,9 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { BrowseCard } from "../../lib/collection/browse";
 import { availabilityState, type DeckClaim } from "../../lib/cards/availability";
 import { availabilityCopy } from "../../lib/copy/availability";
+import { collectionAddedCopy } from "../../lib/copy/collection-added";
+import { useSameInfo } from "../collection/same-info-scope";
+import { useZone } from "../zone-context";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { allocateClaims } from "../../lib/cards/allocate";
 import { AvailabilityMarker } from "../ui/availability-marker";
@@ -230,6 +233,20 @@ export function ReceiptHeading({ owned, onEditCopies, link = null }: { owned: nu
   );
 }
 
+/** When the card last arrived, in the reader's zone. A "since" day is a UTC date, not an instant. A card with no date draws nothing, nor does a reader without the switch.
+ * Nor does a token: its figure is when its count was last changed, a copy taken away included, so "added" would be wrong. */
+function AddedLine({ card, copies }: { card: Pick<BrowseCard, "kind" | "added" | "since">; copies: number }) {
+  const zone = useZone();
+  if (!useSameInfo() || card.kind === "token") return null;
+  const day = (ms: number, timeZone: string) =>
+    new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone }).format(ms);
+  const text =
+    card.added !== undefined ? collectionAddedCopy.detail(day(card.added * 60_000, zone ?? "UTC"), copies)
+    : card.since !== undefined ? collectionAddedCopy.detailSince(day(card.since * 86_400_000, "UTC"))
+    : null;
+  return text ? <div data-testid="added-line" className="mt-[4px] text-[12.5px]" style={{ color: "var(--fg-muted)" }}>{text}</div> : null;
+}
+
 /**
  * The one place on `/collection` that names the decks holding a card, and the
  * one place those names are links. Rows and tiles are count-only, and both sit
@@ -292,6 +309,7 @@ export function AvailabilityDetail({
           // to collection lands (add a card from anywhere D2, the same word the claims receipt below draws).
           <div className="mt-[8px] font-mono text-[13px]" style={{ color: "var(--fg-faint)" }}>{collectionEditCopy.copies.none}</div>
         )}
+        {owned > 0 ? <AddedLine card={card} copies={owned} /> : null}
       </div>
     );
   }
@@ -357,6 +375,7 @@ export function AvailabilityDetail({
           </>
         )}
       </div>
+      {a.owned > 0 ? <AddedLine card={card} copies={a.owned} /> : null}
       {(a.claims.length > 0 || drafts.length > 0) && (
         <>
           <div className="mt-[14px] flex items-center justify-between gap-[12px]">

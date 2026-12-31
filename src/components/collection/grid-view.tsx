@@ -21,6 +21,7 @@ import { readCardPrice } from "../../lib/cards/copy-price";
 import { useZone } from "../zone-context";
 import { DateFigure, dateSpoken, readCardDate } from "./date-figure";
 import { PriceFigure, priceSpoken } from "./price-figure";
+import { SetSymbol } from "./set-symbol";
 import { useStoreInfo } from "../stores/store-provider";
 import { printedFaceName, printedNameOf } from "../../lib/cards/printed-name";
 import { identityGradient } from "../../lib/cards/gradients";
@@ -66,6 +67,7 @@ export const GridView = memo(function GridView({
   mayBeHidden = false,
   showPrice = false,
   showAdded = false,
+  setIcons = null,
   findADeck = null,
 }: {
   cards: BrowseListCard[];
@@ -77,6 +79,11 @@ export const GridView = memo(function GridView({
    */
   showPrice?: boolean;
   showAdded?: boolean;
+  /**
+   * Set symbols by set code. Given, every tile shows the same facts on every sort (`same-info-flag.ts`) and `showPrice` and
+   * `showAdded` do nothing. Null is the look before it, which the landing demo keeps until the switch goes.
+   */
+  setIcons?: Readonly<Record<string, string>> | null;
   totalCards: number;
   /** Absent where the list is a fixed window and no control may offer the rest (the landing demo). */
   onShowMore?: () => void;
@@ -124,7 +131,7 @@ export const GridView = memo(function GridView({
       {cards.map((c, i) => {
         const reveal = revealOf(i, revealFrom);
         const state = c.availability ? availabilityState(c.availability) : "free";
-        const spokenPrice = showPrice ? priceSpoken(c.price, store) : showAdded ? dateSpoken(c, zone) : null;
+        const spokenPrice = setIcons ? (c.kind === "token" ? null : priceSpoken(c.price, store)) : showPrice ? priceSpoken(c.price, store) : showAdded ? dateSpoken(c, zone) : null;
         // Addendum 2 §2, matching the row: over-committed keeps its border tint
         // and nothing else.
         const border =
@@ -143,7 +150,11 @@ export const GridView = memo(function GridView({
         const tally = foilTallyOf(c);
         // The `!` (banned mark handoff, B3) takes one mark's room too (18px against a fact's 16, inside the line's slack),
         // and never folds itself: with the glint and the `!` both drawn, the line is `✦ ! +N`.
-        const maxMarks = MAX_TILE_MARKS - (tally ? 1 : 0) - (c.notLegal ? 1 : 0);
+        // With the set symbol at the line's right end, the availability chip takes one more; one place always stays, for the `+N`.
+        const room = MAX_TILE_MARKS - (tally ? 1 : 0) - (c.notLegal ? 1 : 0);
+        const maxMarks = setIcons ? Math.max(1, room - (state !== "free" ? 1 : 0)) : room;
+        // The glint, the `!`, the chip and the symbol together fill a phone tile's line: the marks wait for md there (still spoken).
+        const crowded = setIcons !== null && state !== "free" && room < 2;
         const tooMany = allMarks.length > maxMarks;
         const shownMarks = tooMany ? allMarks.slice(0, maxMarks - 1) : allMarks;
         const moreCount = tooMany ? allMarks.length - shownMarks.length : 0;
@@ -276,6 +287,7 @@ export const GridView = memo(function GridView({
                     text content: the clause is placed explicitly below, after the card's
                     own name, rather than being read out of the meta line before it. */}
                 {c.notLegal ? <NotLegalMark ground="--surface" /> : null}
+                <span data-testid="tile-marks" className={crowded ? "contents max-md:hidden" : "contents"}>
                 {shownMarks.map((mark) =>
                   mark.kind === "fact" ? (
                     <FactTooltip key={mark.fact} fact={mark.fact}>
@@ -304,6 +316,13 @@ export const GridView = memo(function GridView({
                     +{moreCount}
                   </span>
                 )}
+                </span>
+                {/* 20px in a 17px line: it spills into the padding and the gap, so the caption is no taller for it. */}
+                {setIcons && (
+                  <span className="-my-[2px] ml-auto flex flex-none">
+                    <SetSymbol card={c} icons={setIcons} />
+                  </span>
+                )}
               </>
             }
             /* `SET · rarity` sits UNDER the name, as sub-text. It rode the meta line's right
@@ -313,7 +332,22 @@ export const GridView = memo(function GridView({
                also shows the rarity on a phone, where the meta line had only had room for
                the set code. */
             nameSub={
-              c.kind === "token" ? (
+              setIcons ? (
+                // The same on every sort: the set code, and the price at the right edge. The price never shrinks; the
+                // code gives way. The phone drops its `foil` / `max`, which has no room at 3-up: it is still spoken.
+                <span className="flex h-full min-w-0 items-center gap-[4px]">
+                  <span className="min-w-0 truncate">{c.primarySetCode}</span>
+                  {c.kind === "token" ? null : (
+                    <>
+                      <span className="sr-only">, {c.rarity}</span>
+                      <span className="ml-auto flex flex-none">
+                        <PriceFigure code={c.price} className="font-semibold" noStockClassName="font-medium" suffixClassName="hidden md:inline" />
+                      </span>
+                      {spokenPrice ? <span className="sr-only">, {spokenPrice}</span> : null}
+                    </>
+                  )}
+                </span>
+              ) : c.kind === "token" ? (
                 // A token has no rarity, price or added date: its set alone. The kind is the chip above the name.
                 <>{c.primarySetCode}</>
               ) : showPrice || showAdded ? (

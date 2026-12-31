@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { availabilityCopy } from "../../lib/copy/availability";
+import { collectionAddedCopy } from "../../lib/copy/collection-added";
+import { SameInfoScope } from "../collection/same-info-scope";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { proxyCopy } from "../../lib/copy/proxies";
 import type { BrowseCard } from "../../lib/collection/browse";
@@ -51,6 +53,34 @@ describe("DeckLinksContext", () => {
   it("keeps the links by default", () => {
     render(<ProxyDetail card={card({ proxiedBy: [{ id: "d1", name: "Atraxa" }] })} />);
     expect(screen.getByRole("link", { name: proxyCopy.receipt.deckLinkAria("Atraxa") }).getAttribute("href")).toBe("/decks/d1");
+  });
+});
+
+describe("the date a card was added", () => {
+  const detail = (over: Record<string, unknown>, on = true) =>
+    render(<SameInfoScope on={on}><AvailabilityDetail card={card(over)} deckPage={false} onEditCopies={() => {}} /></SameInfoScope>);
+  const added = Date.UTC(2026, 11, 12, 15) / 60_000;
+
+  it("sits under the count: one copy, several, or only a since day", () => {
+    detail({ added, availability: avail({}) });
+    expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detail("Dec 12, 2026", 1));
+    cleanup();
+    detail({ added, availability: avail({ owned: 4, hard: 1, free: 3, claims: [claim("d1")] }) });
+    expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detail("Dec 12, 2026", 4));
+    cleanup();
+    detail({ since: Date.UTC(2026, 8, 2) / 86_400_000, availability: avail({}) });
+    expect(screen.getByTestId("added-line")).toHaveTextContent(collectionAddedCopy.detailSince("Sep 2, 2026"));
+  });
+
+  it("is absent with no date, on a token, and with the switch off", () => {
+    detail({ kind: "token", added, availability: avail({}) });
+    expect(screen.queryByTestId("added-line")).toBeNull();
+    cleanup();
+    detail({ availability: avail({}) });
+    expect(screen.queryByTestId("added-line")).toBeNull();
+    cleanup();
+    detail({ added, availability: avail({ owned: 4, hard: 1, free: 3, claims: [claim("d1")] }) }, false);
+    expect(screen.queryByTestId("added-line")).toBeNull();
   });
 });
 

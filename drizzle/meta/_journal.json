@@ -2346,6 +2346,13 @@
       "when": 1798706408708,
       "tag": "0337_archidekt_links_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 338,
+      "version": "7",
+      "when": 1798707767417,
+      "tag": "0338_collection_same_info_flag",
+      "breakpoints": true
     }
   ]
 }
