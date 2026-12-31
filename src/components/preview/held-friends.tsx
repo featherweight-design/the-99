@@ -67,7 +67,7 @@ export function HeldResult({ state, friend, nowMs }: { state: StateOf<"gameOver"
         state={game}
         seats={seats.map(({ seat }) => ({ seat, you: seat === 0, name: names[seat], art: null, partnerArt: null, commander: "", partner: null, deck: null }))}
         podName={null} startedAt={startedAt} endedAt={nowMs} saved="saved" logHref="/decks" backHref="/" tablet={false} closed={null} closesAt={null} undo={null} logged={null}
-        onRematch={nothing} onNewGame={nothing}
+        onNewGame={nothing}
       />
     </div>
   );

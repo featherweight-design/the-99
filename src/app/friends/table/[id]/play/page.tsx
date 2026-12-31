@@ -13,7 +13,7 @@
 import { notFound } from "next/navigation";
 import { requireUserId } from "../../../../../lib/auth";
 import { MAX_SEATS } from "../../../../../lib/tracker/engine";
-import type { PlaySeat } from "../../../../../lib/tracker/seat";
+import { playSeats } from "../../../../../lib/tracker/table-seats";
 import { tableRoster } from "../../../../../lib/social/rule-zero-result";
 import { loadClosedTableWith, loadTableWith } from "../../../../../lib/social/rule-zero-table";
 import { logGameHref } from "../../../../../lib/rule-zero/table-view";
@@ -65,26 +65,13 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
   // Over six seated, no new game starts (S1), but a game this device started before the reseat still resumes from its own
   // Start snapshot, so the surface gets no seats rather than a not found.
   const fits = view!.seats.length <= MAX_SEATS;
-  // Turn order is the table's seat order, rotated so the viewer's own seat is the one nearest the bottom of the screen.
   const table = view!;
-  const mine = table.seats.findIndex((s) => s.you);
-  const ordered = [...table.seats.slice(mine), ...table.seats.slice(0, mine)];
-  const seats: PlaySeat[] = ordered.map((s) => ({
-    seat: s.seat,
-    you: s.you,
-    name: s.displayName,
-    art: s.deck?.commander.artCropUri ?? null,
-    partnerArt: s.deck?.partner?.artCropUri ?? null,
-    commander: s.deck?.commander.name ?? "",
-    partner: s.deck?.partner?.name ?? null,
-    partnerIsBackground: s.deck?.partner?.background ?? false,
-    deck: s.deck?.name ?? null,
-  }));
+  const seats = playSeats(table.seats);
 
   return (
     <div data-full-screen="" className="flex w-full flex-1 flex-col">
       {/* A table with no pod was set from Home (D10 G3), so coming back from play keeps its Home back row. */}
-      <TablePlay tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} stackSearch={stackSearch} backHref={`/friends/table/${id}${table.podName ? "" : "?from=home"}`} logHref={logGameHref(table)} podName={table.podName} />
+      <TablePlay tableId={id} roster={night.roster} expiresAt={table.closesAt.getTime()} seats={fits ? seats : null} again={again} undoNow={undoNow} stackSearch={stackSearch} backHref={`/friends/table/${id}${table.podName ? "" : "?from=home"}`} logHref={logGameHref(table)} podName={table.podName} yours={table.setByYou} />
     </div>
   );
 }

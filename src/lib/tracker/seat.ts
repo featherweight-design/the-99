@@ -3,7 +3,7 @@
  * seats, decks and art are copied when the game starts, so a reseat, a deck change, a late deck pick or a close does
  * not change a running game. The copy lives with the game on this device only, until the table's 6 am.
  */
-import type { ThirdPartyName } from "../person-name";
+import { namesKey, type ThirdPartyName } from "../person-name";
 
 export type PlaySeat = {
   seat: number;
@@ -34,6 +34,25 @@ export type PlaySeat = {
    */
   guest?: true;
 };
+
+/**
+ * Where everyone sat in the last game, as this game's seat numbers in that order, or undefined when the players are not
+ * the same ones. Matched by player, never by seat number, which a reseat can hand to someone else.
+ */
+export function keptOrder(last: readonly PlaySeat[], seats: readonly PlaySeat[]): number[] | undefined {
+  if (last.length !== seats.length) return undefined;
+  const left = [...seats];
+  const order: number[] = [];
+  for (const p of last) {
+    const i = left.findIndex((s) => samePlayer(p, s));
+    if (i < 0) return undefined;
+    order.push(left.splice(i, 1)[0].seat);
+  }
+  return order;
+}
+
+const samePlayer = (a: PlaySeat, b: PlaySeat): boolean =>
+  a.you || b.you ? a.you === b.you : !!a.guest === !!b.guest && (a.publicId && b.publicId ? a.publicId === b.publicId : namesKey([a.name]) === namesKey([b.name]));
 
 /** The table as the game started: its seats in turn order, and the server's sealed Start roster the result is saved against. */
 export type TableSnapshot = {

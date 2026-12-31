@@ -6,7 +6,7 @@ import type { PlaySeat } from "./seat";
 /**
  * Log this game, for a game seated at /play (entry addendum, C6): the viewer's deck's Games tab with the player count
  * and their result filled in. A win is first place alone, a shared first is a draw, anything else a loss. With No deck
- * there is no deck to log against, so the result offers Rematch and Back to Home instead. A game seated with friends
+ * there is no deck to log against, so the result offers Start a new game and Back to Home instead. A game seated with friends
  * saved its result to their friends table (entry B2), so its link is that table's, as a Rule 0 table's Log this game is.
  */
 export function playLogHref(state: GameState, players: readonly PlaySeat[], table: string | null = null): string | null {

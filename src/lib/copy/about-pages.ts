@@ -1236,8 +1236,8 @@ export const ABOUT_SECTIONS: readonly AboutSection[] = [
       {
         id: "rematch",
         region: "play/after/rematch",
-        lead: "Rematch, same seats",
-        rest: " starts again with the same players and decks.",
+        lead: "Start a new game",
+        rest: " keeps the same players and lets you change decks first. “Players” seats someone else.",
         flag: null,
         since: 17,
         legacy: [],

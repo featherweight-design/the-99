@@ -1,0 +1,34 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-31T07:00:00Z"
+ },
+ "title": "Rematch with new decks",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1860,
+   "h": 2460,
+   "title": "Start a new game"
+  },
+  "TurnsOff.dc.html": {
+   "x": 1940,
+   "y": 0,
+   "w": 1860,
+   "h": 1240,
+   "title": "Turns off"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "TurnsOff.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

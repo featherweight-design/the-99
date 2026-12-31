@@ -24,7 +24,7 @@ import { SeatArt } from "../social/seat-art";
 import { ART_CROP_TRIM } from "../ui/art-crop-trim";
 import { FadingImg } from "../ui/hydrated-art";
 import { ACCENT_BUTTON } from "../rule-zero/setup-sheet";
-import { PlayersLoading } from "../rule-zero/setup-loading";
+import { PlayersLoading, SeatRowsLoading } from "../rule-zero/setup-loading";
 import { captureClientError } from "../../lib/sentry/capture-client";
 
 const copy = ruleZeroCopy.setup;
@@ -40,8 +40,8 @@ export type SheetDeck = { deckId: string; name: string | ThirdPartyName; command
 /** How Done went: the sheet closes on `done`, and shows SetupSheet's error on the other two. */
 export type DoneOutcome = "done" | "occupied" | "failed";
 
-/** A friend the viewer can seat (`friendsSetup`): their face, the decks they share with friends, and the one they start on. */
-export type SheetFriend = { publicId: string; displayName: ThirdPartyName; art: string | null; decks: SheetDeck[]; start: string | null };
+/** A friend the viewer can seat (`friendsSetup`): their face, the decks they share with friends, and the one they start on. `held` is the deck they sit on at an open table, which stands until the viewer picks another. */
+export type SheetFriend = { publicId: string; displayName: ThirdPartyName; art: string | null; decks: SheetDeck[]; start: string | null; held?: SheetDeck | null };
 
 /** One seat as the sheet leaves it, in seating order. */
 export type SeatPick =
@@ -59,6 +59,9 @@ export function WhoSheet({
   initial,
   pods: podList = [],
   loading = false,
+  newGame = false,
+  locked = false,
+  rows = MIN_SEATS,
   onRetry,
   onClose,
   onDone,
@@ -77,6 +80,12 @@ export function WhoSheet({
   initial?: readonly SeatPick[];
   /** The friends and decks are still being read: the sheet stands open on the players' shapes, then starts from them. */
   loading?: boolean;
+  /** Start a new game, over the last one's result: opens on the decks, since the players are usually the same ones. */
+  newGame?: boolean;
+  /** Someone else set the table, so its players stand and only the viewer's own deck is theirs to change. */
+  locked?: boolean;
+  /** How many seats the decks step draws as shapes while `loading`. */
+  rows?: number;
   /** The read failed: said in the sheet, with this to try again. */
   onRetry?: () => void;
   onClose: () => void;
@@ -103,7 +112,7 @@ export function WhoSheet({
     setGuests(startGuests());
     setPicks(startPicks());
   }
-  const [screen, setScreen] = useState<Screen>({ kind: "who" });
+  const [screen, setScreen] = useState<Screen>({ kind: newGame ? "decks" : "who" });
   const [adding, setAdding] = useState(false);
   const [failed, setFailed] = useState<"failed" | "occupied" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -182,7 +191,7 @@ export function WhoSheet({
 
   // As SetupSheet's save: one Done at a time, and a refusal stays on the decks step with its alert.
   async function done() {
-    if (busyRef.current || needsDeck) return;
+    if (busyRef.current || needsDeck || loading) return;
     busyRef.current = true;
     setBusy(true);
     setFailed(null);
@@ -216,7 +225,7 @@ export function WhoSheet({
       setScreen({ kind: "decks" });
     };
     return (
-      <SocialModal steady title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
+      <SocialModal steady raised={newGame} title={title} closeLabel={copy.close} onClose={onClose} onBack={() => setScreen({ kind: "decks" })} backLabel={copy.backToSeats} screen={`deck-${k}`} width={640}>
         <ul {...personAttrs({ "aria-label": k === "you" || !f ? copy.yourDecksTitle : copy.friendDecksList(f.displayName) }, "m-0 flex list-none flex-col gap-[2px] p-0 pt-[12px] md:pt-[16px]")}>
           {list.map((d) => (
             <li key={d.deckId}>
@@ -226,7 +235,7 @@ export function WhoSheet({
               </button>
             </li>
           ))}
-          {f ? (
+          {f && !f.held ? (
             <li>
               <button type="button" aria-pressed={picks[k] === null} onClick={() => choose(null)} className={PICK_ROW}>
                 <span aria-hidden className="flex h-[42px] w-[58px] flex-none items-center justify-center rounded-[7px] [border:1px_dashed_var(--border-dashed)] text-[16px] text-[color:var(--fg-muted)]">
@@ -245,6 +254,7 @@ export function WhoSheet({
     return (
       <SocialModal
         steady
+        raised={newGame}
         title={copy.decksTitle}
         sub={entry.decksSub}
         closeLabel={copy.close}
@@ -253,7 +263,7 @@ export function WhoSheet({
         width={640}
         footer={
           <>
-            <button
+            {locked ? <span /> : <button
               type="button"
               onClick={() => {
                 setFailed(null);
@@ -263,14 +273,14 @@ export function WhoSheet({
             >
               <span aria-hidden>‹</span>
               {copy.back}
-            </button>
-            <button type="button" className={`${ACCENT_BUTTON} ${needsDeck && !busy ? "opacity-50" : ""}`} aria-disabled={busy || needsDeck || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
+            </button>}
+            <button type="button" className={`${ACCENT_BUTTON} ${(needsDeck || loading) && !busy ? "opacity-50" : ""}`} aria-disabled={busy || needsDeck || loading || undefined} aria-busy={busy || undefined} onClick={() => void done()} data-testid="who-done">
               {entry.set}
             </button>
           </>
         }
       >
-        <div className="flex flex-col gap-[8px]" data-testid="who-decks">
+        {loading ? <SeatRowsLoading rows={rows} /> : <div className="flex flex-col gap-[8px]" data-testid="who-decks">
           {seated.map((k) => {
             if (k === "you") {
               const d = decks.find((x) => x.deckId === picks.you) ?? null;
@@ -280,7 +290,7 @@ export function WhoSheet({
             if (g) return <SeatRow key={k} who={g.name} guest face={g.name} deck={null} empty={{ name: entry.noDeck, sub: entry.guestDeckSub }} />;
             const f = byFriend.get(k);
             if (!f) return null;
-            const d = f.decks.find((x) => x.deckId === picks[k]) ?? null;
+            const d = f.decks.find((x) => x.deckId === picks[k]) ?? f.held ?? null;
             return (
               <SeatRow
                 key={k}
@@ -302,7 +312,7 @@ export function WhoSheet({
               {failed === "occupied" ? copy.occupied : copy.failed}
             </p>
           ) : null}
-        </div>
+        </div>}
       </SocialModal>
     );
   }
@@ -312,6 +322,7 @@ export function WhoSheet({
   return (
     <SocialModal
       steady
+      raised={newGame}
       title={copy.whoTitle}
       sub={entry.whoSub}
       closeLabel={copy.close}

@@ -79,6 +79,10 @@ export function QuickPlay({
   const [opened, setOpened] = useState<{ expiresAt: number; seats: readonly PlaySeat[] | null; server: Server | null } | null>(null);
   const [picks, setPicks] = useState<SeatPick[] | null>(null);
   const [asking, setAsking] = useState(false);
+  // Start a new game, while Who's playing is open for it: what sets the ended game aside and opens setup.
+  const [next, setNext] = useState<{ go: () => void } | null>(null);
+  // Counts the sheet's closings: a Next still saving when a new game's sheet is closed leaves the ended game standing.
+  const closings = useRef(0);
   // A Rule 0 table to open once Who's playing has given its history entry back (D10 G2).
   const [tableTo, setTableTo] = useState<string | null>(null);
   const [toast, setToast] = useState<SocialToastState | null>(null);
@@ -115,52 +119,62 @@ export function QuickPlay({
 
   if (!opened) return null;
 
-  // The result's Start a new game: the ended game is set aside and Who's playing opens empty. Its friends table, if
-  // any, stays in `server`, so the next Done reseats or closes it.
-  // The game is not lost: its result was saved when it ended (a table's result, or the player's own tracker game), so it
-  // waits in Game to log on Home. The toast says so unless a log already drew it.
-  const startOver = () => {
+  // The result's Start a new game: Who's playing opens over it on the decks, with the last game's players and decks. The
+  // ended game is set aside only once Next is pressed, so closing the sheet comes back to it. It is not lost then either:
+  // its result was saved when it ended (a table's result, or the player's own tracker game), so it waits in Game to log
+  // on Home. The toast says so unless a log already drew it.
+  const setAside = () => {
     const s = local();
     const held = s ? heldGame(s, marker, Date.now()) : null;
     if (s) discardGame(s, tableId);
     if (held && held.game.loggedAt === undefined) setToast({ id: Date.now(), text: trackerCopy.result.newGameKept });
-    setPicks(null);
-    setOpened({ ...opened, seats: null });
-    setAsking(true);
+  };
+  const stopAsking = () => {
+    closings.current++;
+    setAsking(false);
+    setNext(null);
   };
 
   const sheetDecks: SheetDeck[] = decks.map((d) => ({ deckId: d.deckId, name: d.name, commanderName: d.commander.name, artCropUri: d.commander.artCropUri }));
   const sheet = asking ? (
     <WhoSheet
+      newGame={next !== null}
       decks={sheetDecks}
       start={start}
       ownArt={ownArt}
       friends={friends}
       pods={pods}
       initial={picks ?? (opened.seats ? picksFrom(opened.seats, decks) : undefined)}
-      onClose={() => (opened.seats ? setAsking(false) : router.push(closeHref))}
+      onClose={() => (opened.seats ? stopAsking() : router.push(closeHref))}
       onPod={async (podId): Promise<DoneOutcome> => {
+        const open = closings.current;
         const out = await seatPod(podId, pods);
         if (out.kind !== "done") return out.kind;
+        if (next && open !== closings.current) return "done";
+        if (next) setAside();
         leaveDialogsForNavigation();
         router.push(`/friends/table/${out.tableId}`);
         return "done";
       }}
-      onDone={async (next): Promise<DoneOutcome> => {
-        const seated = await seatTable(next, opened.server);
+      onDone={async (seats): Promise<DoneOutcome> => {
+        const open = closings.current;
+        const seated = await seatTable(seats, opened.server);
         if (seated.kind !== "done") return seated.kind;
+        if (next && open !== closings.current) return "done";
         // A friend seated means a Rule 0 check (D10 G1, G2): the table page replaces /play in history, and the
         // guests, who are not on The 99, stay on this device for that table until its 6 am close (G4).
+        if (next) setAside();
         if (seated.table) {
-          const guests = next.flatMap((p) => (p.kind === "guest" ? [{ key: p.key, name: p.name }] : []));
+          const guests = seats.flatMap((p) => (p.kind === "guest" ? [{ key: p.key, name: p.name }] : []));
           writeTableGuests(seated.table.id, guests, tableClosesAt(new Date(), zone() ?? "UTC").getTime());
           setTableTo(`/friends/table/${seated.table.id}?from=home`);
-          setAsking(false);
+          stopAsking();
           return "done";
         }
-        setPicks(next);
-        setOpened({ ...opened, seats: seatsFrom(next, decks, friends, null, ownArt), server: null });
-        setAsking(false);
+        setPicks(seats);
+        setOpened({ ...opened, seats: seatsFrom(seats, decks, friends, null, ownArt), server: null });
+        next?.go();
+        stopAsking();
         return "done";
       }}
     />
@@ -190,7 +204,11 @@ export function QuickPlay({
         podName=""
         undoNow={undoNow}
         stackSearch={stackSearch}
-        quick={{ from, onPlayers: () => setAsking(true), onNewGame: startOver, table: opened.server?.table, logHref: playLogHref }}
+        onNewGame={(go) => {
+          setNext({ go });
+          setAsking(true);
+        }}
+        quick={{ from, onPlayers: () => setAsking(true), table: opened.server?.table, logHref: playLogHref }}
       />
       </div>
       {sheet}
@@ -204,7 +222,7 @@ export function QuickPlay({
  * direct open), and never for a running game. An ended game is done once Log has been pressed, on a Start from Home,
  * the shortcut, a deck or a table. An ended game whose result offers no Log (no deck on the viewer's seat, so nothing
  * to log against) is done as soon as it ends, but only Home's Start and the shortcut set it aside. An ended game that
- * offers Log and has not had it pressed keeps its result and Log. Rematch discards the game itself.
+ * offers Log and has not had it pressed keeps its result and Log. Start a new game discards the game itself, on Next.
  */
 export function startsFresh(game: Game, from: (typeof TRACKER_START_FROM)[number]): boolean {
   // A reload (a direct open, since `?from=` leaves the address once read) or a Resume always keeps the held game.
@@ -276,11 +294,12 @@ function zone(): string | undefined {
 }
 
 /**
- * The sheet's picks back from a held game's seats, for Change after a reload (the picks themselves live only in memory).
+ * The sheet's picks back from a held game's seats, for Change or Start a new game after a reload (the picks themselves
+ * live only in memory). The viewer comes first, as the sheet lists them, wherever the held game sat them.
  * The viewer keeps their deck, by id; a friend comes back by public id with the deck they played.
  */
 function picksFrom(seats: readonly PlaySeat[], decks: readonly PlayDeck[]): SeatPick[] {
-  return seats.flatMap((s): SeatPick[] => {
+  return [...seats].sort((a, b) => Number(b.you) - Number(a.you)).flatMap((s): SeatPick[] => {
     if (s.guest) return typeof s.name === "string" ? [{ kind: "guest", key: `guest-${s.seat}`, name: s.name }] : [];
     if (s.you) return [{ kind: "you", deck: decks.find((d) => (s.deckId ? d.deckId === s.deckId : d.name === s.deck && d.commander.name === s.commander))?.deckId ?? null }];
     return s.publicId ? [{ kind: "friend", publicId: s.publicId, deck: s.deckId ?? null }] : [];

@@ -191,7 +191,7 @@ export function StepPlay({ data }: { data: Projected }) {
           closesAt={null}
           undo={ending ? { line: ending, busy: false, onUndo: undo, error: null } : null}
           logged={null}
-          onRematch={() => setGame(opening)}
+          onNewGame={() => setGame(opening)}
         />
       ) : null}
       </div>

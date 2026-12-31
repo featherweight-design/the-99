@@ -9,9 +9,12 @@ import { headers } from "next/headers";
 import { requireUserId } from "../../../lib/auth";
 import { setterZone } from "../../../lib/rule-zero/rules";
 import { tableRoster } from "../../../lib/social/rule-zero-result";
-import { loadTableWith } from "../../../lib/social/rule-zero-table";
+import type { ThirdPartyName } from "../../../lib/person-name";
+import { loadTable, loadTableWith } from "../../../lib/social/rule-zero-table";
 import { ownHeaderFace } from "../../../lib/social/friends";
 import { loadPlaySetup, type PlayDeck } from "../../../lib/tracker/play-setup";
+import type { PlaySeat } from "../../../lib/tracker/seat";
+import { playSeats } from "../../../lib/tracker/table-seats";
 import { closeTable, friendsSetup, friendsTablePicks, podSetup, reseatTable, setFriendsTable, setTable, tableSetup, type FriendsSetupFriend, type PodSetup, type TableSetup } from "../../../lib/social/rule-zero";
 
 export type SetupOutcome = { ok: true; tableId: string } | { ok: false; reason: "occupied" | "refused" };
@@ -122,4 +125,45 @@ export async function loadFriendsTableAction(tableId: unknown): Promise<FriendsT
   const live = await loadTableWith(userId, tableId, (tx) => tableRoster(userId, tableId, tx));
   if (!live?.also) return null;
   return { roster: live.also.roster, seats: live.view.seats.map((s) => ({ seat: s.seat, you: s.you, publicId: s.publicId })) };
+}
+
+/** A table as its next game starts on it: the seats as the tracker draws them, and the roster sealed over those seats. */
+export type TableNow = { roster: string; seats: PlaySeat[] };
+
+/** The reader's open table read again for its next game, or null when it closed, lapsed or is not theirs to see. */
+export async function loadTableNowAction(tableId: unknown): Promise<TableNow | null> {
+  const userId = await requireUserId();
+  const live = await loadTableWith(userId, tableId, (tx) => tableRoster(userId, tableId, tx));
+  return live?.also ? { roster: live.also.roster, seats: playSeats(live.view.seats) } : null;
+}
+
+/**
+ * What Start a new game opens on at a table: its setter's own `Seats` (Who's playing at a friends table, the pod's setup at
+ * a pod's), and for anyone else the seats as they stand, with only the reader's own deck to change.
+ */
+export type NewGameSetup =
+  | ({ kind: "friends"; held: HeldDeck[] } & FriendsTableSeatsSetup)
+  | { kind: "pod"; setup: TableSetup }
+  | { kind: "seated"; decks: PlayDeck[]; yours: string | null; others: HeldSeat[] };
+
+type HeldDeck = { publicId: string; deck: { name: string | ThirdPartyName; commanderName: string; artCropUri: string | null } };
+/** Another player's seat, by its number at the table: a player who is not the reader's friend has no public id here. */
+export type HeldSeat = { seat: number; name: ThirdPartyName; deck: HeldDeck["deck"] | null };
+
+/** Read at the press, so a deck a friend changed on their phone since the last game is the one drawn. Null when the table closed. */
+export async function loadNewGameAction(tableId: unknown): Promise<NewGameSetup | null> {
+  const userId = await requireUserId();
+  const view = await loadTable(userId, tableId);
+  if (!view) return null;
+  const deckOf = (s: (typeof view.seats)[number]) => (s.deck ? { name: s.deck.name, commanderName: s.deck.commander.name, artCropUri: s.deck.commander.artCropUri } : null);
+  if (view.setByYou && view.podName === null) {
+    const setup = await loadFriendsTableSeatsAction(tableId);
+    if (setup) return { kind: "friends", ...setup, held: view.seats.flatMap((s) => (s.publicId && s.deck && !s.you ? [{ publicId: s.publicId, deck: deckOf(s)! }] : [])) };
+  } else if (view.setByYou) {
+    const setup = await tableSetup(userId, tableId);
+    if (setup) return { kind: "pod", setup };
+  }
+  const { decks } = await loadPlaySetup(userId);
+  // Only the reader's own seat carries its name as a string; every other one is a `ThirdPartyName`.
+  return { kind: "seated", decks, yours: view.viewerDeckId, others: view.seats.flatMap((s) => (s.you || typeof s.displayName === "string" ? [] : [{ seat: s.seat, name: s.displayName, deck: deckOf(s) }])) };
 }

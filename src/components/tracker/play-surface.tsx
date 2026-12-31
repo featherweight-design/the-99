@@ -30,7 +30,7 @@ import { DiceResult, DiceRoll, type Roll } from "./dice-roll";
 import { FirstRoll } from "./first-roll";
 import type { FirstRoll as FirstRolls } from "../../lib/tracker/first-roll";
 import { MonarchIcon, InitiativeIcon } from "./icons";
-import { tablePlacements, type PlaySeat } from "../../lib/tracker/seat";
+import { keptOrder, tablePlacements, type PlaySeat } from "../../lib/tracker/seat";
 import { Panel, type SeatPick } from "./panel";
 import { Result } from "./result";
 import { Setup } from "./setup";
@@ -95,6 +95,7 @@ export function PlaySurface({
   undoNow = false,
   again = false,
   stackSearch,
+  onNewGame,
   quick,
 }: {
   tableId: string;
@@ -116,20 +117,26 @@ export function PlaySurface({
   /** Card search for the stack guide, which puts Rules in the Menu. Absent while `STACK_GUIDE_ENABLED` is off for the reader. */
   stackSearch?: StackSearch;
   /**
+   * Start a new game, pressed on the result: the caller asks for tonight's decks over it, then calls `go`, which sets the
+   * ended game aside and opens setup on `seats`. Until then the result stands, so closing the ask loses nothing. Absent on
+   * a table that takes no new seats, where the press opens setup at once on the last game's players.
+   */
+  onNewGame?: (go: () => void) => void;
+  /**
    * A game with no Rule 0 table (entry addendum, /play): seated from Who's playing, so setup draws the Players row and
    * its Change reopens the sheet. With only guests, nothing is saved to the server: the result is this device's alone,
    * Undo takes it back here. With a friend seated, `table` is the friends table Who's playing set (entry B2, C6): the
    * game keeps it in its Start snapshot and saves its result there, less the guests, as a Rule 0 table does.
    * `logHref` is Log this game for the finished game and the table it saved to (null with only guests), or null with No deck.
    */
-  quick?: { from: (typeof TRACKER_START_FROM)[number]; onPlayers: () => void; onNewGame?: () => void; table?: string; logHref: (state: GameState, players: readonly PlaySeat[], table: string | null) => string | null };
+  quick?: { from: (typeof TRACKER_START_FROM)[number]; onPlayers: () => void; table?: string; logHref: (state: GameState, players: readonly PlaySeat[], table: string | null) => string | null };
 }) {
   const { device, turn } = useTable();
   const router = useRouter();
   const { ready, game, start, commit, undo, discard, finish, markLogged, reseal } = useGame(tableId, expiresAt);
   /** Every panel's pending life change, so a change that ends the game lands the others with it (S5). */
   const pendingFrom = useRef(new Map<number, () => number>());
-  /** A rematch opens setup on the finished game's table and life, and keeps its players for a table that has closed. */
+  /** Another game (a rematch) opens setup on the finished game's table and life, and keeps its players for a table that has closed. */
   const [rematch, setRematch] = useState<{ layout: string; life: number; players: readonly PlaySeat[] } | null>(null);
   const [menu, setMenu] = useState(false);
   // Rules (the stack guide): its stack, kept for the game while the guide is closed, and which side it faces.
@@ -257,7 +264,7 @@ export function PlaySurface({
     mirrorUrl(window.location.pathname);
     if (game && game.endedAt !== undefined && seats) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved game exists only in the browser, so the rematch is decided after it is read
-      setRematch({ layout: game.config.layout, life: game.config.startingLife, players: seats });
+      setRematch({ layout: game.config.layout, life: game.config.startingLife, players: game.config.snapshot?.players ?? seats });
       discard();
     }
     setAgainPending(false);
@@ -462,7 +469,7 @@ export function PlaySurface({
         seats={setupSeats}
         layouts={layoutsFor(device, setupSeats.length)}
         turn={turn}
-        initial={rematch ?? undefined}
+        initial={rematch ? { ...rematch, order: keptOrder(rematch.players, setupSeats) } : undefined}
         backHref={backHref}
         onPlayers={quick?.onPlayers}
         onStart={({ layout, life, first, order, rolls, turns }) => {
@@ -506,6 +513,16 @@ export function PlaySurface({
 
   const layout = drawnLayout(saved_layout!, device, turn);
   const seatsInPlay = players;
+  // Another game at this table: the ended one is set aside (its result was saved when it ended) and setup opens on its
+  // layout, its life and, for the same players, where they sat.
+  const nextGame = () => {
+    setRematch({ layout: game.config.layout, life: game.config.startingLife, players: seatsInPlay });
+    setSaved(null);
+    setLogged(null);
+    setUndoError(null);
+    saveSeq.current++;
+    discard();
+  };
   const bySeat = new Map(seatsInPlay.map((s) => [s.seat, s]));
   const activeName = bySeat.get(state.active);
   const turnShown = !firstRoll || rollSettled;
@@ -722,15 +739,7 @@ export function PlaySurface({
           undo={ending ? { line: ending, busy: undoing || saved === "saving", onUndo: runUndo, error: undoError } : null}
           logged={logged}
           onLog={quick ? markLogged : undefined}
-          onNewGame={quick?.onNewGame}
-          onRematch={() => {
-            setRematch({ layout: game.config.layout, life: game.config.startingLife, players: seatsInPlay });
-            setSaved(null);
-            setLogged(null);
-            setUndoError(null);
-            saveSeq.current++;
-            discard();
-          }}
+          onNewGame={() => (onNewGame ? onNewGame(nextGame) : nextGame())}
         />
       ) : null}
       <SocialToast toast={toast} onDone={() => setToast(null)} role="status" />

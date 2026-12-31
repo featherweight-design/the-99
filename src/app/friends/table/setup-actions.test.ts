@@ -9,6 +9,9 @@ const m = vi.hoisted(() => ({
   setTable: vi.fn(),
   reseatTable: vi.fn(),
   closeTable: vi.fn(),
+  loadTable: vi.fn(),
+  loadTableWith: vi.fn(),
+  loadPlaySetup: vi.fn(),
 }));
 vi.mock("../../../lib/auth", () => ({ requireUserId: m.requireUserId }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
@@ -16,7 +19,10 @@ const ip = vi.hoisted(() => ({ zone: null as string | null }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(ip.zone ? { "x-vercel-ip-timezone": ip.zone } : {}) }));
 vi.mock("../../../lib/social/rule-zero", () => ({ podSetup: m.podSetup, tableSetup: m.tableSetup, setTable: m.setTable, reseatTable: m.reseatTable, closeTable: m.closeTable }));
 
-import { closeTableAction, loadPodSetupAction, loadTableSetupAction, reseatTableAction, setTableAction } from "./setup-actions";
+vi.mock("../../../lib/social/rule-zero-table", () => ({ loadTable: m.loadTable, loadTableWith: m.loadTableWith }));
+vi.mock("../../../lib/tracker/play-setup", () => ({ loadPlaySetup: m.loadPlaySetup }));
+
+import { closeTableAction, loadNewGameAction, loadPodSetupAction, loadTableNowAction, loadTableSetupAction, reseatTableAction, setTableAction } from "./setup-actions";
 import { named } from "../../../lib/person-name/mint";
 
 const SEATS = [{ member: "a", deck: null }];
@@ -85,5 +91,42 @@ describe("closeTableAction", () => {
     expect(await closeTableAction("t")).toEqual({ ok: false });
     expect(await closeTableAction("t")).toEqual({ ok: false });
     expect(m.revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe("Start a new game's reads", () => {
+  const deck = { name: named("Slivers"), commander: { name: "Sliver Overlord", artCropUri: null }, partner: null };
+  const seats = [
+    { seat: 1, you: false, displayName: named("Colin"), publicId: null, deck },
+    { seat: 2, you: true, displayName: "Hugh", publicId: "me", deck: null },
+  ];
+
+  it("gives a player who did not set the table their own decks and the other seats as they stand, with no id", async () => {
+    m.loadTable.mockResolvedValue({ setByYou: false, podName: null, viewerDeckId: "d-1", seats });
+    m.loadPlaySetup.mockResolvedValue({ decks: [] });
+    const out = await loadNewGameAction("t");
+    expect(out).toMatchObject({ kind: "seated", yours: "d-1", others: [{ seat: 1, deck: { commanderName: "Sliver Overlord" } }] });
+    expect(m.loadTable).toHaveBeenCalledWith("user_reader", "t");
+    expect(m.tableSetup).not.toHaveBeenCalled();
+  });
+
+  it("opens a pod's setter on the pod's own setup", async () => {
+    m.loadTable.mockResolvedValue({ setByYou: true, podName: named("Tuesday"), viewerDeckId: null, seats });
+    m.tableSetup.mockResolvedValue({ tableId: "t" });
+    expect(await loadNewGameAction("t")).toEqual({ kind: "pod", setup: { tableId: "t" } });
+  });
+
+  it("answers a table that closed with null", async () => {
+    m.loadTable.mockResolvedValue(null);
+    m.loadTableWith.mockResolvedValue(null);
+    expect(await loadNewGameAction("t")).toBeNull();
+    expect(await loadTableNowAction("t")).toBeNull();
+  });
+
+  it("reads the seats and the roster sealed over them together, the reader first", async () => {
+    m.loadTableWith.mockResolvedValue({ view: { seats }, also: { roster: "r2" } });
+    const now = await loadTableNowAction("t");
+    expect(now?.roster).toBe("r2");
+    expect(now?.seats.map((s) => s.seat)).toEqual([2, 1]);
   });
 });
