@@ -1,6 +1,7 @@
 "use client";
 // Adding cards, when it goes wrong: a collection file, a decklist and the scanner, on the admin's preview screens.
-import { FailureBanner, type Failure } from "../decks/import-entry";
+import { ArrivalStrip } from "../decks/arrival-strip";
+import { FailureBanner, ImportEntry, ParsingBlock, type Failure } from "../decks/import-entry";
 import { ImportNoCommander } from "../decks/import-no-commander";
 import { FirstReviewReading, type ReadFailure } from "../collection/upload-reading";
 import { ScannerView } from "../collection/scan/scanner-view";
@@ -32,7 +33,7 @@ export function HeldImportFile({ state }: { state: StateOf<"importFile"> }) {
   );
 }
 
-const DECK: Record<Exclude<StateOf<"importDeck">, "noCommander">, Failure> = {
+const DECK: Record<Exclude<StateOf<"importDeck">, "noCommander" | "linkTab" | "linkGetting" | "linkArrived">, Failure> = {
   wrongFile: { kind: "fileRejected", ext: ".pdf", size: "2.4 MB" },
   noneMatched: { kind: "noneMatched", lineCount: 99 },
   noCards: { kind: "empty" },
@@ -40,9 +41,19 @@ const DECK: Record<Exclude<StateOf<"importDeck">, "noCommander">, Failure> = {
   failed: { kind: "unexpected", detail: null },
   notAdded: { kind: "addFailed" },
   maybeAdded: { kind: "addUnsure" },
+  linkCantOpen: { kind: "linkCantOpen" },
+  linkNoAnswer: { kind: "linkNoAnswer" },
+  linkNotDeck: { kind: "linkNotDeck" },
+  linkMoxfield: { kind: "linkMoxfield" },
 };
 
 export function HeldImportDeck({ state }: { state: StateOf<"importDeck"> }) {
+  // The page's own entry, whatever this account's switch says. Its Import button is live, as the page's is.
+  if (state === "linkTab") return <ImportEntry links startOn="link" />;
+  if (state === "linkGetting") return <div className="flex min-h-[420px]"><ParsingBlock link /></div>;
+  if (state === "linkArrived") {
+    return <ArrivalStrip onDismiss={nothing} importedLineCount={99} printings={{ kept: 31, notOwned: 6 }} from={{ href: "https://archidekt.com", cards: 99 }} />;
+  }
   return (
     <div className="mx-auto w-full max-w-[720px] px-[16px] py-[20px]">
       {state === "noCommander" ? <ImportNoCommander lineCount={99} onBack={nothing} onStartFromCommander={nothing} /> : <FailureBanner failure={DECK[state]} onAction={nothing} />}

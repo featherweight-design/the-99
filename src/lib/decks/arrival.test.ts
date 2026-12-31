@@ -4,9 +4,19 @@ import {
   IMPORTED_PARAM,
   arrivalPrintingsParam,
   readArrivalPrintings,
+  readArrivedFromLink,
   readUpdateArrival,
   UPDATED_PARAM,
 } from "./arrival";
+
+describe("readArrivedFromLink", () => {
+  it("builds the deck's address from its number", () => {
+    expect(readArrivedFromLink("123456-99")).toEqual({ href: "https://archidekt.com/decks/123456", cards: 99 });
+  });
+  it.each([undefined, "", "123456", "a-99", "123/../x-99", "1-2-3", ["1-2", "1-2"]])("is null for %j", (value) => {
+    expect(readArrivedFromLink(value)).toBeNull();
+  });
+});
 
 describe("arrivedFromImport", () => {
   it("is true for the value the import push writes", () => {

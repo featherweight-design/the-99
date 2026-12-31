@@ -34,6 +34,8 @@ export type SwitchKind = "feature" | "model" | "plumbing";
 
 export const FLAGS = [
   { name: "ANNOUNCEMENTS_ENABLED", kind: "feature" },
+  // Import a deck from its Archidekt link (`lib/archidekt/flag.ts`). Killing it is how the app stops asking Archidekt for anything.
+  { name: "ARCHIDEKT_LINKS_ENABLED", kind: "feature" },
   // Feature posts (`/new`): the pages about The 99's own big features, Home's card about the newest and About's row. A feature, so Hugh
   // reads and rewrites them on his account first (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "FEATURE_POSTS_ENABLED", kind: "feature" },
@@ -170,6 +172,8 @@ export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>
   HOW_DECK_WINS_ENABLED: "Hugh is testing it on his own account before anyone else sees it",
   // Reward credits joined 2026-12-25: a launch-day change (about January 28), turned on app-wide that day.
   REWARD_CREDITS_ENABLED: "changes the account's free credits from daily to weekly, which starts for everyone on launch day",
+  // Archidekt links joined 2026-12-31, built hidden like the scanner below.
+  ARCHIDEKT_LINKS_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-02-10",
   // The new scanner joined 2026-12-31 (Hugh: features are built hidden, tried on his account, and released on a Wednesday).
   SCANNER_RELEASE_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-01-20",
   // The stack guide joined 2026-12-30 (Hugh: "significant testing before it releases", a tester group after launch).

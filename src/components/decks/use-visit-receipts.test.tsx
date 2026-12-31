@@ -5,7 +5,7 @@ const mirror = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/url/mirror", () => ({ mirrorUrl: mirror }));
 import { receiptDrawn, useVisitReceipts, type VisitReceipts } from "./use-visit-receipts";
 
-const NONE: VisitReceipts = { fromImport: false, printings: null, importAdd: null, precon: null, preconAdd: null, update: null };
+const NONE: VisitReceipts = { fromImport: false, link: null, printings: null, importAdd: null, precon: null, preconAdd: null, update: null };
 const UPDATE_A = { in: 3, out: 1, kept: 0 };
 const UPDATE_B = { in: 9, out: 2, kept: 1 };
 
@@ -24,7 +24,7 @@ const shown = () => screen.getByTestId("shown").textContent;
 beforeEach(() => {
   mirror.mockReset();
   localStorage.clear();
-  window.history.replaceState(null, "", "/decks/d1?updated=3-1-0&imported=1&printings=1-2&from=precon&added=e1&keep=me");
+  window.history.replaceState(null, "", "/decks/d1?updated=3-1-0&imported=1&printings=1-2&from=precon&added=e1&archidekt=12-99&keep=me");
 });
 
 describe("useVisitReceipts", () => {

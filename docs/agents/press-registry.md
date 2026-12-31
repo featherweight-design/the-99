@@ -183,3 +183,4 @@ Rows were seeded on 2026-12-05 from what shipped, each class checked against the
 2. If the class is Instant or Waits, add the delayed-reply probe (2 s) and cite it.
 3. If the class is Heavy by latency, measure server p95 on staging and record the figure here. A figure that was not measured is left as "not measured".
 4. If the class is Design, stop and report it; the row stays "Design (pending)" until Design rules.
+| Import a deck, Archidekt link tab: Import deck, and Try again when Archidekt does not answer | `src/components/decks/import-entry.tsx` | Heavy | One request to Archidekt, up to 10 s, then the import every list takes. The whole page gives way to the waiting block at the press, as a pasted list's does, and the link is kept through every refusal. A link that is not an Archidekt deck's is refused on the page, with no request. | not measured (behind `ARCHIDEKT_LINKS_ENABLED`) | `import-entry.test.tsx`, `import-actions.test.ts` |

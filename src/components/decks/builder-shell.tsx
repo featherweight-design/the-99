@@ -75,7 +75,7 @@ import type { DeckOrigin } from "../../lib/precons/origin";
 import { PreconSuggestion } from "./precons/precon-suggestion";
 import { LinkPreconRow } from "./precons/precon-link-dialogs";
 import { UpdateStrip } from "./update-strip";
-import type { ArrivalPrintings, UpdateArrivalState } from "../../lib/decks/arrival";
+import type { ArrivalPrintings, ArrivedFromLink, UpdateArrivalState } from "../../lib/decks/arrival";
 import { FillFailedRow, HeldInDeckRow, OverRow, PendingRow, SpokenForTwiceRow, TodoCard, UnresolvedRow } from "./todo-card";
 import { HeldPullToast } from "./held-pull-toast";
 import type { PulledCard } from "../../lib/decks/pull-many";
@@ -240,6 +240,8 @@ interface BuilderShellProps {
   commanderIdentity: string[];
   /** True only on the navigation the import itself made — see src/lib/decks/arrival.ts. */
   arrivedFromImport: boolean;
+  /** The Archidekt deck a link brought over, on that same navigation; else null. */
+  arrivedFromLink?: ArrivedFromLink | null;
   /** The precon a deck was started from, on the one navigation the start made; else null. */
   preconArrival?: PreconArrival | null;
   /** Upgrade precon on the deck page (A2c): the band's read, null while the gate is shut (`readDeckUpgrade`). */
@@ -422,6 +424,7 @@ export function BuilderShell({
   firstRun,
   commanderIdentity,
   arrivedFromImport,
+  arrivedFromLink = null,
   preconArrival = null,
   deckUpgrade = null,
   deckUpgradeArt = NO_ART,
@@ -655,6 +658,7 @@ export function BuilderShell({
   // (resolving a line) arrives with none and would drop the strip or its add line. ✕ hides it for the visit.
   const receipts = useVisitReceipts({
     fromImport: arrivedFromImport,
+    link: arrivedFromLink,
     printings: arrivalPrintings,
     importAdd: importAddReceipt,
     precon: preconArrival,
@@ -1928,6 +1932,7 @@ export function BuilderShell({
                 printings={receipts.held.printings}
                 added={receipts.held.importAdd}
                 unresolved={arrivedUnresolved}
+                from={receipts.held.link}
               />
             )}
 

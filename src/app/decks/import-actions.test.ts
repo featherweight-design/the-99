@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The proxy resolves each reader's switches onto a request header; with no request here, the
 // action reads the environment alone, as it did before overrides.
@@ -173,6 +173,10 @@ vi.mock("../../db", () => ({ db: stub.db }));
 vi.mock("../../lib/collection/import", () => ({
   loadMatchInputs: async () => ({ catalog, indexes: {} }),
 }));
+const archidekt = vi.hoisted(() => ({ fetchArchidektDeck: vi.fn() }));
+vi.mock("../../lib/archidekt/client", () => archidekt);
+const rate = vi.hoisted(() => ({ enforceHit: vi.fn(async (): Promise<number | null> => null) }));
+vi.mock("../../lib/rate/observe", () => rate);
 vi.mock("../../lib/auth", () => ({ requireUserId: async () => "user_1" }));
 // The own-these-cards add (no-collection entry): its write is `import-own.ts`'s, tested there; here the
 // action's choice of path is what is held, so the two calls are recorded and answered by the test.
@@ -441,6 +445,61 @@ describe("importDeck — a CSV-shaped upload", () => {
       detail: 'Row 3: invalid quantity "abc"',
       notes: [],
     });
+    expect(stub.state.inserts).toEqual([]);
+  });
+});
+
+describe("importDeck — an Archidekt link", () => {
+  const LINK = "https://archidekt.com/decks/123456/father_and_son";
+  const row = (name: string, line: number) => ({ name, setCode: "", collectorNumber: "", quantity: 1, scryfallId: null, finish: "nonfoil", condition: null, line });
+  const theirs = (commanderLines: number[], name = "Father and son") => ({
+    kind: "deck",
+    deck: { name, rows: [row("Atreus, God of War", 1), row("Kratos, God of War", 2), row("Sol Ring", 3)], commanderLines: new Set(commanderLines) },
+  });
+  const run = (over: Partial<Parameters<typeof importDeck>[0]> = {}) => importDeck({ text: LINK, source: "link", name: "", ...over });
+  const deckInsert = () => stub.state.inserts.find((i) => "commanderOracleId" in i.values)?.values;
+
+  beforeEach(() => {
+    vi.stubEnv("ARCHIDEKT_LINKS_ENABLED", "true");
+    stub.state.cards.push(...catalog);
+    archidekt.fetchArchidektDeck.mockReset().mockResolvedValue(theirs([1, 2]));
+    rate.enforceHit.mockReset().mockResolvedValue(null);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("writes the deck under its own name with both commanders, and says where it came from", async () => {
+    expect(await run()).toMatchObject({ ok: true, link: { deckId: "123456", cards: 1 } });
+    expect(archidekt.fetchArchidektDeck).toHaveBeenCalledWith("123456");
+    expect(deckInsert()).toMatchObject({ name: "Father and son" });
+    expect(deckInsert()?.partnerOracleId).toBeTruthy();
+  });
+
+  it("falls back to the commander's name when the deck has none", async () => {
+    archidekt.fetchArchidektDeck.mockResolvedValue(theirs([1], ""));
+    await run();
+    expect(deckInsert()?.name).toBe("Atreus, God of War");
+  });
+
+  it("asks for a commander when the deck names none, handing over the deck's name", async () => {
+    archidekt.fetchArchidektDeck.mockResolvedValue(theirs([]));
+    expect(await run()).toMatchObject({ ok: false, reason: "commanderNeeded", name: "Father and son" });
+    expect(stub.state.inserts).toEqual([]);
+  });
+
+  it("asks Archidekt for nothing with the switch off, over the limit, or for any other address", async () => {
+    vi.stubEnv("ARCHIDEKT_LINKS_ENABLED", "");
+    expect(await run()).toMatchObject({ reason: "linkNoAnswer" });
+    vi.stubEnv("ARCHIDEKT_LINKS_ENABLED", "true");
+    rate.enforceHit.mockResolvedValue(60);
+    expect(await run()).toMatchObject({ reason: "linkNoAnswer" });
+    expect(await run({ text: "https://example.com/decks/1" })).toMatchObject({ reason: "linkNotDeck" });
+    expect(archidekt.fetchArchidektDeck).not.toHaveBeenCalled();
+    expect(stub.state.inserts).toEqual([]);
+  });
+
+  it.each([["cantOpen", "linkCantOpen"], ["noAnswer", "linkNoAnswer"]])("answers %s with %s and writes nothing", async (kind, reason) => {
+    archidekt.fetchArchidektDeck.mockResolvedValue({ kind });
+    expect(await run()).toMatchObject({ ok: false, reason });
     expect(stub.state.inserts).toEqual([]);
   });
 });

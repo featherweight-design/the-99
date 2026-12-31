@@ -12,8 +12,9 @@ import { useEffect, useId, useMemo, useRef, useState, useTransition } from "reac
 import { useRouter } from "next/navigation";
 import { importDeck, type ImportCommanderCandidate } from "../../app/decks/import-actions";
 import { deckImportCopy as copy } from "../../lib/copy/deck-import";
+import { readDeckLink } from "../../lib/decks/deck-link";
 import { deckPasteCardCount } from "../../lib/decks/paste-count";
-import { IMPORTED_PARAM, PRECON_ADDED_PARAM, PRINTINGS_PARAM, arrivalPrintingsParam } from "../../lib/decks/arrival";
+import { ARCHIDEKT_PARAM, IMPORTED_PARAM, PRECON_ADDED_PARAM, PRINTINGS_PARAM, arrivalPrintingsParam } from "../../lib/decks/arrival";
 import {
   DECK_IMPORT_FILE_MAX_BYTES,
   PASTE_MAX_BYTES,
@@ -34,16 +35,19 @@ import { captureEngagement } from "../../lib/analytics/posthog";
 import { ArrowLabel } from "../ui/chevron";
 import { WarningMark } from "../ui/warning-mark";
 
-type ImportMode = Extract<DeckImportSource, "paste" | "file">;
+type ImportMode = DeckImportSource;
 
 const MODES: { id: ImportMode; label: string; shortLabel: string }[] = [
   { id: "paste", label: copy.entry.modePaste, shortLabel: copy.entry.modePasteShort },
   { id: "file", label: copy.entry.modeFile, shortLabel: copy.entry.modeFileShort },
+  { id: "link", label: copy.entry.modeLink, shortLabel: copy.entry.modeLink },
 ];
 
-type FailureKind = "fileRejected" | "noneMatched" | "empty" | "badCsv" | "unexpected" | "addFailed" | "addUnsure";
+type LinkFailure = "linkNotDeck" | "linkMoxfield" | "linkCantOpen" | "linkNoAnswer";
+type FailureKind = LinkFailure | "fileRejected" | "noneMatched" | "empty" | "badCsv" | "unexpected" | "addFailed" | "addUnsure";
 
 export type Failure =
+  | { kind: LinkFailure }
   | { kind: "fileRejected"; ext: string; size: string }
   | { kind: "noneMatched"; lineCount: number }
   | { kind: "empty" }
@@ -94,17 +98,22 @@ function formatBytes(bytes: number): string {
  * taking more height than the viewport has. The route itself never passes it:
  * on `/decks/import` the heading names the page and the box is a real target.
  */
-export function ImportEntry({ compact = false, ownDefault = false }: {
+export function ImportEntry({ compact = false, ownDefault = false, links = false, startOn = "paste" }: {
   compact?: boolean;
+  /** The Archidekt link tab (`archidektLinksEnabled`). Off, the page is as it was before it. */
+  links?: boolean;
+  /** The tab it opens on. Only the admin's preview screens name one. */
+  startOn?: ImportMode;
   /** `I own these cards` starts ticked: the first run's link passes it (landing PR 7b). Every other entry leaves it unticked (S8). */
   ownDefault?: boolean;
 } = {}) {
   const router = useRouter();
   const nav = usePendingPush();
-  const [mode, setMode] = useState<ImportMode>("paste");
+  const [mode, setMode] = useState<ImportMode>(startOn);
   const modeIds = useId();
   const [pasteText, setPasteText] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [link, setLink] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [deckName, setDeckName] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -186,7 +195,8 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
 
   function submit(
     commanderOracleId?: string,
-    name = deckName,
+    // A link brings its own name on the first pass; only the commander step sends one over it.
+    name = mode === "link" ? "" : deckName,
     partnerOracleId: string | null = null,
   ) {
     // `pending` alone cannot hold this door. It only turns true on the re-render
@@ -194,13 +204,17 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
     // and both reach the server — and `importDeck` deliberately does not dedupe,
     // so that is two decks. The ref flips synchronously and closes the gap.
     if (pending || inFlight.current) return;
+    if (mode === "link") {
+      const kind = readDeckLink(link).kind;
+      if (kind !== "archidekt") return fail({ kind: kind === "moxfield" ? "linkMoxfield" : "linkNotDeck" });
+    }
     inFlight.current = true;
     // Held until the action settles (the effect above releases on `pending` falling): a reload mid-import drops the list.
     hold();
     // The picker lets the player edit the name, and a failure on the second pass
     // drops them back here. Without this the field would revert to what they
     // typed before the picker and quietly discard the edit.
-    setDeckName(name);
+    if (name) setDeckName(name);
     setFailure(null);
     lastSubmit.current = { commanderOracleId, name, partnerOracleId };
     const sentOwn = own;
@@ -208,7 +222,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
     startTransition(async () => {
       let committed = false;
       try {
-        const text = mode === "paste" ? pasteText : ((await file?.text()) ?? "");
+        const text = mode === "link" ? link.trim() : mode === "paste" ? pasteText : ((await file?.text()) ?? "");
         const result = await importDeck({
           text,
           source: mode,
@@ -224,15 +238,19 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
         });
         if (result.ok) {
           committed = true;
-          captureEngagement("deck_created", { source: "import" });
+          captureEngagement("deck_created", { source: result.link ? "archidekt" : "import" });
           // The param is the whole provenance signal for the arrival chrome.
           // It belongs on the navigation rather than in a column: the deck was
           // not "imported" forever, it was imported on this one trip.
           const printings = arrivalPrintingsParam(result.printingsKept, result.printingsNotOwned);
           // The add's entry rides beside it as a claim the deck page checks against the ledger (S10's strip).
           router.push(
-            `/decks/${result.deckId}?${IMPORTED_PARAM}=1${printings ? `&${PRINTINGS_PARAM}=${printings}` : ""}${actionId ? `&${PRECON_ADDED_PARAM}=${actionId}` : ""}`,
+            `/decks/${result.deckId}?${IMPORTED_PARAM}=1${printings ? `&${PRINTINGS_PARAM}=${printings}` : ""}${actionId ? `&${PRECON_ADDED_PARAM}=${actionId}` : ""}${result.link ? `&${ARCHIDEKT_PARAM}=${result.link.deckId}-${result.link.cards}` : ""}`,
           );
+          return;
+        }
+        if (result.reason === "linkNotDeck" || result.reason === "linkCantOpen" || result.reason === "linkNoAnswer") {
+          fail({ kind: result.reason });
           return;
         }
         // S11: nothing was written. The list, the name and the tick stay, and the id is kept for Try again.
@@ -255,6 +273,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
         // States 11–12. Nothing was written; the list is still in `pasteText` /
         // `file`, so the second pass re-sends it with the commander the player picked.
         if (result.reason === "commanderNeeded") {
+          if (result.name) setDeckName(result.name);
           setCommanderStep({ candidates: result.candidates, backgrounds: result.backgrounds, lineCount: result.lineCount });
           return;
         }
@@ -296,12 +315,13 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
     });
   }
 
-  const canSubmit =
-    deckName.trim().length > 0 && (mode === "paste" ? pasteText.trim().length > 0 : file !== null);
+  // A link brings the deck's name with it, so its tab asks for nothing else.
+  const canSubmit = mode === "link" ? link.trim().length > 0
+    : deckName.trim().length > 0 && (mode === "paste" ? pasteText.trim().length > 0 : file !== null);
 
   useWindowTop(pending ? "parsing" : commanderStep ? "commander" : "list", !compact);
 
-  if (pending) return <ParsingBlock />;
+  if (pending) return <ParsingBlock link={mode === "link"} />;
 
   // State 12 first: an import with no legendary creature cannot become a Commander
   // deck at all, so it is a dead end rather than an empty picker.
@@ -342,8 +362,8 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
             {copy.entry.heading}
           </h2>
           <p className="mt-[3px] md:mt-[4px] font-mono text-[10px] text-[color:var(--fg-faint)] md:font-sans md:text-[14px] md:text-[color:var(--fg-muted)]">
-            <span className="md:hidden">{copy.entry.subMobile}</span>
-            <span className="hidden md:inline">{copy.entry.sub}</span>
+            <span className="md:hidden">{links ? copy.entry.subLinkMobile : copy.entry.subMobile}</span>
+            <span className="hidden md:inline">{links ? copy.entry.subLink : copy.entry.sub}</span>
           </p>
         </>
       )}
@@ -356,7 +376,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
           fill
           ariaLabel={copy.entry.heading}
           ids={{ tab: (v) => `${modeIds}-tab-${v}`, panel: (v) => `${modeIds}-panel-${v}` }}
-          segments={MODES.map((m) => ({
+          segments={MODES.filter((m) => links || m.id !== "link").map((m) => ({
             value: m.id,
             // The visible label swaps to the short form below md, which would otherwise hand a
             // screen reader a different name at each breakpoint.
@@ -373,7 +393,33 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
         />
       </div>
 
-      {mode === "paste" ? (
+      {mode === "link" ? (
+        <div role="tabpanel" id={`${modeIds}-panel-link`} aria-labelledby={`${modeIds}-tab-link`}>
+          <label htmlFor="import-link" className="block text-[13px] font-semibold mb-[8px] text-[color:var(--fg)]">
+            {copy.entry.linkLabel}
+          </label>
+          <TextField
+            id="import-link"
+            type="url"
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={link}
+            onChange={(e) => {
+              setLink(e.target.value);
+              setFailure(null);
+              newSubmission();
+            }}
+            placeholder={copy.entry.linkPlaceholder}
+            aria-describedby={failure ? "import-link-hint import-failure" : "import-link-hint"}
+            className="block w-full rounded-[8px] p-[12px_14px] text-[16px] [@media(pointer:fine)]:md:text-[14.5px]"
+          />
+          <p id="import-link-hint" className="mt-[8px] font-mono text-[10px] md:text-[11px] tracking-[0.04em] text-[color:var(--fg-faint)]">
+            {copy.entry.linkHint}
+          </p>
+        </div>
+      ) : mode === "paste" ? (
         <div role="tabpanel" id={`${modeIds}-panel-paste`} aria-labelledby={`${modeIds}-tab-paste`}>
           <label
             htmlFor="import-paste"
@@ -385,6 +431,12 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
             id="import-paste"
             value={pasteText}
             onChange={(e) => {
+              // A deck's address pasted here belongs to the link's tab: it moves there, filled in.
+              if (links && readDeckLink(e.target.value).kind === "archidekt") {
+                setLink(e.target.value.trim());
+                selectMode("link");
+                return;
+              }
               setPasteText(e.target.value);
               newSubmission();
             }}
@@ -454,11 +506,12 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
           failure={failure}
           onAction={() => {
             setFailure(null);
+            if (failure.kind === "linkNotDeck" || failure.kind === "linkMoxfield" || failure.kind === "linkCantOpen") return selectMode("paste");
             // Try again repeats the refused press, with the same id and the name as it stands now: a name edit
             // keeps the id, since a retry may rename.
-            if ((failure.kind === "addFailed" || failure.kind === "addUnsure") && lastSubmit.current) {
+            if ((failure.kind === "addFailed" || failure.kind === "addUnsure" || failure.kind === "linkNoAnswer") && lastSubmit.current) {
               const last = lastSubmit.current;
-              submit(last.commanderOracleId, deckName, last.partnerOracleId);
+              submit(last.commanderOracleId, mode === "link" ? last.name : deckName, last.partnerOracleId);
               return;
             }
             if (failure.kind === "fileRejected") openPicker();
@@ -467,12 +520,15 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
             // holding the list the player was just told did not work.
             if (failure.kind === "noneMatched" || failure.kind === "empty" || failure.kind === "badCsv") {
               setPasteText("");
+              setLink("");
               setFile(null);
             }
           }}
         />
       )}
 
+      {mode !== "link" && (
+        <>
       <label
         htmlFor="import-deck-name"
         className="block text-[13px] font-semibold mt-[16px] mb-[8px] text-[color:var(--fg)]"
@@ -486,6 +542,8 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
         maxLength={DECK_NAME_MAX}
         className="block w-full rounded-[8px] p-[12px_14px] text-[16px] [@media(pointer:fine)]:md:text-[14.5px]"
       />
+        </>
+      )}
 
       {/* S8: under Deck name, above the import button. A 44px row on the phone, centred there as drawn. */}
       <OptInCheckbox
@@ -518,7 +576,7 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
             {copy.entry.aboutWhatComesHeading}
           </p>
           <p className="text-[13px] leading-[1.6] text-[color:var(--fg-body)]">
-            {copy.entry.aboutWhatComes}
+            {mode === "link" ? copy.entry.aboutWhatComesLink : copy.entry.aboutWhatComes}
           </p>
         </div>
         <div>
@@ -534,7 +592,8 @@ export function ImportEntry({ compact = false, ownDefault = false }: {
   );
 }
 
-function ParsingBlock() {
+/** Exported for the admin's preview screens. */
+export function ParsingBlock({ link = false }: { link?: boolean }) {
   // The handoff draws a determinate bar and a `done / total` figure, but
   // `importDeck` is one server-action round trip returning only a terminal
   // result — there is no progress channel and no `total` until it answers.
@@ -544,16 +603,20 @@ function ParsingBlock() {
     <div className="flex-1 flex flex-col items-center justify-center text-center p-[20px_16px_28px] md:p-[34px_48px]">
       <Crown tone="page" pulse className="mb-[18px] md:mb-[12px]" />
       <h2 className="font-display font-bold text-[17px] md:text-[19px] m-0 text-[color:var(--fg)]">
-        {copy.parsing.heading}
+        {link ? copy.parsing.headingLink : copy.parsing.heading}
       </h2>
       <div role="status" aria-live="polite" className="sr-only">
-        {copy.parsing.live}
+        {link ? copy.parsing.liveLink : copy.parsing.live}
       </div>
     </div>
   );
 }
 
 const FAILURE_ACTION: Record<FailureKind, string> = {
+  linkNotDeck: copy.failures.linkNotDeck.action,
+  linkMoxfield: copy.failures.linkMoxfield.action,
+  linkCantOpen: copy.failures.linkCantOpen.action,
+  linkNoAnswer: copy.failures.linkNoAnswer.action,
   fileRejected: copy.failures.fileRejected.action,
   noneMatched: copy.failures.noneMatched.action,
   empty: copy.failures.empty.action,
@@ -565,6 +628,13 @@ const FAILURE_ACTION: Record<FailureKind, string> = {
 
 function failureText(failure: Failure): { heading: string; bodyMobile: string; body: string } {
   switch (failure.kind) {
+    case "linkNotDeck":
+    case "linkMoxfield":
+    case "linkCantOpen":
+    case "linkNoAnswer": {
+      const f = copy.failures[failure.kind];
+      return { heading: f.heading, bodyMobile: f.body, body: f.body };
+    }
     case "fileRejected":
       return {
         heading: copy.failures.fileRejected.heading,

@@ -32,9 +32,11 @@ interface ArrivalStripProps {
   /** The import left unresolved lines. Only an import that added cards draws a strip then: its head says what was
    *  added, never "came over clean", which the to-do card's unresolved row below it would contradict. */
   unresolved?: boolean;
+  /** A deck brought over from a link: its card count and its address, which the sentence links to. */
+  from?: { href: string; cards: number } | null;
 }
 
-export function ArrivalStrip({ onDismiss, importedLineCount, printings = null, added = null, unresolved = false }: ArrivalStripProps) {
+export function ArrivalStrip({ onDismiss, importedLineCount, printings = null, added = null, unresolved = false, from = null }: ArrivalStripProps) {
   // The locale is pinned for the same reason src/lib/copy/commanders.ts pins
   // it: an unpinned toLocaleString renders "1.418" under a European locale.
   const n = importedLineCount.toLocaleString("en-US");
@@ -53,6 +55,22 @@ export function ArrivalStrip({ onDismiss, importedLineCount, printings = null, a
           meta: own.meta,
           link: { href: `/collection/history?entry=${added.entryId}`, label: own.history },
         }}
+      />
+    );
+  }
+  if (from) {
+    return (
+      <ArrivalBand
+        onDismiss={onDismiss}
+        text={
+          <>
+            {copy.cleanLink(from.cards.toLocaleString("en-US"), printings?.kept ?? 0, printings?.notOwned ?? 0)}
+            <a href={from.href} target="_blank" rel="noreferrer" className={`${TOUCH_HIT_INLINE} rounded-[3px] text-[color:var(--accent-text)] underline underline-offset-2`}>
+              {copy.cleanLinkName}
+            </a>
+            {copy.cleanLinkEnd}
+          </>
+        }
       />
     );
   }
@@ -75,7 +93,7 @@ export function ArrivalBand({ onDismiss, action, ...text }: {
   /** A press in the ✕'s place (Upgrade precon on the deck page, A2c call 1): the band then has no ✕ for the visit. */
   action?: React.ReactNode;
 } & (
-  | { text: string }
+  | { text: React.ReactNode }
   | { lines: { head: string; body: string; /** The import's own receipt keeps its meta line; the precon's does not. */ meta?: string; /** A small link at the end of the body line (the precon start's History entry). */ link?: { href: string; label: string } } }
 )) {
   return (

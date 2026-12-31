@@ -1,7 +1,7 @@
 // ImportEntry — the five states this surface can actually reach: 1 (entry),
 // 3 (parsing), 8 (file too large), 9 (nothing matched), 10 (nothing parsed).
-// The link mode's states are not tested because they are not built: every
-// Moxfield host answers 403 behind bot protection (#191).
+// The Archidekt link tab, on only behind its switch, is at the end. Moxfield's hosts
+// answer 403 behind bot protection (#191), so its links are named and refused.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DECK_IMPORT_FILE_MAX_BYTES } from "../../lib/upload-limits";
@@ -83,7 +83,8 @@ describe("state 1 — entry", () => {
     render(<ImportEntry />);
     expect(screen.getByRole("tab", { name: /Paste a list/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Upload a file/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Moxfield link/ })).toBeNull();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getByText(deckImportCopy.entry.sub)).toBeTruthy();
     // The switch spans a phone's width (Hugh, 2026-11-24).
     expect(screen.getByRole("tablist").className).toContain("w-full");
     expect(pasteBox()).toBeTruthy();
@@ -443,5 +444,65 @@ describe("a new step opens at the page's top", () => {
     await act(async () => answer({ ok: false, reason: "commanderNeeded", candidates: [candidate("Atraxa, Praetors' Voice", 4)], lineCount: 99, notes: [] }));
     expect(screen.getByText(deckImportCopy.commander.heading)).toBeInTheDocument();
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+});
+
+describe("the Archidekt link tab", () => {
+  const LINK = "https://archidekt.com/decks/123456/father_and_son";
+  const linkBox = () => screen.getByLabelText(deckImportCopy.entry.linkLabel) as HTMLInputElement;
+  const openTab = () => fireEvent.click(screen.getByRole("tab", { name: deckImportCopy.entry.modeLink }));
+  const go = () => fireEvent.click(screen.getByRole("button", { name: /^Import/ }));
+
+  it("opens on Paste and asks a link for no name", () => {
+    render(<ImportEntry links />);
+    expect(pasteBox()).toBeTruthy();
+    openTab();
+    expect(screen.queryByLabelText(deckImportCopy.commander.nameLabel)).toBeNull();
+  });
+
+  it("moves an address pasted as a list to the tab, only with the switch on", () => {
+    const { unmount } = render(<ImportEntry links />);
+    fireEvent.change(pasteBox(), { target: { value: LINK } });
+    expect(linkBox().value).toBe(LINK);
+    unmount();
+    render(<ImportEntry />);
+    fireEvent.change(pasteBox(), { target: { value: LINK } });
+    expect(pasteBox()).toHaveValue(LINK);
+  });
+
+  it("sends the link and arrives with where the deck came from", async () => {
+    importDeck.mockResolvedValue({
+      ok: true, deckId: "deck-1", unresolvedCount: 0, notes: [], printingsKept: 0, printingsNotOwned: 0, link: { deckId: "123456", cards: 99 },
+    });
+    render(<ImportEntry links />);
+    openTab();
+    fireEvent.change(linkBox(), { target: { value: LINK } });
+    go();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/decks/deck-1?imported=1&archidekt=123456-99"));
+    expect(importDeck).toHaveBeenCalledWith({ text: LINK, source: "link", name: "" });
+  });
+
+  it("names a Moxfield link and a wrong one without asking the server", () => {
+    render(<ImportEntry links />);
+    openTab();
+    fireEvent.change(linkBox(), { target: { value: "https://moxfield.com/decks/abc" } });
+    go();
+    expect(screen.getByText(deckImportCopy.failures.linkMoxfield.heading)).toBeTruthy();
+    fireEvent.change(linkBox(), { target: { value: "hello" } });
+    go();
+    expect(screen.getByText(deckImportCopy.failures.linkNotDeck.heading)).toBeTruthy();
+    expect(importDeck).not.toHaveBeenCalled();
+  });
+
+  it("keeps the link when Archidekt does not answer, and tries it again", async () => {
+    importDeck.mockResolvedValue({ ok: false, reason: "linkNoAnswer", notes: [] });
+    render(<ImportEntry links />);
+    openTab();
+    fireEvent.change(linkBox(), { target: { value: LINK } });
+    go();
+    await waitFor(() => expect(screen.getByText(deckImportCopy.failures.linkNoAnswer.heading)).toBeTruthy());
+    expect(linkBox().value).toBe(LINK);
+    fireEvent.click(screen.getByRole("button", { name: deckImportCopy.failures.linkNoAnswer.action }));
+    await waitFor(() => expect(importDeck).toHaveBeenCalledTimes(2));
   });
 });
