@@ -39,6 +39,8 @@ import {
   PASTE_MAX_BYTES,
   PASTE_MAX_LABEL,
 } from "../../lib/upload-limits";
+import { liveCollectionValue } from "../../lib/collection/value-live";
+import { captureServerError } from "../../lib/sentry/capture";
 import { importReviewCopy } from "../../lib/copy/import-review";
 import { flushLogsAfterResponse, logEvent } from "../../lib/sentry/log-event";
 
@@ -608,7 +610,7 @@ function invalidateArtCaches(userId: string): void {
 }
 
 /**
- * Re-reads the place head's two figures. The `(list)/layout.tsx` that mounts the head once
+ * Re-reads the place head's figures. The `(list)/layout.tsx` that mounts the head once
  * across all three tabs fetches them on its own first mount only — a Next layout does not
  * re-run on a sibling navigation — so without this a collection change made in another tab
  * or on another device while the group stays mounted would leave the header's counts, and
@@ -617,19 +619,24 @@ function invalidateArtCaches(userId: string): void {
  * polls on for exactly this class of staleness.
  */
 export async function refreshCollectionHeader(): Promise<{
-  stats: { totalCards: number; uniqueCards: number; tokens: number };
+  stats: { totalCards: number; uniqueCards: number; tokens: number; worthCents: number | null };
   lastUpdatedLabel: string | null;
   /** The History tab's gate on an empty collection, kept as live as the counts beside it. */
   historyHasEntries: boolean;
 }> {
   const userId = await requireUserId();
-  const [cardStats, tokens, lastUpdated, historyHasEntries] = await Promise.all([
+  const [cardStats, tokens, lastUpdated, historyHasEntries, worthCents] = await Promise.all([
     getCollectionStats(userId),
     getHeldTokenCopies(userId),
     getCollectionLastUpdated(userId),
     collectionHasHistory(userId),
+    // The head replaces its figures with this answer whole, so the worth comes with them. Optional, as in the layout.
+    readerStoreForPage(userId).then((store) => liveCollectionValue(userId, store)).catch((e: unknown) => {
+      captureServerError("collection.worth", e);
+      return null;
+    }),
   ]);
-  const stats = { ...cardStats, tokens };
+  const stats = { ...cardStats, tokens, worthCents };
   // Formatted HERE, on the server, rather than handed to the client as a raw `Date` — the
   // head that renders this is a Client Component and would otherwise recompute the label
   // against the browser's own clock and timezone on hydration, which can disagree with the

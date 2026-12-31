@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HistoryEntry, HistoryListEntry } from "../../lib/collection/history";
 import type { HistoryRow } from "../../db/schema";
@@ -6,10 +6,12 @@ import { reveal } from "../../lib/ui/reveal";
 import { gotItCopy } from "../../lib/copy/i-got-it";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { bandName } from "../decks/deck-box";
+import { COLLECTION_SAVED_EVENT } from "./edit-toast-frame";
 
 const loadEntry = vi.fn();
 const loadPage = vi.fn();
 const previewRevert = vi.fn();
+const revertEntry = vi.fn();
 // The jump is `reveal`'s; its eased scroll is `reveal`'s own test.
 vi.mock("../../lib/ui/reveal", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/ui/reveal")>()),
@@ -17,7 +19,7 @@ vi.mock("../../lib/ui/reveal", async (importOriginal) => ({
 }));
 vi.mock("../../app/collection/history-actions", () => ({
   previewRevert: (...a: unknown[]) => previewRevert(...a),
-  revertCollectionEntry: vi.fn(),
+  revertCollectionEntry: (...a: unknown[]) => revertEntry(...a),
   loadCollectionHistoryEntry: (...a: unknown[]) => loadEntry(...a),
   loadCollectionHistory: (...a: unknown[]) => loadPage(...a),
   loadHistoryLiveFor: vi.fn(async () => ({})),
@@ -70,6 +72,7 @@ function draw(entries: HistoryListEntry[], over: Partial<React.ComponentProps<ty
 beforeEach(() => {
   loadEntry.mockReset();
   loadPage.mockReset();
+  revertEntry.mockReset();
 });
 
 describe("HistoryList", () => {
@@ -213,6 +216,29 @@ describe("HistoryList", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { expanded: false })));
     await screen.findByText("Sol Ring");
     expect(screen.queryByText(/you’d changed in the app/)).toBeNull();
+  });
+
+  it.each([
+    ["tells the page's head to re-read its totals once a revert commits", { reverted: { id: "r1" } }, 1],
+    ["leaves the head alone when the revert is refused", { notFound: true }, 0],
+  ])("%s", async (_name, answer, times) => {
+    const rows = [row("Sol Ring", 3, 1)];
+    previewRevert.mockResolvedValue({ rows, entryRows: [row("Sol Ring", 1, 3)], differs: false, decks: [], expected: {} });
+    revertEntry.mockResolvedValue(answer);
+    const heard = vi.fn();
+    window.addEventListener(COLLECTION_SAVED_EVENT, heard);
+    try {
+      draw([entry({})]);
+      fireEvent.click(screen.getByRole("button", { name: "Revert Sol Ring" }));
+      const confirm = await screen.findByRole("button", { name: "Revert" });
+      await waitFor(() => expect(confirm).toBeEnabled());
+      expect(heard).not.toHaveBeenCalled();
+      await act(async () => fireEvent.click(confirm));
+      expect(revertEntry).toHaveBeenCalledTimes(1);
+      expect(heard).toHaveBeenCalledTimes(times);
+    } finally {
+      window.removeEventListener(COLLECTION_SAVED_EVENT, heard);
+    }
   });
 
   it("titles a Sync's revert `Revert this sync?`, and a Replace's by its file", async () => {

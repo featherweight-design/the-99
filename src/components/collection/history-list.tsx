@@ -27,6 +27,7 @@ import { gotItCopy } from "../../lib/copy/i-got-it";
 import { collectionPlaceCopy } from "../../lib/copy/collection-browse";
 import { validTimeZone } from "../../lib/time/zoned";
 import { PendingReporter } from "../shell/pending-reporter";
+import { announceCollectionSaved } from "./edit-toast-frame";
 import { RevertConfirm } from "./revert-confirm";
 import { Chevron } from "../ui/chevron";
 import { useHydrated } from "../ui/hydrated-art";
@@ -723,7 +724,11 @@ export function HistoryList({
           titleShape={reverting.sync ? "sync" : "entry"}
           when={reverting.when}
           onClose={() => setReverting(null)}
-          onReverted={() => setReverting(null)}
+          onReverted={() => {
+            setReverting(null);
+            // The page's head keeps its totals in state of its own: it re-reads them, as it does after the toast's Undo.
+            announceCollectionSaved();
+          }}
         />
       ) : null}
 
