@@ -311,8 +311,8 @@ describe("AddCardsSheet (add)", () => {
 
   // Closing alone steps back off the sheet's history entry, which cancels the navigation the press started.
   it.each([
-    ["See it in History", () => copy.seeInHistory, /^\/collection\/history\?entry=/],
-    ["Find decks for these cards", () => newCardsCopy.receipt, /^\/collection\/new-cards\?added=last$/],
+    ["the History link", () => copy.seeInHistory, /^\/collection\/history\?entry=/],
+    ["the New cards link", () => newCardsCopy.receipt, /^\/collection\/new-cards\?added=last$/],
   ])("opens the page behind %s as the sheet closes, with no step back", async (_, name, href) => {
     pendingGo.mockClear();
     add.mockResolvedValue({ applied: { id: "x" } });
