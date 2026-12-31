@@ -67,6 +67,14 @@ describe("scanScreen", () => {
     expect(addedLeft(from, { kind: "failed" })).toBe(true);
   });
 
+  it("without the scanner release, takes only a sure answer naming the card as the card just added", () => {
+    const s = match(false);
+    const from = { oracleId: SOL.oracleId, answer: s.kind === "match" ? s.result : null };
+    expect(addedLeft(from, s, false)).toBe(false);
+    expect(addedLeft(from, match(false), false)).toBe(true);
+    expect(addedLeft(from, match(true), false)).toBe(false);
+  });
+
   it("keeps a question up through missed frames and rereads of the same cards, in its first order (R1)", () => {
     const asked = match(false) as Extract<ServerState, { kind: "match" }>;
     expect(nextAsked(null, asked)).toBe(asked);

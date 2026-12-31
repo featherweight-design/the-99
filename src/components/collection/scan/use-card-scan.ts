@@ -79,6 +79,8 @@ export const DARK_HOLD_MS = 1000;
 export const MAX_WAIT_MS = 1000;
 /** How often the read loop looks whether the shelf has closed. */
 const REST_MS = 50;
+/** The longest the read loop waits for the camera to move again once the shelf has closed. */
+const FRESH_MS = 1000;
 /** Failed reads in a row before the player is told the scanner cannot start. */
 export const READ_FAILURES_TOLD = 3;
 
@@ -196,6 +198,9 @@ export function useCardScan(
   const torchBusy = useRef(false);
   // The newest frame that held a card: the card an add is pressed for is still in view, so its photo is this one.
   const lastCrop = useRef<Float32Array | null>(null);
+  // Each answer's own photo: a question can stand while another card is already in view, and a pick from it is still
+  // about the card it was asked of.
+  const cropOf = useRef(new WeakMap<object, Float32Array | null>());
   // What the scanner saw as a hold began (V4): the frozen guess's own photo and closest cards.
   const heldSnap = useRef<({ oracleId: string } & Snap) | null>(null);
   // One add at a time: a second tap while the first waits for its printings would add the card again unasked. The
@@ -307,6 +312,7 @@ export function useCardScan(
     // with something else in view (a frame that empties ends the confirmation through the callback above).
     let unseen: number | null = null;
     const publish = (s: ServerState, at: number) => {
+      if (s.kind === "match" && !cropOf.current.has(s.result)) cropOf.current.set(s.result, lastCrop.current);
       setServer(s);
       noteAdded(s);
       setAsked((q) => nextAsked(q, s));
@@ -319,10 +325,18 @@ export function useCardScan(
     };
     (async () => {
       let failures = 0;
+      let rested = false;
       while (!stop) {
         if (restingRef.current) {
           unseen = null;
+          rested = true;
           await new Promise((res) => setTimeout(res, REST_MS));
+          continue;
+        }
+        // The picture was paused with the shelf open: the frame it stopped on is not what the camera sees now.
+        if (rested) {
+          rested = false;
+          await freshFrame(videoEl);
           continue;
         }
         const t = now();
@@ -422,10 +436,9 @@ export function useCardScan(
     depsRef.current.timer?.answered(now());
   }, [answerShown, answer, now]);
   const snapNow = useCallback(
-    (): Snap => ({ named: server.kind === "match" ? server.result.guesses.slice(0, 3).map(toScanGuess) : [], crop: lastCrop.current, empties: empties.current, answer: server.kind === "match" ? server.result : null }),
-    [server],
+    (): Snap => ({ named: server.kind === "match" ? server.result.guesses.slice(0, 3).map(toScanGuess) : [], crop: steady && asked ? (cropOf.current.get(asked.result) ?? null) : lastCrop.current, empties: empties.current, answer: server.kind === "match" ? server.result : null }),
+    [server, asked, steady],
   );
-
 
   // The screen says a card is on the list the moment the list has it. In Auto that is at once (the sheet lists the
   // card, then reads its printings behind the camera); an add the sheet later takes back is undone here and said.
@@ -681,7 +694,7 @@ export function useCardScan(
       if (!g) return;
       // Token scan pick P2: a token is one copy at a tap in either mode, with no printing step.
       if (mode === "fast" || g.kind === "token") return void commit(g);
-      choose(g, { named: notSure, crop: lastCrop.current, empties: empties.current, answer }, answer);
+      choose(g, { ...snapNow(), named: notSure }, answer);
     },
     choosePrinting: (printing) => {
       const c = choosing;
@@ -694,6 +707,18 @@ export function useCardScan(
       stopChoosing();
     },
   };
+}
+
+/** Resolves once a video that was paused shows a new frame, or after `FRESH_MS` where none comes or the browser cannot say. */
+function freshFrame(video: HTMLVideoElement): Promise<void> {
+  if (typeof video.requestVideoFrameCallback !== "function") return Promise.resolve();
+  return new Promise((res) => {
+    const t = setTimeout(res, FRESH_MS);
+    video.requestVideoFrameCallback(() => {
+      clearTimeout(t);
+      res();
+    });
+  });
 }
 
 /**

@@ -71,10 +71,10 @@ export const FLAGS = [
   // tried per account before launch (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "REWARD_CREDITS_ENABLED", kind: "feature" },
   { name: "SCAN_LAB_ENABLED", kind: "plumbing" },
-  // The stack guide: Rules in the life tracker's Menu, The stack on the Rules page, and its page at /new. A feature, so a tester group
-  // can have it before everyone (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   // The scanner release: a steady screen, prices as cards scan, and Review over the camera (`lib/scan/release-flag.ts`).
   { name: "SCANNER_RELEASE_ENABLED", kind: "feature" },
+  // The stack guide: Rules in the life tracker's Menu, The stack on the Rules page, and its page at /new. A feature, so a tester group
+  // can have it before everyone (All features leaves it out, `ALL_FEATURES_EXCLUDED`).
   { name: "STACK_GUIDE_ENABLED", kind: "feature" },
   // Strategies for this commander: the commander page's section, the strategies in New deck and Guided build, Refine strategy and
   // Suggested changes aimed at one. A feature, so Hugh has it on his account first (All features leaves it out, `ALL_FEATURES_EXCLUDED`).

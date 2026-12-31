@@ -146,13 +146,14 @@ function CardOutline({ store, look, phone }: { store: OutlineStore; look: "dash"
   );
 }
 
-export function ModeSegment({ mode, onMode, desk }: { mode: ScanMode; onMode: (m: ScanMode) => void; desk: boolean }) {
+/** `centered`: a phone bar with nothing at its right (the chosen photos), where the control keeps its width and the middle. */
+export function ModeSegment({ mode, onMode, desk, centered = false }: { mode: ScanMode; onMode: (m: ScanMode) => void; desk: boolean; centered?: boolean }) {
   const btn = (m: ScanMode, label: string) => (
     <button
       type="button"
       aria-pressed={mode === m}
       onClick={() => onMode(m)}
-      className={`rounded-[9px] font-medium ${desk ? "h-[30px] min-w-[64px] px-[14px] text-[13px]" : "h-[38px] min-w-[58px] px-[8px] text-[14px]"} ${
+      className={`rounded-[9px] font-medium ${desk ? "h-[30px] min-w-[64px] px-[14px] text-[13px]" : `h-[38px] text-[14px] ${centered ? "min-w-[76px] px-[14px]" : "min-w-[58px] px-[8px]"}`} ${
         mode === m
           ? "bg-[color:var(--elevated)] text-[color:var(--fg)] shadow-[inset_0_-2px_0_var(--accent)]"
           : "bg-transparent text-[color:var(--fg-body)]"
@@ -166,7 +167,7 @@ export function ModeSegment({ mode, onMode, desk }: { mode: ScanMode; onMode: (m
       role="group"
       aria-label={copy.mode.label}
       className={`inline-flex gap-[2px] rounded-[12px] border border-[color:var(--border-strong)] p-[3px] ${
-        desk ? "bg-[color:var(--bg)]" : "mr-auto bg-[color:color-mix(in_srgb,var(--bg)_78%,transparent)]"
+        desk ? "bg-[color:var(--bg)]" : `${centered ? "mx-auto" : "mr-auto"} bg-[color:color-mix(in_srgb,var(--bg)_78%,transparent)]`
       }`}
     >
       {btn("fast", copy.mode.fast)}

@@ -95,7 +95,7 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   `ADDED_UNSEEN_MS`. Between cards, once one is on the list, the panel is one line (Show a card, Hold it still).
   **Each scanned card shows its printing and price**: `loadPrintingChoices` reads the player's store beside the printings
   (`printingPricesQuery`: the last known price, sold out or not) and each printing's rarity and set symbol. A price read
-  that fails draws no price and never holds up an add. The review's lines carry the price of one copy, and its foot the
+  that fails draws no price and the add goes on. The review's lines carry the price of one copy, and its foot the
   total.
   **Review is a shelf over the open camera** on a phone: the sheet's own list, in its one place in the tree, drawn
   over the scanner. `resting` stops the reads, drops the one under way and pauses the picture, so nothing is added

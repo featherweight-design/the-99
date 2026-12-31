@@ -409,12 +409,14 @@ function AddMode({
 
   // The shelf goes back to the camera it came up over, and focus to the press that opened it.
   const shelfFocus = useRef<"close" | "search">("close");
+  const shelfWas = useRef(false);
   const openShelf = useCallback((at: "close" | "search") => {
     shelfFocus.current = at;
     setShelf(true);
+    // Already open (a line's Search for it instead), nothing below runs to move focus.
+    if (at === "search" && shelfWas.current) queueMicrotask(() => searchRef.current?.focus());
   }, []);
   const closeShelf = useCallback(() => setShelf(false), []);
-  const shelfWas = useRef(false);
   useEffect(() => {
     if (shelfWas.current === onShelf) return;
     shelfWas.current = onShelf;
@@ -1122,8 +1124,12 @@ function AddMode({
             {onShelf && lines.length > 0 && (
               <button
                 type="button"
-                onClick={() => setDiscarding(true)}
-                className="h-[46px] flex-none cursor-pointer rounded-[10px] border border-solid border-[color:var(--border-strong)] px-[14px] text-[15px]"
+                // A card still on its way to the list would land after it was cleared.
+                aria-disabled={waits || undefined}
+                onClick={() => {
+                  if (!waits) setDiscarding(true);
+                }}
+                className={`h-[46px] flex-none cursor-pointer rounded-[10px] border border-solid border-[color:var(--border-strong)] px-[14px] text-[15px] ${waits ? "cursor-default opacity-50" : ""}`}
               >
                 {copy.clear.press}
               </button>

@@ -93,7 +93,7 @@ export function PhotoList(p: PhotoListProps) {
         >
           ✕
         </button>
-        <ModeSegment mode={p.mode} onMode={p.onMode} desk={false} />
+        <ModeSegment mode={p.mode} onMode={p.onMode} desk={false} centered />
         <span aria-hidden="true" className="h-[44px] w-[44px] flex-none" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-[12px] overflow-y-auto px-[16px] py-[12px]">

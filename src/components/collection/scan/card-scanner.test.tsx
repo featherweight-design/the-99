@@ -11,6 +11,7 @@ const LOADING = { read: async () => null, ready: false };
 const LOADED = { read: async () => null, ready: true };
 
 const { CardScanner } = await import("./card-scanner");
+const { ScannerReleaseScope } = await import("../scanner-release-scope");
 
 describe("CardScanner", () => {
   it("times the models' load from the scanner opening into the row it posts as it closes", async () => {
@@ -55,6 +56,15 @@ describe("CardScanner", () => {
     width.mockRestore();
   });
 
+
+  it("draws the shipped screen, and the scanner release's with its switch on", () => {
+    const el = <CardScanner reader={LOADED} layout="phone" listed={new Map()} deps={{ getUserMedia: () => new Promise<MediaStream>(() => {}), storage: null }} onAdd={vi.fn(async () => true)} onClose={vi.fn()} onReview={vi.fn()} onNoneOfThese={vi.fn()} />;
+    const off = render(el);
+    expect(screen.getByText(collectionEditCopy.scan.view.emptyList)).toBeTruthy();
+    off.unmount();
+    render(<ScannerReleaseScope on>{el}</ScannerReleaseScope>);
+    expect(screen.queryByText(collectionEditCopy.scan.view.emptyList)).toBeNull();
+  });
 
   it("draws no loading state when it opens on models already loaded, however long the camera takes", async () => {
     const el = (reader: typeof LOADED) => (

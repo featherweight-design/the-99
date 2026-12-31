@@ -89,13 +89,19 @@ export async function loadPrintingChoices(userId: string, oracleId: string, stor
   const [catalog, held, prices] = await Promise.all([
     readCatalogPrintings(oracleId),
     readHeldRows(userId, oracleId),
-    // A price is a figure beside the card, never what the add waits on: a read that fails draws none.
-    Promise.resolve(store).then((s) => printingPricesQuery(oracleId, s)).catch((e: unknown) => {
-      reportSurvived("collection.printing-prices", e);
-      return [];
-    }),
+    pricesOrNone(oracleId, store),
   ]);
   return withPrices(withHoldings(catalog, held), prices);
+}
+
+/** The card's prices, or none where the read fails: a missing price never fails the printings read beside it. */
+export async function pricesOrNone(oracleId: string, store: Store | Promise<Store>): Promise<PriceRow[]> {
+  try {
+    return await printingPricesQuery(oracleId, await store);
+  } catch (e) {
+    reportSurvived("collection.printing-prices", e);
+    return [];
+  }
 }
 
 type PriceRow = { scryfallId: string; nonfoil: number | null; foil: number | null; etched: number | null };

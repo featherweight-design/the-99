@@ -2,7 +2,7 @@
 // what it may match is the whole of the guarantee. The probe proves the answers against a real
 // catalog (`probe:collection-write`); this pins the question.
 import { describe, expect, it } from "vitest";
-import { printingPricesQuery, resolvePrintingsQuery, withHoldings, withPrices } from "./catalog-read";
+import { pricesOrNone, printingPricesQuery, resolvePrintingsQuery, withHoldings, withPrices } from "./catalog-read";
 
 const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
@@ -32,6 +32,12 @@ describe("printingPricesQuery", () => {
     expect(other.sql).toContain('inner join "printing_store_prices"');
     expect(other.sql).toMatch(/"printings"."oracle_id" = \$1 and "printing_store_prices"."store" = \$2/);
     expect(other.params).toEqual([A, "tcgplayer"]);
+  });
+});
+
+describe("pricesOrNone", () => {
+  it("answers no prices when the store or its prices cannot be read", async () => {
+    await expect(pricesOrNone(A, Promise.reject(new Error("no store")))).resolves.toEqual([]);
   });
 });
 

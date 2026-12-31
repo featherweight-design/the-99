@@ -417,6 +417,18 @@ describe("AddCardsSheet: the Review shelf over the phone's camera (scanner relea
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("holds Clear while a searched card is still on its way to the list", async () => {
+    await shelf();
+    search.mockResolvedValueOnce([SOL]);
+    choices.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.change(screen.getByRole("combobox", { name: copy.searchAria }), { target: { value: "sol ri" } });
+    await screen.findAllByRole("option");
+    fireEvent.keyDown(screen.getByRole("combobox", { name: copy.searchAria }), { key: "Enter" });
+    await waitFor(() => expect(screen.getByRole("button", { name: copy.clear.press }).getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.click(screen.getByRole("button", { name: copy.clear.press }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("without the switch, Review closes the scanner onto the list, with no price on it", async () => {
     choices.mockResolvedValue(PRICED);
     render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan />);
