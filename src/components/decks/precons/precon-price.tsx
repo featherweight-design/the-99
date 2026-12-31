@@ -7,6 +7,7 @@ import { preconPriceCopy as copy } from "../../../lib/copy/precon-price";
 import { formatCents } from "../../../lib/decks/price";
 import { dollars, suggested, typedCents, type EditionPrices, type PreconAlertRow, type PriceEdition, type SealedPrice } from "../../../lib/precons/price-view";
 import { NEWS_SETTINGS_HREF } from "../../../lib/feed/kinds";
+import { PendingReporter } from "../../shell/pending-reporter";
 import { StoreDoor } from "../../stores/store-door";
 import { useStoreInfo } from "../../stores/store-provider";
 import { ACTION_SIZE, GhostButton, PrimaryButton } from "../../ui/button";
@@ -145,7 +146,7 @@ export function PreconAlertSheet({ deck, eyebrow = copy.sheet.eyebrow, prices, i
           {tried && wrong && <p id={`${fieldId}-e`} role="alert" className="m-0 text-[12.5px] text-[color:var(--warning)]">{wrong}</p>}
           <p className="m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">
             {push ? copy.sheet.where.push : copy.sheet.where.home}
-            {!push && <>{" "}<Link href={NEWS_SETTINGS_HREF} className="text-[color:var(--accent-text)] underline underline-offset-[3px]">{copy.sheet.turnOnPush}</Link></>}
+            {!push && <>{" "}<Link href={NEWS_SETTINGS_HREF} className="text-[color:var(--accent-text)] underline underline-offset-[3px]">{copy.sheet.turnOnPush}<PendingReporter href={NEWS_SETTINGS_HREF} /></Link></>}
           </p>
         </div>
         {refused && <p role="alert" className="m-0 text-[13px] text-[color:var(--warning)]">{refused}</p>}
