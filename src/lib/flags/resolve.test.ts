@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { modelCallsEnabled } from "../model/calls-flag";
 import { welcomeCreditsEnabled } from "../payments/flag";
 import { decide, resolveEnv, switchBits, type OverrideRow, type SwitchSnapshot } from "./resolve";
-import { ALL_FEATURES, ALL_FEATURES_EXCLUDED, ALL_FEATURES_RAISES, FLAGS, SWITCH_NAMES, switchFallbackOn } from "./registry";
+import { ALL_FEATURES, ALL_FEATURES_RAISES, FLAGS, SWITCH_NAMES, switchFallbackOn } from "./registry";
 
 const e = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv;
 const row = (over: Partial<OverrideRow>): OverrideRow => ({ switchName: "FEEDBACK_ENABLED", scope: "app", groupId: null, userId: null, value: "on", ...over });
@@ -126,16 +126,16 @@ describe("the all-features account row", () => {
     const mine = resolveEnv(e({}), s, "u1");
     const theirs = resolveEnv(e({}), s, "u2");
     for (const { name, kind } of FLAGS) {
-      expect(mine[name], name).toBe(kind === "plumbing" || name in ALL_FEATURES_EXCLUDED ? fallback(name) : "true");
+      expect(mine[name], name).toBe(kind === "plumbing" ? fallback(name) : "true");
       expect(theirs[name], name).toBe(fallback(name));
     }
     // A child's flag function asks its parent, so the parent being raised is what turns it on.
     expect(welcomeCreditsEnabled(mine)).toBe(true);
   });
 
-  it("raises a switch added later: the set is the registry's, not a list kept with the row", () => {
+  it("raises every switch but plumbing, a hidden one or one added later included, with no list of exceptions", () => {
     expect([...ALL_FEATURES_RAISES].sort()).toEqual(
-      FLAGS.filter((s) => s.kind !== "plumbing" && !(s.name in ALL_FEATURES_EXCLUDED)).map((s) => s.name).sort(),
+      FLAGS.filter((s) => s.kind !== "plumbing").map((s) => s.name).sort(),
     );
   });
 

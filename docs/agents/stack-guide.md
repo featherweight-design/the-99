@@ -1,6 +1,6 @@
 # Stack guide
 
-Rules in the life tracker's Menu, and The stack on `/rules`. Handoff `design/design_handoff_the99_stack_guide/`. Behind `STACK_GUIDE_ENABLED`, which All features leaves out: Hugh wants it tested on chosen accounts first. The rest of Rules has no switch.
+Rules in the life tracker's Menu, and The stack on `/rules`. Handoff `design/design_handoff_the99_stack_guide/`. Behind `STACK_GUIDE_ENABLED`: Hugh wants it tested on chosen accounts first. The rest of Rules has no switch.
 
 ## Where things are
 

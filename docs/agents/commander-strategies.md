@@ -1,6 +1,6 @@
 # Strategies for this commander
 
-Handoff `design/design_handoff_the99_commander_strategies/`, plan `docs/superpowers/plans/2026-12-26-commander-strategies.md`. Behind `STRATEGY_IDEAS_ENABLED`, which All features leaves out. It hides surfaces alone: a deck already built with a strategy keeps drawing it.
+Handoff `design/design_handoff_the99_commander_strategies/`, plan `docs/superpowers/plans/2026-12-26-commander-strategies.md`. Behind `STRATEGY_IDEAS_ENABLED`. It hides surfaces alone: a deck already built with a strategy keeps drawing it.
 
 - **Two kinds.** `build` is a whole deck to build around, in place of the read's themes; `add` is a few cards beside the main strategy. At most three per commander, whole decks first.
 - **`commander_strategies` is catalog data**: the same for every reader, no player's row. A pair is stored smaller id first.

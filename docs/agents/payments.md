@@ -181,7 +181,7 @@ counted for the paid-limit read (`PAID_DAILY_LIMIT`, `allowance-rule.ts`). One r
 
 ## Reward credits (`REWARD_CREDITS_ENABLED`, off)
 
-The launch's free credits (Hugh, 2026-12-24; screens approved 2026-12-25, `design/design_handoff_the99_reward_credits/`), in `src/lib/rewards/`. The switch is resolved per account and stays out of All features: it changes what free credits an account gets, and starts for everyone on launch day. Off, nothing below draws except the launch note, which opens by date.
+The launch's free credits (Hugh, 2026-12-24; screens approved 2026-12-25, `design/design_handoff_the99_reward_credits/`), in `src/lib/rewards/`. The switch is resolved per account: it changes what free credits an account gets, and starts for everyone on launch day. Off, nothing below draws except the launch note, which opens by date.
 
 - **The free allowance is weekly** for a player on the app-wide default: three credits (`WEEKLY_FREE_CREDITS`; Hugh, 2026-12-26), each back seven rolling days after the run that used it (`freeRule`), held at 0 while the welcome lot has 3 or more left (`afterWelcome`): the last 1 or 2 cannot pay for a run of 3, and no run mixes sources. They can pay for a run of 2 or 3 whole, never with a lot's credits. `startHold` is why a run of 2 or 3 can't start, said before the press. Public copy writes the number out, and `weekly-copy.test.ts` fails when a line and the constant part. A group's allowance (a shop's, friends') and the owner's stay daily.
 - **The welcome lot is 10**, and 15 for an account with a store code's claim (`flyer_claims`), which was promised it.
