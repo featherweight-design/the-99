@@ -474,6 +474,17 @@ describe("importDeck — an Archidekt link", () => {
     expect(deckInsert()?.partnerOracleId).toBeTruthy();
   });
 
+  it("counts copies, as its headline does, in the printings it kept", async () => {
+    const forests = theirs([1, 2]);
+    forests.deck.rows[2] = { ...forests.deck.rows[2], quantity: 35, setCode: "ltc", collectorNumber: "284" };
+    archidekt.fetchArchidektDeck.mockResolvedValue(forests);
+    const { oracleId } = catalog.find((c) => c.name === "Sol Ring")!;
+    stub.state.collection.push({ oracleId, setCode: "ltc", collectorNumber: "284" });
+    const out = await run();
+    if (!out.ok) throw new Error(out.reason);
+    expect(out.printingsKept).toBe(out.link?.cards);
+  });
+
   it("falls back to the commander's name when the deck has none", async () => {
     archidekt.fetchArchidektDeck.mockResolvedValue(theirs([1], ""));
     await run();

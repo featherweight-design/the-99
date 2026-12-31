@@ -1,10 +1,8 @@
 "use client";
 
-// Deck import entry surface — states 1, 3, 8, 9 and 10 of the deck-import
-// handoff. The link mode (states 2 and 4–7) is absent for good: the fetch spike
-// (#191) found the host it was drawn against answers 403 behind bot protection,
-// and a decklist arrives here by paste or by file instead (#282). MODES below is
-// the seam if a third door ever opens.
+// Deck import entry surface: a pasted list, a file, or an Archidekt link (the
+// `links` prop, `ARCHIDEKT_LINKS_ENABLED`). Moxfield answers 403 behind bot
+// protection (#191), so its links are named and refused.
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useSkewHold } from "../../lib/skew/use-skew-hold";
@@ -126,6 +124,9 @@ export function ImportEntry({ compact = false, ownDefault = false, links = false
   // A different list is a different submission and drops it; a name edit does not, since a retry may rename.
   const actionIdRef = useRef<string | null>(null);
   const lastSubmit = useRef<SubmitArgs | null>(null);
+  // A ticked press may have been written with its answer lost. It outlasts the banner that said so: a link's retry can end
+  // in Archidekt not answering, which says nothing about that press.
+  const [unsure, setUnsure] = useState(false);
   const [pending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { hold, release } = useSkewHold();
@@ -151,6 +152,7 @@ export function ImportEntry({ compact = false, ownDefault = false, links = false
   function newSubmission() {
     actionIdRef.current = null;
     lastSubmit.current = null;
+    setUnsure(false);
     setFailure((f) => (f && (f.kind === "addFailed" || f.kind === "addUnsure") ? null : f));
   }
 
@@ -253,6 +255,7 @@ export function ImportEntry({ compact = false, ownDefault = false, links = false
           fail({ kind: result.reason });
           return;
         }
+        setUnsure(false);
         // S11: nothing was written. The list, the name and the tick stay, and the id is kept for Try again.
         if (result.reason === "addFailed") {
           fail({ kind: "addFailed" });
@@ -296,6 +299,7 @@ export function ImportEntry({ compact = false, ownDefault = false, links = false
         // carries the same id, so it lands on that deck. The size cap refuses before any write, so it stays the
         // player's to fix.
         if (actionId && !tooLarge) {
+          setUnsure(true);
           fail({ kind: "addUnsure" });
           return;
         }
@@ -551,7 +555,7 @@ export function ImportEntry({ compact = false, ownDefault = false, links = false
         onChange={setOwn}
         // A press whose answer was lost may have added the cards and made the deck: its retry must keep the tick and
         // the id that find them, so the box holds still until that press is answered or the list changes.
-        disabled={failure?.kind === "addUnsure"}
+        disabled={unsure}
         className="mt-[16px] min-h-[44px] items-center md:min-h-0 md:items-start"
       >
         {copy.entry.own}

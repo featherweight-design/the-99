@@ -505,4 +505,18 @@ describe("the Archidekt link tab", () => {
     fireEvent.click(screen.getByRole("button", { name: deckImportCopy.failures.linkNoAnswer.action }));
     await waitFor(() => expect(importDeck).toHaveBeenCalledTimes(2));
   });
+
+  it("keeps the tick locked when a lost press's retry finds Archidekt not answering", async () => {
+    importDeck.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce({ ok: false, reason: "linkNoAnswer", notes: [] });
+    render(<ImportEntry links ownDefault />);
+    openTab();
+    fireEvent.change(linkBox(), { target: { value: LINK } });
+    go();
+    fireEvent.click(await screen.findByRole("button", { name: deckImportCopy.failures.addFailed.action }));
+    await waitFor(() => expect(screen.getByText(deckImportCopy.failures.linkNoAnswer.heading)).toBeTruthy());
+    expect(screen.getByRole("checkbox")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: deckImportCopy.failures.linkNoAnswer.action }));
+    await waitFor(() => expect(importDeck).toHaveBeenCalledTimes(3));
+    expect(importDeck.mock.calls[2][0].actionId).toBe(importDeck.mock.calls[0][0].actionId);
+  });
 });

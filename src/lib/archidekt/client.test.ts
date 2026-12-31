@@ -52,11 +52,16 @@ describe("fetchArchidektDeck", () => {
     ["deck.archidekt-down", () => json({}, 503)],
     ["deck.archidekt-shape", () => json({ hello: 1 })],
     ["deck.archidekt-shape", () => new Response("<html>", { status: 200 })],
-    ["deck.archidekt-shape", () => new Response("x".repeat(ARCHIDEKT_MAX_BYTES + 1))],
   ])("answers noAnswer and reports %s", async (expected, res) => {
     fetchMock.mockResolvedValue(res());
     expect(await fetchArchidektDeck("123")).toEqual({ kind: "noAnswer" });
     expect(tag()).toEqual([expected]);
+  });
+
+  it("stops reading a deck past the size cap", async () => {
+    fetchMock.mockResolvedValue(json({ name: "D", cards: [], pad: "x".repeat(ARCHIDEKT_MAX_BYTES) }));
+    expect(await fetchArchidektDeck("123")).toEqual({ kind: "noAnswer" });
+    expect(reportSurvived).toHaveBeenCalledWith("deck.archidekt-shape", new Error("too large"));
   });
 
   it("reads a request that times out as no answer", async () => {

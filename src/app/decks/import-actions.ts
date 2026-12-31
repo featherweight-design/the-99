@@ -358,7 +358,9 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
     commanderOracleId,
     ...(partnerOracleId !== null ? [partnerOracleId] : []),
   ]);
-  const body = new Set(deckCardValues.map((c) => c.oracleId));
+  // What each body card counts for in the strip: a line from a list, its copies from a link, whose headline counts cards.
+  const body = new Map(deckCardValues.map((c) => [c.oracleId, fromLink ? c.quantity : 1]));
+  const counted = (oracleIds: string[]) => oracleIds.reduce((n, id) => n + (body.get(id) ?? 0), 0);
   let held: Set<string> = new Set();
   /** The deck's picks and the strip's two clauses, from the printings the player holds. */
   const choosePrintings = () => {
@@ -367,8 +369,8 @@ export async function importDeck(input: ImportDeckInput): Promise<ImportDeckResu
     // The strip's clauses count what its headline counts, the body's lines, so a commander's pick
     // is written but not counted: `All 99 lines … 100 with the printing you own` would contradict
     // itself.
-    printingsKept = chosen.picks.filter((p) => body.has(p.oracleId)).length;
-    printingsNotOwned = chosen.notOwned.filter((id) => body.has(id)).length;
+    printingsKept = counted(chosen.picks.map((p) => p.oracleId));
+    printingsNotOwned = counted(chosen.notOwned);
   };
   if (pickPrintings) {
     held = new Set(await heldPrintingKeys(userId, [...new Set(result.printings.map((p) => p.oracleId))]));

@@ -10,8 +10,7 @@
 //   - §Shape of the flow    → no review gate; nothing here confirms an import
 //   - §Reconciliation model → unresolved rows never read as errors or as "to buy"
 //   - §Commander            → a declared commander is used SILENTLY; no strings for it
-//   - §Entry failures       → the blocks a paste or a file can reach; the four the spec
-//                             wrote for URL fetching are gone with the mode itself (#282)
+//   - §Entry failures       → the blocks a paste, a file, or an Archidekt link can reach
 //   - §Locked decisions     → sideboard/maybeboard, dedupe and re-import are silent;
 //                             quantity > 1 on a non-basic is the only parse note
 
