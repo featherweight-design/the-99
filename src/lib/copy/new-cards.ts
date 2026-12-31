@@ -10,7 +10,7 @@ export const newCardsCopy = {
   backAria: "Back to Collection",
   range: { last: "Last time you added", "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days" } as Record<Range, string>,
   within: { last: "your last save", "7": "the last 7 days", "30": "the last 30 days", "90": "the last 90 days" } as Record<Range, string>,
-  result: (fit: number, all: number) => `${n(fit)} of ${cards(all)} stand out for a deck`,
+  result: (fit: number, all: number) => `${n(fit)} of ${cards(all)} ${fit === 1 ? "stands" : "stand"} out for a deck`,
   matching: "Matching your new cards to your decks",
   deck: (name: string) => `For ${name}`,
   openDeck: "Open deck ›",
