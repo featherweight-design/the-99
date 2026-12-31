@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { COLLECTION_SAVED_EVENT } from "./edit-toast-frame";
 
 const settle = vi.fn();
 vi.mock("../../app/collection/edit-actions", () => ({ settleCollectionWrite: (...a: unknown[]) => settle(...a) }));
@@ -17,7 +18,7 @@ const { CollectionEmptyDoors } = await import("./collection-empty-doors");
 
 describe("CollectionEmptyDoors", () => {
   beforeEach(() => {
-    settle.mockReset();
+    settle.mockReset().mockResolvedValue(undefined);
     sheetProps = null;
   });
 
@@ -55,6 +56,21 @@ describe("CollectionEmptyDoors", () => {
     expect(settle).not.toHaveBeenCalled();
     act(() => sheetProps!.onClose());
     expect(settle).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the collection head once a first save has settled, so it stops reading 0 cards", async () => {
+    const heard = vi.fn();
+    window.addEventListener(COLLECTION_SAVED_EVENT, heard);
+    try {
+      render(<CollectionEmptyDoors />);
+      fireEvent.click(screen.getByRole("button", { name: /Add cards/ }));
+      act(() => sheetProps!.onSaved!(3));
+      expect(heard).not.toHaveBeenCalled();
+      act(() => sheetProps!.onClose());
+      await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    } finally {
+      window.removeEventListener(COLLECTION_SAVED_EVENT, heard);
+    }
   });
 
   it("hands the sheet the reader's scan switch, so a first card can be scanned", () => {

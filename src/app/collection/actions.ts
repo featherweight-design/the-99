@@ -611,12 +611,12 @@ function invalidateArtCaches(userId: string): void {
 
 /**
  * Re-reads the place head's figures. The `(list)/layout.tsx` that mounts the head once
- * across all three tabs fetches them on its own first mount only — a Next layout does not
+ * across its tabs fetches them on its own first mount only — a Next layout does not
  * re-run on a sibling navigation — so without this a collection change made in another tab
  * or on another device while the group stays mounted would leave the header's counts, and
  * Sets/Replace's visibility, stuck at whatever they were on arrival. The head calls this on
- * every tab switch and on window focus, the same cross-tab trigger `DeltaStrip` already
- * polls on for exactly this class of staleness.
+ * every tab switch, when a save or a revert is announced (`COLLECTION_SAVED_EVENT`), and on
+ * window focus, the same cross-tab trigger `DeltaStrip` already polls on for this staleness.
  */
 export async function refreshCollectionHeader(): Promise<{
   stats: { totalCards: number; uniqueCards: number; tokens: number; worthCents: number | null };
