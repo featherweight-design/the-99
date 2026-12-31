@@ -129,6 +129,14 @@ function scrubStacktrace<T extends { frames?: { filename?: string; abs_path?: st
   return { ...trace, frames };
 }
 
+/**
+ * A handled error is sent with its fixed `site` tag as its message (`capture.ts`, `capture-client.ts`). That tag leaves on the event
+ * anyway, so the message may too: without it every handled error is titled `Error: [redacted]` and none can be found by name.
+ * Only an exact match, one word with no space or slash: a sentence, a name or a path is still scrubbed.
+ */
+const isSiteTag = (value: string | undefined, site: unknown): value is string =>
+  typeof value === "string" && value === site && /^[A-Za-z0-9][\w.:-]{0,79}$/.test(value);
+
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const next: ErrorEvent = { ...event };
   delete next.user;
@@ -163,7 +171,7 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
       ...next.exception,
       values: next.exception.values.map((v) => ({
         ...v,
-        value: scrubExceptionValue(v.value),
+        value: isSiteTag(v.value, event.tags?.site) ? v.value : scrubExceptionValue(v.value),
         stacktrace: scrubStacktrace(v.stacktrace),
         ...(v.mechanism && { mechanism: scrubTree(v.mechanism) as typeof v.mechanism }),
       })),

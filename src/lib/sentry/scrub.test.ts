@@ -19,6 +19,23 @@ describe("scrubUrl", () => {
   });
 });
 
+describe("scrubEvent on a handled error", () => {
+  const sent = (value: string, site?: string) =>
+    scrubEvent({ tags: { ...(site && { site }) }, exception: { values: [{ type: "Error", value }] } } as unknown as ErrorEvent).exception?.values?.[0].value;
+
+  it("keeps the site tag as the title, so the issue can be found by name", () => {
+    expect(sent("deck.archidekt-refused", "deck.archidekt-refused")).toBe("deck.archidekt-refused");
+    expect(sent("clerk-webhook:welcome-alias", "clerk-webhook:welcome-alias")).toBe("clerk-webhook:welcome-alias");
+  });
+
+  it("scrubs any other message, and a site that is not one plain word", () => {
+    expect(sent("deck.archidekt-refused")).toBe("[redacted]");
+    expect(sent("Thranduil", "deck.archidekt-refused")).toBe("[redacted]");
+    expect(sent("Sol Ring", "Sol Ring")).toBe("[redacted]");
+    expect(sent(EMAIL, EMAIL)).not.toContain("player");
+  });
+});
+
 describe("scrubEvent", () => {
   const event = {
     type: undefined,
