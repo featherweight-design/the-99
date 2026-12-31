@@ -178,6 +178,14 @@ function AddMode({
   // The precon row's press closes this sheet, which unmounts the row, so a report the row owned would end before
   // the pick arrived: the push runs in the navigation-pending provider instead, as the account menu's does.
   const leave = usePendingPush();
+  /** A link that closes the sheet as it opens its page. Closing alone would step back off the sheet's history entry, which
+   *  cancels the navigation; and the push runs outside the sheet, since the link unmounts with it. */
+  const leaveFor = (href: string) => (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    leaveDialogsForNavigation();
+    onClose(true);
+    leave.go(href);
+  };
 
   const titleId = useId();
   const listId = useId();
@@ -977,13 +985,13 @@ function AddMode({
               went={saved.went}
               historyHref={`/collection/history?entry=${saved.entryId}`}
               historyLabel={copy.seeInHistory}
-              onNavigate={() => onClose(true)}
+              onNavigate={leaveFor(`/collection/history?entry=${saved.entryId}`)}
             >
               {/* Decks for your new cards, on this save's cards (handoff C7). Tokens alone have no deck to find. */}
               {newCards && saved.cards > 0 ? (
                 <Link
                   href={newCardsHref("last")}
-                  onNavigate={() => onClose(true)}
+                  onNavigate={leaveFor(newCardsHref("last"))}
                   className="mt-[8px] flex min-h-[44px] w-full items-center justify-center gap-[8px] rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface)] px-[16px] text-[14px] font-semibold text-[color:var(--fg)] md:min-h-[38px] md:w-auto"
                 >
                   <FitsGlyph />
@@ -1057,12 +1065,7 @@ function AddMode({
               {preconPick && !onShelf ? (
                 <Link
                   href={PICK_FROM_COLLECTION_HREF}
-                  onNavigate={(e) => {
-                    e.preventDefault();
-                    leaveDialogsForNavigation();
-                    onClose(true);
-                    leave.go(PICK_FROM_COLLECTION_HREF);
-                  }}
+                  onNavigate={leaveFor(PICK_FROM_COLLECTION_HREF)}
                   className="mt-[4px] flex min-h-[52px] items-center gap-[12px] rounded-[10px] border border-solid border-[color:var(--border)] bg-[color:var(--bg)] px-[14px] text-[14px]"
                 >
                   <span className="flex text-[color:var(--accent-text)]"><BoxIcon /></span>

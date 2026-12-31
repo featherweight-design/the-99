@@ -70,7 +70,7 @@ export function AddedReceipt({ title, body, counts, extra, went, historyHref, hi
   historyHref: string;
   historyLabel: string;
   /** Called as the History link navigates (the sheet closes on the way). */
-  onNavigate?: () => void;
+  onNavigate?: (e: { preventDefault: () => void }) => void;
   children?: ReactNode;
 }) {
   return (

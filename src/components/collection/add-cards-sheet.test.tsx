@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PrintingChoice, CatalogCardResult } from "../../lib/collection/catalog-read";
@@ -306,6 +307,32 @@ describe("AddCardsSheet (add)", () => {
     expect(link).toHaveAttribute("href", "/collection/new-cards?added=last");
     fireEvent.click(link!);
     expect(onClose).toHaveBeenCalledWith(true);
+  });
+
+  // Closing alone steps back off the sheet's history entry, which cancels the navigation the press started.
+  it.each([
+    ["the History link", () => copy.seeInHistory, /^\/collection\/history\?entry=/],
+    ["the New cards link", () => newCardsCopy.receipt, /^\/collection\/new-cards\?added=last$/],
+  ])("opens the page behind %s as the sheet closes, with no step back", async (_, name, href) => {
+    pendingGo.mockClear();
+    add.mockResolvedValue({ applied: { id: "x" } });
+    const back = vi.spyOn(window.history, "back");
+    const Host = () => {
+      const [open, setOpen] = useState(true);
+      return open ? <NewCardsScope on><AddCardsSheet mode="add" onClose={() => setOpen(false)} totalCards={4492} /></NewCardsScope> : null;
+    };
+    render(<Host />);
+    await find("sol ring", [card()]);
+    await pickFirst();
+    fireEvent.click((await screen.findAllByRole("radio"))[0]);
+    await waitFor(() => expect(field()).not.toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: copy.save(1) }));
+    fireEvent.click(await screen.findByRole("link", { name: name() }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(back).not.toHaveBeenCalled();
+    expect(pendingGo).toHaveBeenCalledWith(expect.stringMatching(href));
+    back.mockRestore();
   });
 
   it("starts a fresh action id for Add more", async () => {
