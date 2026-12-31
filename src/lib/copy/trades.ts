@@ -44,7 +44,7 @@ const days = (n: number) => (n === 1 ? "1 day left" : `${n} days left`);
 
 export const tradeCopy = {
   /** The box's side labels (mono, uppercase by CSS) and the counts under the figure. */
-  side: { them: (f: Name) => personText`From ${f}`, you: "From you" },
+  side: { them: (f: Name) => personText`From ${f}`, you: "From you", aria: "Whose cards" },
   cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
   total: "Total",
   noneYet: "Nothing yet",
@@ -131,8 +131,8 @@ export const tradeCopy = {
   youMarked: (f: Name, updated: boolean) => (updated ? personText`You marked it traded. Your collection is updated. Waiting on ${f}.` : personText`You marked it traded. Your collection hasn’t changed yet.`),
   /** Traded foot (addendum-trade-confirm C10): the day, and whether the reader's collection has been updated yet. */
   tradedFoot: (day: string, updated: boolean) => (updated ? `Traded ${day}. Your collection is updated.` : `Traded ${day}. Your collection hasn’t changed yet.`),
-  lookLine: (card: string, f: Name) => personText`${card} is no longer available from ${f}, so you can’t accept until the trade changes.`,
-  lookLineYours: (card: string) => `${card} is no longer available on your side. Counter without it, or withdraw.`,
+  lookLine: (card: string, f: Name) => personText`${f} no longer has a spare ${card}. Counter without it, or answer No.`,
+  lookLineYours: (card: string) => `You no longer have a spare ${card}. Counter without it, or withdraw.`,
   /** The picker. */
   pick: {
     loading: "Loading spares to trade",
@@ -359,6 +359,23 @@ export const tradeCopy = {
     history: "History",
     /** The press on a row and on the Traded foot. */
     update: "Update collection",
+  },
+  /** Picking which printing is on the trade, and correcting it before the collection is updated. */
+  printing: {
+    title: "Which printing?",
+    /** The choices' spoken name: the title leaves the card out, since a long name would not fit. */
+    titleAria: (card: string) => `Which printing of ${card}?`,
+    add: "Add to the trade",
+    use: "Use this one",
+    cancel: "Cancel",
+    finish: "Finish",
+    inDeck: (deck: string) => `In ${deck}`,
+    changeAria: (card: string, printing: string, finish: string) => `${card}, ${printing}, ${finish.toLowerCase()}. Change the printing`,
+    /** Under a card in the picker with more than one printing to choose from, until one is on the trade. */
+    printings: (n: number) => `${n} printings`,
+    /** Needs a look, when the owner still has the card to spare in another printing. With none left, `lookLine` says so. */
+    lookLine: (card: string, f: Name) => personText`${f} no longer has this printing of ${card}. Counter to choose another printing.`,
+    lookLineYours: (card: string) => `You no longer have this printing of ${card}. Counter to choose another printing, or withdraw.`,
   },
   /** Empty states. */
   empty: {

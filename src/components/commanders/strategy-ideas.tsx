@@ -12,6 +12,7 @@ import { priceCopy } from "../../lib/copy/price";
 import { tabQuery } from "../../lib/decks/builder-view";
 import { drawsMarker } from "../../lib/decks/availability";
 import { formatPriceFigure, priceState } from "../../lib/decks/price";
+import { HoverPreviewProvider } from "../decks/hover-preview";
 import { CardDetailTrigger, toSibling, type Sibling } from "../cards/card-detail-context";
 import { BracketMark } from "../decks/bracket-mark";
 import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
@@ -340,11 +341,13 @@ export function StrategyIdeas({ strategies, commanderOracleId, newestAsOf, decks
   if (nothing(strategies)) return null;
   const href = (strategy?: string) => `/decks?${new URLSearchParams({ commander: commanderOracleId, ...(strategy ? { strategy } : {}) })}`;
   return (
-    <DeckBox className="!mt-0" data-testid="commander-strategies">
-      <DeckBoxBand title={copy.heading} after={strategies.typical?.line != null || strategies.ideas.length > 0 ? <AiLabel /> : null} />
-      <Groups strategies={strategies} newestAsOf={newestAsOf} href={href} decks={decks} />
-      <DeckBoxFoot><p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.buildNote}</p></DeckBoxFoot>
-    </DeckBox>
+    <HoverPreviewProvider>
+      <DeckBox className="!mt-0" data-testid="commander-strategies">
+        <DeckBoxBand title={copy.heading} after={strategies.typical?.line != null || strategies.ideas.length > 0 ? <AiLabel /> : null} />
+        <Groups strategies={strategies} newestAsOf={newestAsOf} href={href} decks={decks} />
+        <DeckBoxFoot><p className="m-0 font-mono text-[11px] leading-[1.5] text-[color:var(--fg-muted)]">{copy.buildNote}</p></DeckBoxFoot>
+      </DeckBox>
+    </HoverPreviewProvider>
   );
 }
 

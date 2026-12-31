@@ -19,6 +19,8 @@ import { tradeCopy } from "../../lib/copy/trades";
 import { PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { mayHaveEarned } from "../../lib/rewards/signal";
+import { printKey } from "../../lib/social/trade-rules";
+import type { TradePrint } from "../../lib/social/trade-print";
 import type { ConfirmPreview, PreviewLine } from "../../lib/social/trade-confirm";
 import { confirmKey, dropTrade } from "../../lib/social/trade-session";
 import { keptRead, readAgain } from "../../lib/session/session-reads";
@@ -27,7 +29,9 @@ import { ModalChrome } from "../decks/receipt-modal";
 import { ToastFrame, announceCollectionSaved, useToastClock } from "../collection/edit-toast-frame";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { FadingImg } from "../ui/hydrated-art";
+import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
 import { FoilMark } from "../cards/foil-mark";
+import { PrintChooser, PrintLine } from "./trade-printing";
 
 const t = tradeCopy.confirm;
 
@@ -42,6 +46,8 @@ export function useTradeConfirm(): Confirm | null {
   return useContext(ConfirmContext);
 }
 
+/** The printings the reader changed on the sheet, by card, as Confirm sends them. */
+type Swaps = { add: Record<string, string>; remove: Record<string, string> };
 type Preview = { add: PreviewLine[]; remove: PreviewLine[] };
 /** `fresh`: the preview is this open's own read, never one the session kept, so what Confirm writes is what is listed.
  *  `tried`: a press has failed once, so the press reads Try again from then on, busy or not (it never swaps while waiting). */
@@ -75,7 +81,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  async function confirm() {
+  async function confirm(swaps: Swaps) {
     if (!sheet || working.current) return;
     // A preview that failed to load has nothing to confirm yet: Try again reads it again.
     if (!sheet.fresh) { if (sheet.phase === "failed") open(sheet.target); return; }
@@ -83,7 +89,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
     const { target } = sheet;
     setSheet({ ...sheet, phase: "busy" });
     try {
-      const out = await confirmTradeAction(target.tradeId);
+      const out = await confirmTradeAction(target.tradeId, swaps);
       dropTrade(target.tradeId);
       if (out.ok) {
         setSheet(null);
@@ -131,7 +137,7 @@ export function TradeConfirmHost({ children }: { children: ReactNode }) {
     <ConfirmContext.Provider value={ctx}>
       {children}
       {rereads > 0 ? <Reread n={rereads} /> : null}
-      {sheet ? <ConfirmSheet sheet={sheet} onClose={() => { if (sheet.phase !== "busy") setSheet(null); }} onConfirm={() => void confirm()} /> : null}
+      {sheet ? <ConfirmSheet sheet={sheet} onClose={() => { if (sheet.phase !== "busy") setSheet(null); }} onConfirm={(swaps) => void confirm(swaps)} /> : null}
       {receipt ? <ReceiptToast key={receipt.id} receipt={receipt} onUndo={() => void undo()} onDone={() => setReceipt(null)} /> : null}
     </ConfirmContext.Provider>
   );
@@ -147,9 +153,18 @@ function Reread({ n }: { n: number }) {
   return null;
 }
 
-function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: () => void; onConfirm: () => void }) {
+function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: () => void; onConfirm: (swaps: Swaps) => void }) {
   const { target, preview, phase } = sheet;
   const busy = phase === "busy";
+  // A different printing changed hands: the reader's pick stands on its tile until Confirm writes it.
+  const [swaps, setSwaps] = useState<Readonly<Record<string, TradePrint>>>({});
+  const [choosing, setChoosing] = useState<{ line: PreviewLine; key: string; sign: "plus" | "minus" } | null>(null);
+  const swapped = (sign: "plus" | "minus") => (l: PreviewLine): PreviewLine => {
+    const p = swaps[`${sign}:${l.oracleId}`];
+    return p ? { ...l, setCode: p.setCode, setName: p.setName, collectorNumber: p.number, finish: p.finish, image: p.imageUri } : l;
+  };
+  const keysOf = (sign: "plus" | "minus") => Object.fromEntries(Object.entries(swaps).flatMap(([k, p]) => (k.startsWith(`${sign}:`) ? [[k.slice(sign.length + 1), printKey(p.setCode, p.number, p.finish)]] : [])));
+  const choose = (sign: "plus" | "minus") => (busy ? undefined : (l: PreviewLine) => setChoosing({ line: l, key: `${sign}:${l.oracleId}`, sign }));
   const foot = (
     <div className="flex flex-col gap-[10px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] pb-[16px] pt-[12px] md:px-[18px] md:pb-[16px]">
       <p className="m-0 text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{t.foot}</p>
@@ -160,7 +175,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
       ) : null}
       <div className="flex items-center justify-end gap-[8px]">
         <GhostButton data-testid="trade-confirm-not-now" {...held(busy)} onClick={() => { if (!busy) onClose(); }} className={`${ACTION_SIZE} font-medium`}>{t.notNow}</GhostButton>
-        <PrimaryButton data-testid="trade-confirm-go" disabled={!busy && !sheet.fresh && phase !== "failed"} {...waiting(busy)} onClick={() => { if (!busy) onConfirm(); }} className={`${ACTION_SIZE} font-medium`}>
+        <PrimaryButton data-testid="trade-confirm-go" disabled={!busy && !sheet.fresh && phase !== "failed"} {...waiting(busy)} onClick={() => { if (!busy) onConfirm({ add: keysOf("plus"), remove: keysOf("minus") }); }} className={`${ACTION_SIZE} font-medium`}>
           {sheet.tried ? t.retry : t.confirm}
         </PrimaryButton>
       </div>
@@ -169,6 +184,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
   return (
     <ModalChrome title={t.title} closeLabel={t.close} closeHeld={busy} onClose={onClose} width={520} hold
       eyebrow={<PersonText text={t.eyebrow(target.friend, target.day)} />} foot={foot}>
+      <HoverPreviewProvider waitForMove>
       <div data-testid="trade-confirm" className="flex flex-col px-[14px] md:px-[18px] [&>section+section]:mt-[20px]">
         {/* The cut edges: the sheet's ground fades the cards where they pass under the head and the foot. Invisible at rest, over padding. */}
         <div aria-hidden className="pointer-events-none sticky top-0 z-10 -mb-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(var(--surface-raised), transparent)" }} />
@@ -178,18 +194,28 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
           phase === "failed" ? <div className="h-[160px]" /> : <TradeConfirmLoading />
         ) : (
           <>
-            <Group head={t.addHead} lines={preview.add} sign="plus" />
-            <Group head={t.removeHead} lines={preview.remove} sign="minus" />
+            <Group head={t.addHead} lines={preview.add.map(swapped("plus"))} sign="plus" onChoose={choose("plus")} />
+            <Group head={t.removeHead} lines={preview.remove.map(swapped("minus"))} sign="minus" onChoose={choose("minus")} />
           </>
         )}
         <div className="h-[16px] flex-none" />
         <div aria-hidden className="pointer-events-none sticky bottom-0 z-10 -mt-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(transparent, var(--surface-raised))" }} />
       </div>
+      </HoverPreviewProvider>
+      {choosing ? (
+        <PrintChooser cardName={choosing.line.name.split(" // ")[0].split(",")[0]} eyebrow={choosing.sign === "plus" ? t.addHead : t.removeHead} prints={choosing.line.prints ?? []}
+          picked={swaps[choosing.key]?.key ?? choosing.line.prints?.find((p) => p.setCode === choosing.line.setCode && p.number === choosing.line.collectorNumber && (p.finishes ?? [p.finish]).includes(choosing.line.finish))?.key ?? ""}
+          finish={swaps[choosing.key]?.finish ?? choosing.line.finish} action={tradeCopy.printing.use} onClose={() => setChoosing(null)}
+          onPick={(p) => { setSwaps({ ...swaps, [choosing.key]: p }); setChoosing(null); }} />
+      ) : null}
     </ModalChrome>
   );
 }
 
-function Group({ head, lines, sign }: { head: string; lines: readonly PreviewLine[]; sign: "plus" | "minus" }) {
+/** What a card can be changed to: each printing, in each finish it is made in. */
+const choices = (l: PreviewLine) => (l.prints ?? []).reduce((n, p) => n + (p.finishes?.length ?? 1), 0);
+
+function Group({ head, lines, sign, onChoose }: { head: string; lines: readonly PreviewLine[]; sign: "plus" | "minus"; onChoose?: (line: PreviewLine) => void }) {
   if (lines.length === 0) return null;
   return (
     <section aria-label={head} className="flex flex-col gap-[10px]">
@@ -197,19 +223,20 @@ function Group({ head, lines, sign }: { head: string; lines: readonly PreviewLin
         <span>{head}</span><span>{t.count(lines.length)}</span>
       </h3>
       <ul className="m-0 grid list-none grid-cols-3 gap-x-[12px] gap-y-[16px] p-0 md:grid-cols-4">
-        {lines.map((l, i) => <Tile key={`${l.oracleId}:${l.setCode}:${l.collectorNumber}:${l.finish}:${i}`} line={l} sign={sign} />)}
+        {lines.map((l, i) => <CollectionCard key={`${l.oracleId}:${l.setCode}:${l.collectorNumber}:${l.finish}:${i}`} line={l} sign={sign} onChoose={onChoose && choices(l) > 1 ? () => onChoose(l) : undefined} />)}
       </ul>
     </section>
   );
 }
 
-/** One card the confirm adds or removes: the printing's whole image, then its name, set code and number, and the sign. Read-only. */
-function Tile({ line: l, sign }: { line: PreviewLine; sign: "plus" | "minus" }) {
+/** One card the confirm adds or removes: the printing's whole image, then its name, set code and number, and the sign. Where there is another printing, the line opens them. */
+function CollectionCard({ line: l, sign, onChoose }: { line: PreviewLine; sign: "plus" | "minus"; onChoose?: () => void }) {
   const finish = t.finish[l.finish];
   const place = l.setName === "" ? "" : l.collectorNumber === "" ? l.setName : `${l.setName} #${l.collectorNumber}`;
   const spoken = t.tileAria(l.name, place, finish, sign === "plus" ? t.plusAria : t.minusAria);
+  const hover = usePreviewRow(l.image, l.finish === "nonfoil" ? undefined : l.finish);
   return (
-    <li data-testid="trade-confirm-line" data-sign={sign} className="m-0 flex min-w-0 flex-col gap-[6px]">
+    <li data-testid="trade-confirm-line" data-sign={sign} {...hover} className="m-0 flex min-w-0 flex-col gap-[6px]">
       <span className="sr-only">{spoken}</span>
       <span aria-hidden className="flex min-w-0 flex-col gap-[6px]">
         <span
@@ -219,11 +246,15 @@ function Tile({ line: l, sign }: { line: PreviewLine; sign: "plus" | "minus" }) 
           {l.image ? <FadingImg src={l.image} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : l.name}
         </span>
         <span className="truncate text-[12.5px] leading-[1.2] text-[color:var(--fg)]">{l.name}</span>
-        <span className="flex min-w-0 items-center gap-[4px] font-mono text-[11px] leading-[1.2] text-[color:var(--fg-muted)]">
-          <span className="truncate">{l.setName === "" ? t.noSet : t.printingShort(l.setCode, l.collectorNumber)}</span>
-          {l.finish !== "nonfoil" ? <FoilMark finish={l.finish} silent /> : null}
-          <span className={`ml-auto flex-none font-semibold ${sign === "plus" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>{sign === "plus" ? t.plus : t.minus}</span>
-        </span>
+      </span>
+      <span className="flex min-w-0 items-center gap-[4px] font-mono text-[11px] leading-[1.2] text-[color:var(--fg-muted)]">
+          {onChoose ? <PrintLine print={{ setCode: l.setCode, setName: l.setName, number: l.collectorNumber, finish: l.finish }} cardName={l.name} onPress={onChoose} /> : (
+            <span aria-hidden className="flex min-w-0 items-center gap-[4px]">
+              <span className="truncate">{l.setName === "" ? t.noSet : t.printingShort(l.setCode, l.collectorNumber)}</span>
+              {l.finish !== "nonfoil" ? <FoilMark finish={l.finish} silent /> : null}
+            </span>
+          )}
+          <span aria-hidden className={`ml-auto flex-none font-semibold ${sign === "plus" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>{sign === "plus" ? t.plus : t.minus}</span>
       </span>
     </li>
   );

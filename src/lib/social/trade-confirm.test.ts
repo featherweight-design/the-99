@@ -1,6 +1,6 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { claimQuery, pickHolding, planConfirm, snapshotRoundQuery } from "./trade-confirm";
+import { claimQuery, pickHolding, planConfirm, snapshotRoundQuery, swapSnaps } from "./trade-confirm";
 import { confirmedBy, rowState, tradedAtOf, TRADE_FOLD_DAYS, type TradeFacts } from "./trade-rules";
 import { tradeRowsQuery } from "./trade-reads";
 import { settleQuery } from "./trade-settle";
@@ -54,6 +54,21 @@ describe("planConfirm", () => {
 
   it("pickHolding: quantity, then oldest, unknown date last", () => {
     expect(pickHolding([held("o", "a", 1), held("o", "b", 2, new Date("2026-02-01")), held("o", "c", 2, null), held("o", "d", 2, new Date("2026-01-01"))])?.setCode).toBe("d");
+  });
+});
+
+describe("a different printing changed hands (P5)", () => {
+  const snap = (side: "proposer" | "recipient", oracleId: string) => ({ side, oracleId, setCode: "cmm", collectorNumber: "5", finish: "nonfoil" as const, scryfallId: "sf" });
+  const catalog = new Map([["o-a|mh2|1", { scryfallId: "sf-mh2", finishes: ["nonfoil", "foil"] }]]);
+  it("adds the printing named, takes the reader's named holding, and leaves every other card as it was", () => {
+    const snaps = [snap("recipient", "o-a"), snap("proposer", "o-b"), snap("recipient", "o-c")];
+    const out = swapSnaps("proposer", snaps, { add: { "o-a": "mh2|1|foil", "o-b": "mh2|1|foil" }, remove: { "o-b": "c21|3|nonfoil" } }, catalog);
+    expect(out?.map((s) => [s.oracleId, s.setCode, s.collectorNumber, s.finish])).toEqual([["o-a", "mh2", "1", "foil"], ["o-b", "c21", "3", "nonfoil"], ["o-c", "cmm", "5", "nonfoil"]]);
+    expect(out?.[0].scryfallId).toBe("sf-mh2");
+  });
+  it("is null for a printing coming in that does not exist, or is not made in that finish", () => {
+    expect(swapSnaps("proposer", [snap("recipient", "o-a")], { add: { "o-a": "zzz|1|foil" }, remove: {} }, catalog)).toBeNull();
+    expect(swapSnaps("proposer", [snap("recipient", "o-a")], { add: { "o-a": "mh2|1|etched" }, remove: {} }, catalog)).toBeNull();
   });
 });
 
@@ -120,6 +135,8 @@ describe("SQL shapes", () => {
     expect(text).toContain("case when sc.side = 'proposer' then str.proposer_user_id else str.recipient_user_id end");
     expect(text).toContain("order by sc.side, sc.oracle_id, ci.quantity desc, ci.added_at asc nulls last");
     expect(text).toContain("stc.side = sh.side and stc.oracle_id = sh.oracle_id");
+    // A printing the offer named is never written over.
+    expect(text).toContain("stc.set_code is null");
   });
 
   it("the Trades history joins the viewer's friendship, ignores the clear columns, pages by cursor and qualifies its card subquery", () => {

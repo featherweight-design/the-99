@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  TRADE_ROUND_MAX, TRADE_SIDE_MAX, authorOf, canAct, cleanSides, compareRows, offerHeld, roleOf, roundDiff, rowState,
+  TRADE_ROUND_MAX, TRADE_SIDE_MAX, authorOf, canAct, cleanSides, cleanSwaps, compareRows, offerHeld, roleOf, roundDiff, rowState,
   foldFromOf, sheetState, tradeDaysLeft, tradeFolded, tradeStatus, type TradeFacts,
 } from "./trade-rules";
 
@@ -209,6 +209,25 @@ describe("an offer's sides as sent", () => {
 
   it("refuses a card on both sides: a card for itself", () => {
     expect(cleanSides({ theirs: [id(1), id(2)], yours: [id(2).toUpperCase()] })).toBeNull();
+  });
+});
+
+describe("the printings named on an offer", () => {
+  const X = "00000000-0000-4000-8000-0000000000a1";
+  const Y = "00000000-0000-4000-8000-0000000000b1";
+  it("keeps the picks for cards on that side, and drops any other", () => {
+    expect(cleanSides({ theirs: [X], yours: [Y], prints: { theirs: { [X.toUpperCase()]: "cmm|5|foil", [Y]: "cmm|5|foil" } } })?.prints)
+      .toEqual({ theirs: { [X]: "cmm|5|foil" }, yours: {} });
+  });
+  it("refuses one that is not a printing's key", () => {
+    for (const bad of ["cmm", "cmm|5|shiny", "cmm|5|foil|x", 7]) expect(cleanSides({ theirs: [X], yours: [Y], prints: { theirs: { [X]: bad } } })).toBeNull();
+    expect(cleanSides({ theirs: [X], yours: [Y], prints: 1 })).toBeNull();
+  });
+  it("reads changes to a collection update the same way, and nothing posted as none", () => {
+    expect(cleanSwaps(null)).toEqual({ add: {}, remove: {} });
+    expect(cleanSwaps({ add: { [X]: "cmm|5|foil" } })).toEqual({ add: { [X]: "cmm|5|foil" }, remove: {} });
+    expect(cleanSwaps({ add: { nope: "cmm|5|foil" } })).toBeNull();
+    expect(cleanSwaps({ remove: { [X]: "cmm" } })).toBeNull();
   });
 });
 

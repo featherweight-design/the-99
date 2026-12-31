@@ -4,12 +4,33 @@
 import { DeckBox, DeckBoxFoot, BAND_GROUND, BAND_HEIGHT, BAND_RULE } from "../decks/deck-box";
 import { tradeCopy as t } from "../../lib/copy/trades";
 import { LineShape, LoadingShapes } from "../ui/loading-shapes";
-import { CARD_W, CELL } from "./trade-tab";
+import { CARD_W, CELL, SIDE_GRID, SIDE_SECTION, SIDE_TAB, SIDE_TABS } from "./trade-tab";
 
 const CARD = "block [aspect-ratio:63/88] [border-radius:4.5%/3.2%] bg-[color:var(--elevated)]";
 const SLOT = "[border:1.5px_dashed_var(--border-dashed)] bg-transparent";
 /** The cards a side draws at most: two always fit (`slotsIn`), and a longer side is its first and the +N tile. */
 const SIDE_MOST = 2;
+
+/** A settled side's tab: its name over its total. The chosen one keeps the tab's own ground and rule. */
+function TabShape({ on }: { on: boolean }) {
+  return (
+    <div className={`${SIDE_TAB} ${on ? "border-b-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_16%,transparent)]" : "border-b-transparent"}`}>
+      <LineShape w={92} h={11} line={20} />
+      <LineShape w={104} h={11} line={23} />
+    </div>
+  );
+}
+
+/** A settled side: every card it holds, at the grid's own size. */
+function GridShape({ cards }: { cards: number }) {
+  return (
+    <div className={SIDE_SECTION}>
+      <div className={SIDE_GRID}>
+        {Array.from({ length: cards }, (_, i) => <span key={i} className="flex flex-col gap-[5px]"><span className={`${CARD} w-full`} /><LineShape w="78%" h={8} line={15} /><LineShape w="50%" h={7} line={14} className="-mt-[2px]" /></span>)}
+      </div>
+    </div>
+  );
+}
 
 function SideShape({ cards }: { cards: number }) {
   const n = Math.min(cards, SIDE_MOST);
@@ -25,14 +46,19 @@ function SideShape({ cards }: { cards: number }) {
 }
 
 /** The trade box. `theirs` and `yours` are the cards each side is known to hold (a row says); 0 draws a draft's empty slot, and a `draft`'s foot is its one line, with no answer yet. */
-export function TradeBoxLoading({ theirs = 1, yours = 1, draft = false }: { theirs?: number; yours?: number; draft?: boolean }) {
+export function TradeBoxLoading({ theirs = 1, yours = 1, draft = false, yoursFirst = false }: { theirs?: number; yours?: number; draft?: boolean; yoursFirst?: boolean }) {
   return (
     <LoadingShapes label={t.sheet.loading}>
       <DeckBox className="!mt-0 md:!mt-0" data-testid="trade-box-loading">
         <div className={`flex ${BAND_HEIGHT} items-center px-[14px] md:px-[16px] ${BAND_GROUND} ${BAND_RULE}`}>
           <LineShape w={168} h={12} line={22} />
         </div>
-        <div className="grid grid-cols-2"><SideShape cards={theirs} /><SideShape cards={yours} /></div>
+        {draft ? <div className="grid grid-cols-2"><SideShape cards={theirs} /><SideShape cards={yours} /></div> : (
+          <>
+            <div className={SIDE_TABS}><TabShape on={!yoursFirst} /><TabShape on={yoursFirst} /></div>
+            <GridShape cards={yoursFirst ? yours : theirs} />
+          </>
+        )}
         {/* The store line: two lines on the phone, one from `md`. */}
         <div className="mx-[14px] mb-[12px] md:mx-[16px]">
           <LineShape w="88%" h={8} line={17} className="md:w-[70%]" />

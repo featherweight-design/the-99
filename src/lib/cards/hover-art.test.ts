@@ -74,6 +74,13 @@ const FEEDERS: Record<string, string> = {
   // (this feeder, which applies the chain) and adds none of its own. Its press opens no card details but the card's public
   // page, a page about the card rather than this copy, which pictures the catalog's printing (listed in NOT_A_ROW below).
   "components/public/deck-list.tsx": "lib/decks/read.ts",
+  // The pictures around a trade draw the image their own read chose, the printing on the trade where one is, and preview
+  // that same image, so no row-level feeder applies the chain. None of them opens card details (NOT_A_ROW below).
+  "components/social/trade-confirm.tsx": "",
+  "components/social/trade-printing.tsx": "",
+  "components/social/trade-rows.tsx": "",
+  "components/social/waiting-on-you.tsx": "",
+  "components/social/your-requests.tsx": "",
   // A trade sheet card previews the same image its details open with: the line's own `imageUri` from the trade read, so no row-level feeder applies the chain.
   "components/social/trade-tab.tsx": "",
   // The deck's own printing for a matched card or a half it holds, the reader's copy for the rest (`resolveDeckOwnedPrintings`).
@@ -408,6 +415,7 @@ const WHOLE_ROW_OK: Record<string, string> = {
   "components/decks/benchmark-ledger.tsx": "a ledger line: name, one truncated clause and a figure; the row is the one button",
   "components/decks/stand-in-rows.tsx": "a one-line stand-in and a spares sheet's replacing line: name, price and availability; a pick, which prints its rules text, previews from its picture and name only",
   "components/decks/token-makers.tsx": "a maker line: a name and nothing else",
+  "components/social/trade-confirm.tsx": "a card on Update your collection: its picture, name and printing, no paragraph",
   "components/public/deck-list.tsx": "the public deck's row: the decklist row's line (name, cost, ×N), read-only",
 };
 
@@ -445,6 +453,13 @@ const NOT_A_ROW = new Set<string>([
   // The public deck list (public deck link L8): a signed-out page has no card details, so a row's press is a link to the
   // card's public page, not a card-details press. It still previews on hover, as the decklist row does.
   "components/public/deck-list.tsx",
+  // The other way round: a small or cropped picture that previews and opens nothing. In a request's or a trade's row the
+  // row's own press answers it; in Which printing? a press picks the printing; Update your collection only lists what changes.
+  "components/social/trade-confirm.tsx",
+  "components/social/trade-printing.tsx",
+  "components/social/trade-rows.tsx",
+  "components/social/waiting-on-you.tsx",
+  "components/social/your-requests.tsx",
 ]);
 
 describe("the row guard's own failure paths", () => {
@@ -688,4 +703,49 @@ describe("Find a deck's inline card names", () => {
     // No other id is turned away: the one place art is withheld names only the listed exceptions.
     expect([...row.matchAll(/id === (\w+) \? null/g)].map((m) => m[1]).sort()).toEqual(Object.keys(INLINE_NO_HOVER).sort());
   });
+});
+
+/**
+ * A preview is drawn only under a `HoverPreviewProvider`: with none above it, `preview` and `usePreviewRow` do nothing and
+ * say nothing. These surfaces shipped that way (Hugh, 2026-12-31), so the file that mounts the provider for each is named
+ * here: the one that draws the surface on that screen.
+ */
+const MOUNTED_BY: Record<string, { draws: string; surface: string }> = {
+  "components/social/trade-sheet.tsx": { draws: "TradeBox", surface: "a trade's cards and the picker's" },
+  "components/social/trade-confirm.tsx": { draws: "Group", surface: "Update your collection's cards" },
+  "components/social/trade-rows.tsx": { draws: "TradePicture", surface: "the small pictures in a trade's row" },
+  "components/social/waiting-on-you.tsx": { draws: "TradeRow", surface: "the small pictures in a request's row" },
+  "components/social/your-requests.tsx": { draws: "RequestPicture", surface: "the small pictures in your own requests" },
+  "components/commanders/strategy-ideas.tsx": { draws: "Groups", surface: "the commander page's strategies" },
+  "components/decks/guided/guided-sheet.tsx": { draws: "IdeaCard", surface: "the strategies a build starts from" },
+  "components/decks/guided/guided-result-view.tsx": { draws: "GamePlan", surface: "a finished build's How it plays" },
+  "components/decks/precons/upgrade/result-view.tsx": { draws: "Swap", surface: "Upgrade this precon's swaps" },
+  "components/decks/update-entry.tsx": { draws: "UpdateDiff", surface: "a deck import's changes" },
+  "components/decks/token-deck-box.tsx": { draws: "TokenMakers", surface: "a token's In this deck" },
+};
+
+/** True when some element named `tag` sits inside a `HoverPreviewProvider` element in this file. */
+export function drawnUnderProvider(src: string, tag: string): boolean {
+  const file = ts.createSourceFile("mount.tsx", src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let found = false;
+  const visit = (node: ts.Node, under: boolean) => {
+    if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && under && node.tagName.getText(file) === tag) found = true;
+    const inside = under || (ts.isJsxElement(node) && node.openingElement.tagName.getText(file) === "HoverPreviewProvider");
+    ts.forEachChild(node, (child) => visit(child, inside));
+  };
+  visit(file, false);
+  return found;
+}
+
+describe("a hover preview has a provider to draw in", () => {
+  it("tells an element inside a provider from one beside it", () => {
+    expect(drawnUnderProvider("const A = () => <HoverPreviewProvider><ul><Row /></ul></HoverPreviewProvider>;", "Row")).toBe(true);
+    expect(drawnUnderProvider("const A = () => <><HoverPreviewProvider><p /></HoverPreviewProvider><Row /></>;", "Row")).toBe(false);
+  });
+
+  for (const [path, { draws, surface }] of Object.entries(MOUNTED_BY)) {
+    it(`mounts one over ${surface}`, () => {
+      expect(drawnUnderProvider(readFileSync(join(SRC, path), "utf8"), draws)).toBe(true);
+    });
+  }
 });

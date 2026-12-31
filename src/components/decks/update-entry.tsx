@@ -31,6 +31,7 @@ import { useWindowTop } from "../ui/scroll-reset";
 import { GhostButton, PrimaryButton } from "../ui/button";
 import { Crown } from "../ui/crown";
 import { SegmentedSwitch } from "../ui/segmented-switch";
+import { HoverPreviewProvider } from "./hover-preview";
 import { UpdateDiff } from "./update-diff";
 import { usePendingPush } from "../shell/pending-push";
 import { captureEngagement } from "../../lib/analytics/posthog";
@@ -259,14 +260,16 @@ export function UpdateEntry({ deckId, deckName, bodySize }: { deckId: string; de
 
   if (step?.kind === "diff") {
     return (
-      <UpdateDiff
-        preview={step.preview}
-        bodySize={bodySize}
-        applying={applying}
-        onApply={(keep) => apply(keep, step.preview.lockedOut ?? [])}
-        onCancel={() => router.push(`/decks/${deckId}`)}
-        onImportAsNew={() => nav.go("/decks/import")}
-      />
+      <HoverPreviewProvider>
+        <UpdateDiff
+          preview={step.preview}
+          bodySize={bodySize}
+          applying={applying}
+          onApply={(keep) => apply(keep, step.preview.lockedOut ?? [])}
+          onCancel={() => router.push(`/decks/${deckId}`)}
+          onImportAsNew={() => nav.go("/decks/import")}
+        />
+      </HoverPreviewProvider>
     );
   }
 

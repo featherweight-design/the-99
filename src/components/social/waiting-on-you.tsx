@@ -9,6 +9,7 @@
 //
 // An answer turns its row into a receipt FOR THE VISIT: the action revalidates `/friends`, so the answered ask leaves
 // the server's rows at once, and the receipt is held here (`receipts`) in the place the row had, never stored.
+import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { mayHaveEarned } from "../../lib/rewards/signal";
 import Link from "next/link";
@@ -192,6 +193,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
         <BandText text={w.head(waiting.length)} />
       </h2>
       <div ref={root} className="flex flex-col">
+      <HoverPreviewProvider>
       <ul ref={listRef} className="m-0 flex list-none flex-col p-0">
         {shown.map((item, index) =>
           item.kind === "receipt" ? (
@@ -213,6 +215,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
           ),
         )}
       </ul>
+      </HoverPreviewProvider>
       {/* "Show all N" names what the head counts: the rows still waiting, never the visit's receipts. Every hidden row is
           one (a receipt holds a place its row had among the shown five). */}
       <ShowAllFooter hidden={placed.length - shown.length} total={waiting.length} onExpand={expand} />
@@ -235,6 +238,7 @@ function Picture({ imageUri, friend, fan = [], className = "" }: {
   imageUri: string | null; friend: { displayName: ThirdPartyName; commander: { artCropUri: string | null } | null };
   fan?: readonly { oracleId: string; imageUri: string | null }[]; className?: string;
 }) {
+  const hover = usePreviewRow(imageUri);
   return (
     <span aria-hidden className={`relative h-[64px] w-[46px] ${className}`}>
       {fan.filter((b) => b.imageUri).slice(0, 2).map((b, i) => (
@@ -243,7 +247,7 @@ function Picture({ imageUri, friend, fan = [], className = "" }: {
       )).reverse()}
       {/* Positioned, so the first card sits over the fan drawn before it. */}
       {imageUri ? (
-        <FadingImg src={imageUri} alt="" className="relative block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
+        <FadingImg src={imageUri} alt="" {...hover} className="relative block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
       ) : (
         <span className="relative block h-[64px] w-[46px] rounded-[3px] bg-[color:var(--surface-sunken)]" />
       )}

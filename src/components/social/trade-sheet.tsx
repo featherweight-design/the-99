@@ -11,8 +11,12 @@ import Link from "next/link";
 import { PendingReporter } from "../shell/pending-reporter";
 import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { TradePrint } from "../../lib/social/trade-print";
+import { PrintChooser, PrintLine } from "./trade-printing";
 import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
 import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+import { HoverPreviewProvider } from "../decks/hover-preview";
+import { pullOrder } from "../../lib/social/trade-order";
 import { DeckSearchField } from "../decks/deck-filter-column";
 import { TilePrice } from "./tile-price";
 import { matchesSearch } from "../../lib/collection/browse";
@@ -39,7 +43,7 @@ import { tradeCopy as t } from "../../lib/copy/trades";
 import { SheetLine } from "./sheet-line";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { tradeDay } from "../../lib/social/when";
-import { TRADE_DAYS, TRADE_SIDE_MAX, roundDiff } from "../../lib/social/trade-rules";
+import { TRADE_DAYS, TRADE_SIDE_MAX, printKey } from "../../lib/social/trade-rules";
 import type { OfferedTo, PromisedTo, TradeCard, TradeListRow, TradePrices, TradeView, YesCard } from "../../lib/social/trade-reads";
 import { dropTrade, keptStands, tradeKey } from "../../lib/social/trade-session";
 import { dropReads, keptRead, readAgain } from "../../lib/session/session-reads";
@@ -86,6 +90,8 @@ type Compose = {
   wanted: { them: readonly string[]; you: readonly string[] };
   /** Make it a trade: the Yes card, which stays on the reader's side (the picker cannot take it out). */
   agreed?: string;
+  /** The printing picked for a card, or the one the offer being changed already named; one map per side. */
+  prints?: { them?: Readonly<Record<string, TradePrint>>; you?: Readonly<Record<string, TradePrint>> };
 };
 
 const NO_QUERY = { them: "", you: "" };
@@ -105,6 +111,22 @@ const RING = "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--
 const CHIP = "inline-flex h-[22px] min-w-0 items-center gap-[3px] rounded-[4px] px-[4px] font-sans text-[10.5px] min-[375px]:text-[11px] font-medium";
 const MUTED = "text-[color:var(--fg-muted)] bg-[color-mix(in_oklab,var(--fg-muted)_12%,transparent)]";
 const PROMISED_WASH = "bg-[color:color-mix(in_oklab,var(--fg-muted)_10%,transparent)]";
+
+/** The printings an offer already names, for a change to it to start from. A card that is gone starts with none. */
+function printsOn(cards: readonly TradeCard[], gone: readonly string[]): Record<string, TradePrint> {
+  return Object.fromEntries(cards.flatMap((c) => (c.print && !gone.includes(c.oracleId)
+    ? [[c.oracleId, { ...c.print, key: printKey(c.print.setCode, c.print.number, c.print.finish), imageUri: c.imageUri, cents: c.cents ?? null }]] : [])));
+}
+
+/** The printings to choose from, led by the one on the offer when its owner's list does not have it. */
+const withPicked = (prints: readonly TradePrint[], picked: TradePrint | undefined): readonly TradePrint[] =>
+  (picked && !prints.some((p) => p.key === picked.key) ? [picked, ...prints] : prints);
+
+/** The same card in the same printing; an offer from before printings were named matches by card. */
+function sameCard(a: TradeCard, b: TradeCard): boolean {
+  if (a.oracleId !== b.oracleId) return false;
+  return !a.print || !b.print || (a.print.setCode === b.print.setCode && a.print.number === b.print.number && a.print.finish === b.print.finish);
+}
 
 export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares, sharing = true, onShared, offered, promised, asked, prices, ready = true, onNeedPicker, onUnread, onClose, onLeave = onClose, onOpen, back }: {
   friend: OtherSide;
@@ -212,7 +234,20 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
     if (view) for (const c of [...view.cards.theirs, ...view.cards.yours, ...(view.cards.previous?.theirs ?? []), ...(view.cards.previous?.yours ?? [])]) m.set(c.oracleId, c);
     return m;
   }, [theirSpares, yourSpares, view, yesCard]);
-  const cents = useMemo(() => ({ ...prices.cents, ...(view?.prices.cents ?? {}) }), [prices, view]);
+  // The printing on the trade: the one picked, else the first of its line's. Its art and price are the card's here.
+  const spareOf = (side: "them" | "you", id: string) => (side === "them" ? theirSpares : yourSpares).find((l) => l.oracleId === id);
+  const printOf = (side: "them" | "you", id: string) => compose?.prints?.[side]?.[id] ?? spareOf(side, id)?.prints?.[0];
+  // What there is to choose from: the holder's printings, with the one already on the offer where their list leaves it out.
+  const choicesOf = (side: "them" | "you", id: string): readonly TradePrint[] => withPicked(spareOf(side, id)?.prints ?? [], compose?.prints?.[side]?.[id]);
+  const drawnAs = (side: "them" | "you", id: string): TradeCard => {
+    const card = cardsById.get(id) ?? { oracleId: id, name: "", imageUri: null, typeLine: "" };
+    const p = printOf(side, id);
+    // Only this offer's own facts: a mark the offer being changed carried says nothing about the new one.
+    const { another: _another, print: _print, cents: _cents, ...bare } = card;
+    return p ? { ...bare, imageUri: p.imageUri ?? bare.imageUri, cents: p.cents, ...(p.setCode ? { print: p } : {}) } : bare;
+  };
+  const [choosing, setChoosing] = useState<{ side: "them" | "you"; id: string } | null>(null);
+  const cents = { ...prices.cents, ...(view?.prices.cents ?? {}) };
   const boxPrices: TradePrices = { store: view?.prices.store ?? prices.store, cents, dated: view?.prices.dated ?? prices.dated };
 
   async function reload(id: string) {
@@ -252,10 +287,13 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
 
   const send = () => {
     if (!compose) return;
-    const sides = { theirs: compose.theirs, yours: compose.yours };
+    const keys = (side: "them" | "you", ids: readonly string[]) => Object.fromEntries(ids.flatMap((id) => { const p = printOf(side, id); return p ? [[id, p.key]] : []; }));
+    const prints = { theirs: keys("them", compose.theirs), yours: keys("you", compose.yours) };
+    const named = Object.keys(prints.theirs).length + Object.keys(prints.yours).length > 0;
+    const sides = { theirs: compose.theirs, yours: compose.yours, ...(named ? { prints } : {}) };
     if (compose.mode === "draft" || compose.mode === "askBack") {
-      const art = (id: string | undefined) => (id ? cardsById.get(id)?.imageUri ?? null : null);
-      const pictures = { theirs: art(sides.theirs[0]), yours: art(sides.yours[0]) };
+      const art = (side: "them" | "you", id: string | undefined) => (id ? drawnAs(side, id).imageUri : null);
+      const pictures = { theirs: art("them", sides.theirs[0]), yours: art("you", sides.yours[0]) };
       const from = compose.mode === "askBack" ? fromRequestId : null;
       void press("send", () => proposeTradeAction(friend.publicId, sides, from), (out) => { captureEngagement("feature_used", { feature: "trade" }); dropReads("trade-sheet:"); setSent({ id: String(out.id), ...pictures }); setCompose(null); });
     } else if (view) {
@@ -265,8 +303,13 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   };
   const startCounter = (mode: "counterDraft" | "revise") => {
     if (!view) return;
+    // A gone card with another printing to spare opens its choices at once; nothing is put in its place without a press.
+    const anotherOf = (side: "them" | "you", cs: readonly TradeCard[]) => cs.filter((c) => c.another && view.gone.includes(c.oracleId)).map((c) => ({ side, id: c.oracleId }))[0];
+    const gone = anotherOf("them", view.cards.theirs) ?? anotherOf("you", view.cards.yours);
     const ids = (cs: readonly TradeCard[]) => cs.map((c) => c.oracleId).filter((id) => !view.gone.includes(id));
-    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: "them", query: NO_QUERY, wanted: NO_WANTED });
+    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: gone?.side ?? "them", query: NO_QUERY, wanted: NO_WANTED,
+      prints: { them: printsOn(view.cards.theirs, view.gone), you: printsOn(view.cards.yours, view.gone) } });
+    if (gone) setChoosing(gone);
   };
 
   // The box's state and cards.
@@ -276,48 +319,50 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
   let fromThem: BoxCard[] = [];
   let fromYou: BoxCard[] = [];
   let was: { them: number | null; you: number | null; day: string } | null = null;
-  const build = (current: readonly string[], previous: readonly string[] | null, gone: readonly string[]): BoxCard[] => {
-    const card = (id: string): TradeCard => cardsById.get(id) ?? { oracleId: id, name: "", imageUri: null, typeLine: "" };
-    if (!previous) return current.map((id) => ({ ...card(id), gone: gone.includes(id) || undefined, agreed: id === compose?.agreed || undefined }));
-    const { added, removed } = roundDiff(current, previous);
+  const build = (current: readonly TradeCard[], previous: readonly TradeCard[] | null, gone: readonly string[]): BoxCard[] => {
+    const isGone = (c: TradeCard) => gone.includes(c.oracleId) || undefined;
+    if (!previous) return current.map((c) => ({ ...c, gone: isGone(c), agreed: c.oracleId === compose?.agreed || undefined }));
+    // The same card in another printing is a change too: the one that came in, and the one that went out.
     return [
-      ...current.map((id) => ({ ...card(id), change: added.includes(id) ? "added" as const : undefined, gone: gone.includes(id) || undefined })),
-      ...removed.map((id) => ({ ...card(id), change: "removed" as const })),
+      ...current.map((c) => ({ ...c, change: previous.some((p) => sameCard(p, c)) ? undefined : "added" as const, gone: isGone(c) })),
+      ...previous.filter((p) => !current.some((c) => sameCard(p, c))).map((p) => ({ ...p, change: "removed" as const })),
     ];
   };
-  // Order (addendum many-cards C3): composing, the newest pick first; reading, the stored order. Marked cards lead either way.
+  // Order (addendum many-cards C3): composing, the newest pick first; reading, the order a collection is kept in (`pullOrder`). Marked cards lead either way.
   const arranged = (list: BoxCard[]) => {
     const marked = (c: BoxCard) => c.change !== undefined || c.gone || c.agreed;
     return [...list.filter(marked), ...list.filter((c) => !marked(c))];
   };
-  const marks = (current: readonly string[], previous: readonly string[] | null, gone: readonly string[]) => {
+  const marks = (current: readonly TradeCard[], previous: readonly TradeCard[] | null, gone: readonly string[]) => {
     // A pick appends to the side, so composing reads it back to front.
-    return arranged(build(compose ? [...current].reverse() : current, previous, gone));
+    const built = build(compose ? [...current].reverse() : current, previous, gone);
+    return arranged(compose ? built : pullOrder(built));
   };
-  const priced = (ids: readonly string[]) => {
-    const s = sideSum(ids.map((id) => ({ oracleId: id, name: "", imageUri: null, typeLine: "" })), cents);
+  const priced = (on: readonly TradeCard[]) => {
+    const s = sideSum(on, cents);
     return s.priced ? s.cents : null;
   };
   if (compose) {
     // A counter or a revision marks its changes against the offer it replaces; a draft has none.
     const base = draft || !view ? null : view.cards;
-    fromThem = marks(compose.theirs, base ? base.theirs.map((c) => c.oracleId) : null, []);
-    fromYou = marks(compose.yours, base ? base.yours.map((c) => c.oracleId) : null, []);
-    if (base && view) was = { them: priced(base.theirs.map((c) => c.oracleId)), you: priced(base.yours.map((c) => c.oracleId)), day: tradeDay(new Date(view.offeredAt), timeZone) };
+    fromThem = marks(compose.theirs.map((id) => drawnAs("them", id)), base ? base.theirs : null, []);
+    fromYou = marks(compose.yours.map((id) => drawnAs("you", id)), base ? base.yours : null, []);
+    if (base && view) was = { them: priced(base.theirs), you: priced(base.yours), day: tradeDay(new Date(view.offeredAt), timeZone) };
   } else if (view) {
     const prev = view.status === "open" ? view.cards.previous : null;
-    fromThem = marks(view.cards.theirs.map((c) => c.oracleId), prev ? prev.theirs.map((c) => c.oracleId) : null, view.gone);
-    fromYou = marks(view.cards.yours.map((c) => c.oracleId), prev ? prev.yours.map((c) => c.oracleId) : null, view.gone);
-    if (prev) was = { them: priced(prev.theirs.map((c) => c.oracleId)), you: priced(prev.yours.map((c) => c.oracleId)), day: view.previousAt ? tradeDay(view.previousAt, timeZone) : "" };
+    fromThem = marks(view.cards.theirs, prev ? prev.theirs : null, view.gone);
+    fromYou = marks(view.cards.yours, prev ? prev.yours : null, view.gone);
+    if (prev) was = { them: priced(prev.theirs), you: priced(prev.yours), day: view.previousAt ? tradeDay(view.previousAt, timeZone) : "" };
   }
   const title = <PersonText text={t.sheet.title(name)} />;
   // A new trade is its picker, so it waits for the spares whole; a trade being read is drawn as its row counts it.
   const shapes = !view && !sent ? (compose ? (ready ? null : { theirs: compose.theirs.length, yours: compose.yours.length })
-    : loaded ? null : { theirs: open.kind === "trade" ? open.row?.theirs.length : undefined, yours: open.kind === "trade" ? open.row?.yours.length : undefined }) : null;
+    : loaded ? null : { theirs: open.kind === "trade" ? open.row?.theirs.length : undefined, yours: open.kind === "trade" ? open.row?.yours.length : undefined, yoursFirst: open.kind === "trade" && open.row !== undefined && open.row.status === "accepted" }) : null;
 
   return (
     <ModalChrome title="" titleNode={title} pendingName={undefined} closeLabel={t.sheet.close} closeHeld={busy !== null} onClose={onClose} width={640} back={sent ? undefined : back} backLabel={cardSheetCopy.back.kinds.trade} backKind={cardSheetCopy.back.kinds.trade}
       eyebrow={t.feed.kicker} stand>
+      <HoverPreviewProvider waitForMove className="flex grow flex-col">
       <div data-testid="trade-sheet" className="flex grow flex-col px-[14px] pb-[22px] pt-[12px] md:px-[18px] md:pb-[18px]">
         {sent ? (
           <Sent friend={friend} theirs={sent.theirs} yours={sent.yours} onDone={onClose} onOpen={() => { const id = sent.id; setSent(null); onOpen({ kind: "trade", id }); }} />
@@ -340,6 +385,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
                 const key = side === "them" ? "theirs" : "yours";
                 setCompose({ ...compose, [key]: compose[key].filter((x) => x !== id) });
               } : undefined}
+              onPrint={compose ? (side, id) => (choicesOf(side, id).length > 1 ? () => setChoosing({ side, id }) : undefined) : undefined}
               onKeepTheirs={() => setCompose(null)}
               onAnswer={(a: Answer) => view && void press(a, () => answerTradeAction(view.id, view.round, view.offeredAt, a), () => captureEngagement("feature_used", { feature: "trade" }))}
               onCounter={() => startCounter(view?.state === "lookYours" ? "revise" : "counterDraft")}
@@ -361,12 +407,27 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
             <SheetLine line={refused ? { id: refused.id, text: t.failed[refused.which] } : null} />
             {compose && !ready ? <TradePickerLoading /> : compose ? (
               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} decks={decks} yourSpares={yourSpares} sharing={sharing} onShared={onShared} prices={boxPrices}
-                offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onLeave} />
+                offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onLeave} onChoose={(id) => setChoosing({ side: compose.side, id })} />
             ) : null}
           </>
         )}
       </div>
+      </HoverPreviewProvider>
       {toast.node}
+      {compose && choosing && choicesOf(choosing.side, choosing.id).length ? (() => {
+        const { side, id } = choosing;
+        const key = side === "them" ? "theirs" : "yours";
+        const line = spareOf(side, id);
+        const inTrade = compose[key].includes(id);
+        return (
+          <PrintChooser cardName={shortName(line?.name ?? "")} eyebrow={side === "them" ? <PersonText text={t.side.them(name)} /> : t.side.you}
+            prints={choicesOf(side, id)} picked={printOf(side, id)?.key ?? ""} action={inTrade ? t.printing.use : t.printing.add} onClose={() => setChoosing(null)}
+            onPick={(p) => {
+              setCompose({ ...compose, [key]: inTrade ? compose[key] : [...compose[key], id], prints: { ...compose.prints, [side]: { ...compose.prints?.[side], [id]: p } } });
+              setChoosing(null);
+            }} />
+        );
+      })() : null}
     </ModalChrome>
   );
 }
@@ -406,7 +467,7 @@ function ShareFirst({ friend, onShared }: { friend: OtherSide; onShared?: () => 
   );
 }
 
-function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, sharing, onShared, prices, offered, promised, asked, exclude, onOpen, onLeave }: {
+function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, sharing, onShared, prices, offered, promised, asked, exclude, onOpen, onLeave, onChoose }: {
   friend: OtherSide; compose: Compose; setCompose: (c: Compose) => void; prices: TradePrices;
   theirSpares: readonly SpareBrowseLine[]; decks: readonly DeckRef[]; yourSpares: readonly FriendSpareLine[];
   sharing: boolean; onShared?: () => void | Promise<boolean>;
@@ -415,6 +476,8 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
   exclude: string | null; onOpen: (next: TradeOpen) => void;
   /** Closes the sheet: a promise popover's Open › leaves for Request history. */
   onLeave: () => void;
+  /** Opens the printings of a card that has more than one. */
+  onChoose: (oracleId: string) => void;
 }) {
   const name = friend.displayName;
   const [popOpen, setPopOpen] = useState<string | null>(null);
@@ -479,6 +542,7 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
     if (line && allPromised(line)) return;
     const key = side === "them" ? "theirs" : "yours";
     const now = compose[key];
+    if (!now.includes(id) && now.length < TRADE_SIDE_MAX && withPicked(line?.prints ?? [], compose.prints?.[side]?.[id]).length > 1) return onChoose(id);
     const next = now.includes(id) ? now.filter((x) => x !== id) : now.length >= TRADE_SIDE_MAX ? now : [...now, id];
     setCompose({ ...compose, [key]: next });
   };
@@ -596,7 +660,14 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
                   const kind = theirWhy(line);
                   const why = kind ? t.wantedWhy[kind] : undefined;
                   const also = side === "you" ? alsoIn(line.oracleId) : [];
-                  const price = cents[line.oracleId] ?? null;
+                  const picks = withPicked(line.prints ?? [], compose.prints?.[side]?.[line.oracleId]);
+                  const many = picks.length > 1 ? picks : null;
+                  const onTrade = inTrade ? compose.prints?.[side]?.[line.oracleId] ?? picks[0] : undefined;
+                  // One printing is the card's own; of several, the first stands until one is on the trade.
+                  const face = onTrade ?? picks[0];
+                  const version = many && onTrade ? onTrade : null;
+                  const art = face?.imageUri ?? line.imageUri;
+                  const price = face ? face.cents : cents[line.oracleId] ?? null;
                   const figure = price === null ? undefined : formatCents(price);
                   const locked = allPromised(line);
                   // C5: on the friend's side, a Yes that went only to the reader reads Accepted; anyone else's, Promised.
@@ -628,9 +699,9 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
                   return (
                     <li key={line.oracleId} data-testid="trade-pick-tile" className="flex min-w-0 flex-col">
                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
-                      <TradeCardPress card={line} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""} ${locked ? "![border-style:dashed] !border-[color:var(--border-dashed)]" : ""}`}>
+                      <TradeCardPress card={{ ...line, imageUri: art }} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""} ${locked ? "![border-style:dashed] !border-[color:var(--border-dashed)]" : ""}`}>
                         {/* Every copy promised (K8 O1): the art keeps full strength, greyed, inside a dashed edge; the Promised label says why. */}
-                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "grayscale" : ""}`} /> : (
+                        {art ? <HydratedImg eager={i < 6} src={art} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "grayscale" : ""}`} /> : (
                           <span className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${locked ? "text-[color:var(--fg-muted)] line-through" : "text-[color:var(--fg-body)]"}`}>{line.name}</span>
                         )}
                         <TilePrice cents={price} />
@@ -656,6 +727,12 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
                           {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}{free !== null ? <span data-testid="trade-pick-free" className="font-mono text-[10.5px] font-normal text-[color:var(--fg-faint)]">{t.free(free)}</span> : null}</>}
                         </button>
                       )}
+                      {/* A choice of printing: how many, then the one on the trade, on the same line so adding it moves nothing. */}
+                      {many && !locked ? (
+                        <span className="mt-[6px] flex h-[16px] min-w-0 items-center">
+                          {version ? <PrintLine print={version} cardName={line.name} onPress={() => onChoose(line.oracleId)} /> : <span className="font-mono text-[11px] leading-[1.3] text-[color:var(--fg-muted)]">{t.printing.printings(many.length)}</span>}
+                        </span>
+                      ) : null}
                       {theirChips.length > (notLegal ? 1 : 0) || (notLegal && !chips.length) ? (
                         // W2: the friend's side draws its chips the full tile width, with no spacer beside them.
                         <div aria-hidden data-testid="trade-pick-chips" className="relative mt-[6px] flex min-w-0 gap-[4px]">{theirChips}</div>

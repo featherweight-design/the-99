@@ -154,8 +154,7 @@ export type DiffRowCard = {
    * it has always had.
    */
   shortfall?: number;
-  /** Review page only: the art the hover preview shows. The update flow passes
-   *  none and mounts no `HoverPreviewProvider`, so its rows stay inert. */
+  /** The art the hover preview shows, on the review page and in the update flow. */
   imageUri?: string | null;
 };
 

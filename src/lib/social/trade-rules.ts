@@ -9,6 +9,8 @@
  * marks, or a Rescind.
  */
 
+import { isFinish, type Finish } from "../collection/key";
+
 /** The whole trade's clock, from the first offer (D6). A counter never resets it. */
 export const TRADE_DAYS = 14;
 /** At most this many cards on each side of one offer: a bound on what one press can write and push. */
@@ -238,8 +240,11 @@ export function canAct(t: TradeFacts, viewerId: string, action: TradeAction, now
   }
 }
 
-/** One side of an offer: the oracle ids of the cards on it. */
-export type TradeSides = { theirs: readonly string[]; yours: readonly string[] };
+/** An offer's two sides: the oracle ids of the cards on each, and the printing named for a card where there is one (`printKey`). */
+export type TradeSides = {
+  theirs: readonly string[]; yours: readonly string[];
+  prints?: { theirs: Readonly<Record<string, string>>; yours: Readonly<Record<string, string>> };
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -252,9 +257,10 @@ export const isSeenAt = (v: unknown): v is string => typeof v === "string" && v.
 /**
  * An offer's sides as a press sends them, mended or refused before any read: each side a set of distinct oracle ids
  * (a repeat collapses, one copy each, D3), both sides at least one card (D2), neither past `TRADE_SIDE_MAX`, and no
- * card on both sides (a card for itself). Returns null for anything else, a malformed id included.
+ * card on both sides (a card for itself). Returns null for anything else, a malformed id included. `prints` names the
+ * printing picked for a card, by `printKey`; it is optional, since an older open tab sends the cards alone.
  */
-export function cleanSides(v: unknown): { theirs: string[]; yours: string[] } | null {
+export function cleanSides(v: unknown): TradeSides | null {
   if (typeof v !== "object" || v === null) return null;
   const side = (x: unknown): string[] | null => {
     if (!Array.isArray(x) || x.length === 0 || x.length > TRADE_SIDE_MAX * 2) return null;
@@ -265,7 +271,50 @@ export function cleanSides(v: unknown): { theirs: string[]; yours: string[] } | 
   const theirs = side((v as { theirs?: unknown }).theirs);
   const yours = side((v as { yours?: unknown }).yours);
   if (!theirs || !yours || theirs.some((id) => yours.includes(id))) return null;
-  return { theirs, yours };
+  const prints = (v as { prints?: unknown }).prints;
+  if (prints === undefined) return { theirs, yours };
+  if (typeof prints !== "object" || prints === null) return null;
+  const picked = { theirs: cleanPrints((prints as { theirs?: unknown }).theirs, theirs), yours: cleanPrints((prints as { yours?: unknown }).yours, yours) };
+  return picked.theirs && picked.yours ? { theirs, yours, prints: { theirs: picked.theirs, yours: picked.yours } } : null;
+}
+
+/** One side's picks, for the cards on it alone. Null when any is not a printing's key. */
+function cleanPrints(v: unknown, ids: readonly string[]): Record<string, string> | null {
+  if (v === undefined) return {};
+  if (typeof v !== "object" || v === null) return null;
+  const by = new Map(Object.entries(v).map(([id, key]) => [id.toLowerCase(), key as unknown]));
+  const out: Record<string, string> = {};
+  for (const id of ids) {
+    const key = by.get(id);
+    if (key === undefined) continue;
+    if (typeof key !== "string" || !parsePrintKey(key)) return null;
+    out[id] = key;
+  }
+  return out;
+}
+
+/** The printings changed before Update your collection writes: what came in, and what went out, by card. */
+export type PrintSwaps = { add: Record<string, string>; remove: Record<string, string> };
+
+/** The changes as posted, or null when they are not the app's. Nothing posted is no change. */
+export function cleanSwaps(v: unknown): PrintSwaps | null {
+  if (v === undefined || v === null) return { add: {}, remove: {} };
+  if (typeof v !== "object") return null;
+  const side = (x: unknown) => {
+    const ids = typeof x === "object" && x !== null ? Object.keys(x) : [];
+    return ids.length <= TRADE_SIDE_MAX && ids.every((id) => UUID.test(id)) ? cleanPrints(x, ids.map((id) => id.toLowerCase())) : null;
+  };
+  const add = side((v as { add?: unknown }).add);
+  const remove = side((v as { remove?: unknown }).remove);
+  return add && remove ? { add, remove } : null;
+}
+
+/** A holding's own key within a card: set, collector number and finish. */
+export const printKey = (setCode: string, number: string, finish: Finish) => `${setCode}|${number}|${finish}`;
+
+export function parsePrintKey(key: string): { setCode: string; number: string; finish: Finish } | null {
+  const [setCode, number, finish, ...rest] = key.length <= 80 ? key.split("|") : [];
+  return finish !== undefined && rest.length === 0 && isFinish(finish) ? { setCode, number, finish } : null;
 }
 
 /** A round set against the one it replaces: what a counter added and took out (the counter marks, S8 and T5). */

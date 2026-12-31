@@ -151,6 +151,17 @@ describe("the other presses", () => {
 
 // Confirm writes the reader's collection, so Sets, Settings, For you and Discover are as stale as after an upload.
 describe("confirming a trade and its Undo", () => {
+  it("hands on the printings the reader changed, and refuses ones that are not the app's", async () => {
+    m.confirmTrade.mockResolvedValue({ ok: false, reason: "gone" });
+    m.confirmTrade.mockClear();
+    const swaps = { add: { [T]: "cmm|5|foil" }, remove: {} };
+    await confirmTradeAction(T, swaps);
+    expect(m.confirmTrade).toHaveBeenCalledWith("user_1", T, swaps);
+    m.confirmTrade.mockClear();
+    expect(await confirmTradeAction(T, { add: { [T]: "cmm" } })).toEqual({ ok: false, reason: "gone" });
+    expect(m.confirmTrade).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["confirm", confirmTradeAction, m.confirmTrade],
     ["undo", undoTradeConfirmAction, m.undoTradeConfirm],

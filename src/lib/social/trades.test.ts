@@ -4,16 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../db", () => ({ db: { execute: vi.fn(), transaction: vi.fn() } }));
 vi.mock("./spares", () => ({ loadCommittedCopies: vi.fn(async () => ({})), loadFriendSpares: vi.fn(async () => []) }));
+vi.mock("./held-prints", async (orig) => ({ ...(await orig<typeof import("./held-prints")>()), loadHeldPrints: vi.fn(async () => new Map()) }));
 vi.mock("./access", () => ({ resolveFriend: vi.fn() }));
 vi.mock("./feed-write", () => ({ recordFeedItem: vi.fn(async () => true) }));
 
 import { db } from "../../db";
 import { resolveFriend } from "./access";
 import { recordFeedItem } from "./feed-write";
+import { loadHeldPrints, type HeldPrint } from "./held-prints";
 import { loadCommittedCopies, loadFriendSpares } from "./spares";
 import { TRADE_ROUND_MAX, tradeOpenFloor } from "./trade-rules";
 import {
-  answerTrade, answerTradeQuery, clearTradeQuery, counterQuery, counterTrade, markTradedQuery, proposeInsertQuery, proposeTrade,
+  answerTrade, answerTradeQuery, clearTradeQuery, counterQuery, counterTrade, markTradedQuery, readGone, proposeInsertQuery, proposeTrade,
   rescindTradeQuery, reviseRoundQuery, reviseTrade, roundInsertQuery, sidesOf, storedCards, tradeCapQuery, tradeHeadQuery,
   tradeLockQuery, withdrawTrade, withdrawTradeQuery, rescindTrade, markTraded, clearTrade,
 } from "./trades";
@@ -66,9 +68,9 @@ describe("the statements, aliased and qualified", () => {
     const { q, params } = render(proposeInsertQuery("v", "f", [{ side: "proposer", oracleId: A }, { side: "recipient", oracleId: B }], null, NOW));
     expect(q).toContain('insert into "trades" (proposer_user_id, recipient_user_id, offered_by_user_id, round, from_request_id, created_at)');
     expect(q).toContain('insert into "trade_rounds" (trade_id, round, offered_at) select t.id, 1,');
-    expect(q).toContain("(values ($7, $8::uuid), ($9, $10::uuid)) as v(side, oracle_id)");
+    expect(q).toContain("(values ($7, $8::uuid, $9::text, $10::text, $11::text, $12::uuid), ($13, $14::uuid, $15::text, $16::text, $17::text, $18::uuid)) as v(side, oracle_id, set_code, collector_number, finish, scryfall_id)");
     expect(params.slice(0, 3)).toEqual(["v", "f", "v"]);
-    expect(params.slice(6)).toEqual(["proposer", A, "recipient", B]);
+    expect(params.slice(6)).toEqual(["proposer", A, null, null, null, null, "recipient", B, null, null, null, null]);
   });
 
   it("a counter: the non-author, open, unexpired, at the round seen, below the cap", () => {
@@ -189,8 +191,19 @@ beforeEach(() => {
   vi.mocked(recordFeedItem).mockClear();
   vi.mocked(resolveFriend).mockResolvedValue("f");
   vi.mocked(loadCommittedCopies).mockReset().mockResolvedValue({});
+  vi.mocked(loadHeldPrints).mockReset().mockResolvedValue(new Map());
   allSpare();
 });
+
+/** A holding, as `loadHeldPrints` answers it. */
+const held = (setCode: string, over: Partial<HeldPrint> = {}): HeldPrint => ({
+  key: `${setCode}|1|nonfoil`, setCode, setName: setCode.toUpperCase(), number: "1", finish: "nonfoil", imageUri: null, scryfallId: null, kept: false, ...over,
+});
+/** Who holds what: the friend's cards and the viewer's, by oracle id. */
+function holdings(friend: Record<string, HeldPrint[]>, mine: Record<string, HeldPrint[]> = {}) {
+  vi.mocked(loadHeldPrints).mockImplementation(async (_viewer, holder, ids) =>
+    new Map(Object.entries(holder === "f" ? friend : mine).filter(([id]) => ids.includes(id))));
+}
 
 describe("proposeTrade", () => {
   const SIDES = { theirs: [A], yours: [B] };
@@ -314,6 +327,61 @@ describe("proposeTrade", () => {
     expect(await proposeTrade("v", "nope", SIDES, null, NOW)).toEqual({ ok: false, reason: "not-friend" });
     expect(await proposeTrade("v", PF, SIDES, "nope", NOW)).toEqual({ ok: false, reason: "gone" });
     expect(db.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe("the printing on an offer (P1 to P4)", () => {
+  const propose = async (sides: Parameters<typeof proposeTrade>[2]) => {
+    vi.mocked(db.execute).mockResolvedValueOnce({ rows: [{ public_id: PV }] } as never);
+    const tx = txAnswering((q) => (q.includes("sfl") ? LINKS : q.startsWith("with t as") ? { rows: [{ id: T }] } : { rows: [] }));
+    const out = await proposeTrade("v", PF, sides, null, NOW);
+    const insert = tx.execute.mock.calls.map((c) => render((c as unknown as [SQL])[0])).find((r) => r.q.startsWith("with t as"));
+    return { out, cards: insert?.params.slice(6) };
+  };
+
+  it("stores the one picked, and for a card with no pick the first its holder has", async () => {
+    holdings({ [A]: [held("cmm"), held("mh2")] }, { [B]: [held("roe"), held("uma")] });
+    const { cards } = await propose({ theirs: [A], yours: [B], prints: { theirs: { [A]: "mh2|1|nonfoil" }, yours: {} } });
+    expect(cards).toEqual(["proposer", B, "roe", "1", "nonfoil", null, "recipient", A, "mh2", "1", "nonfoil", null]);
+  });
+
+  it("refuses a pick its holder has no copy of, and never puts another in its place", async () => {
+    holdings({ [A]: [held("cmm")] }, { [B]: [held("roe")] });
+    const { out, cards } = await propose({ theirs: [A], yours: [B], prints: { theirs: { [A]: "mh2|1|nonfoil" }, yours: {} } });
+    expect(out).toEqual({ ok: false, reason: "not-spare" });
+    expect(cards).toBeUndefined();
+  });
+
+  it("refuses a friend's copy their deck uses while they have another, and takes the reader's own", async () => {
+    const decked = held("mh2", { kept: true, deck: "Elves" });
+    holdings({ [A]: [held("cmm"), decked] }, { [B]: [held("roe"), decked] });
+    expect((await propose({ theirs: [A], yours: [B], prints: { theirs: { [A]: decked.key }, yours: {} } })).out).toEqual({ ok: false, reason: "not-spare" });
+    expect((await propose({ theirs: [A], yours: [B], prints: { theirs: {}, yours: { [B]: decked.key } } })).out).toEqual({ ok: true, id: T });
+  });
+
+  it("a counter that changes only the printing is a change; one that names the same printing is not", async () => {
+    holdings({ [A]: [held("cmm"), held("mh2")] }, { [C]: [held("roe")] });
+    const round = { rows: [
+      { side: "proposer", oracle_id: A, set_code: "cmm", collector_number: "1", finish: "nonfoil" },
+      { side: "recipient", oracle_id: C, set_code: "roe", collector_number: "1", finish: "nonfoil" },
+    ] };
+    const counter = (key: string) => {
+      vi.mocked(db.execute).mockResolvedValueOnce({ rows: [head()] } as never).mockResolvedValueOnce(round as never);
+      txAnswering((q) => (q.includes("sfl") ? LINKS : q.startsWith('update "trades" ctr') ? { rows: [{ id: T, round: 2 }] } : { rows: [] }));
+      return counterTrade("v", T, 1, SEEN, { theirs: [A], yours: [C], prints: { theirs: { [A]: key }, yours: {} } }, NOW);
+    };
+    expect(await counter("cmm|1|nonfoil")).toEqual({ ok: false, reason: "unchanged" });
+    expect(await counter("mh2|1|nonfoil")).toEqual({ ok: true, round: 2 });
+  });
+
+  it("a named printing its holder no longer has is gone, and says when they have another", async () => {
+    const viewer = { userId: "v", publicId: PV };
+    const friend = { userId: "f", publicId: PF };
+    const sides = { theirs: [A, B], yours: [C], prints: { theirs: { [A]: "cmm|1|nonfoil", [B]: "cmm|1|nonfoil" }, yours: {} } };
+    holdings({ [A]: [held("mh2")] });
+    const out = await readGone(viewer, friend, sides);
+    expect([...out.gone].sort()).toEqual([A, B].sort());
+    expect([...out.another]).toEqual([A]);
   });
 });
 

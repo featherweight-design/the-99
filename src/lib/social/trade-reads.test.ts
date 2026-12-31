@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../db", () => ({ db: { execute: vi.fn() } }));
 vi.mock("./spares", () => ({ loadCommittedCopies: vi.fn(async () => ({})), loadFriendSpares: vi.fn(async () => []), loadFriendSpareList: vi.fn() }));
+vi.mock("./held-prints", async (orig) => ({ ...(await orig<typeof import("./held-prints")>()), loadHeldPrints: vi.fn(async () => new Map()) }));
 vi.mock("./access", () => ({ resolveFriend: vi.fn(), loadFriend: vi.fn() }));
 vi.mock("../decks/price-query", () => ({ loadPrices: vi.fn() }));
 vi.mock("../decks/deck-need", () => ({ loadDecksNeeding: vi.fn(async () => ({ byCard: {}, decks: [] })) }));
@@ -17,6 +18,7 @@ import { loadPrices } from "../decks/price-query";
 import { isThirdPartyName } from "../person-name/brand";
 import { loadDecksNeeding } from "../decks/deck-need";
 import { loadFriend, resolveFriend } from "./access";
+import { loadHeldPrints } from "./held-prints";
 import { loadCommittedCopies, loadFriendSpareList, loadFriendSpares } from "./spares";
 import { deriveMyAsks, readShownAsks } from "./spare-requests";
 import { MAX_SPARES_BATCH } from "./client-rules";
@@ -63,6 +65,7 @@ beforeEach(() => {
   vi.mocked(loadFriendSpares).mockImplementation(async (receiver, ids) =>
     ids.map((id) => ({ oracleId: id, spare: 1, friend: { publicId: receiver === "v" ? PF : PV } })) as never);
   vi.mocked(loadCommittedCopies).mockResolvedValue({});
+  vi.mocked(loadHeldPrints).mockResolvedValue(new Map());
   vi.mocked(loadPrices).mockResolvedValue({ prices: new Map(), newestAsOf: null } as never);
   vi.mocked(loadDecksNeeding).mockResolvedValue({ byCard: {}, decks: [] });
 });
@@ -155,7 +158,7 @@ describe("loadTrade", () => {
       { round: 1, side: "proposer", oracle_id: A, name: "Arcane Signet", image_uri: null },
       { round: 1, side: "recipient", oracle_id: C, name: "Cultivate", image_uri: null },
       { round: 2, side: "proposer", oracle_id: A, name: "Arcane Signet", image_uri: null },
-      { round: 2, side: "recipient", oracle_id: B, name: "Brainstorm", image_uri: "b.jpg", type_line: "Instant" },
+      { round: 2, side: "recipient", oracle_id: B, name: "Brainstorm", image_uri: "b.jpg", type_line: "Instant", color_identity: ["U"], cmc: 1 },
     ]));
     const view = await loadTrade("v", T, "manapool", NOW);
     expect(view?.offeredAt).toBe(SEEN);
@@ -163,7 +166,7 @@ describe("loadTrade", () => {
     expect(view?.tradedAt).toBeNull();
     // Round 2 is the recipient's (the viewer's) own counter.
     expect(view?.state).toBe("yours");
-    expect(view?.cards.yours).toEqual([{ oracleId: B, name: "Brainstorm", imageUri: "b.jpg", typeLine: "Instant" }]);
+    expect(view?.cards.yours).toEqual([{ oracleId: B, name: "Brainstorm", imageUri: "b.jpg", typeLine: "Instant", colorIdentity: ["U"], cmc: 1 }]);
     expect(view?.cards.theirs.map((c) => c.oracleId)).toEqual([A]);
     expect(view?.cards.previous?.yours.map((c) => c.oracleId)).toEqual([C]);
     expect(view?.can.withdraw).toBe(true);
@@ -195,6 +198,23 @@ describe("loadTrade", () => {
     expect(view?.state).toBe("look");
     expect(view?.can.accept).toBe(false);
     expect(view?.can.decline).toBe(true);
+  });
+
+  it("draws the printing on the trade at its own price, and says when its owner has another to spare", async () => {
+    const SF = "8b6b8d7c-2f4e-4b1a-9a3e-1c2d3e4f5a6b";
+    exec.mockResolvedValueOnce(rows([head({ proposer_user_id: "f", recipient_user_id: "v" })]));
+    exec.mockResolvedValueOnce(rows([
+      { round: 1, side: "proposer", oracle_id: A, name: "Arcane Signet", image_uri: "cmm.jpg", set_code: "cmm", collector_number: "5", finish: "foil", scryfall_id: SF, set_name: "Commander Masters" },
+      { round: 1, side: "recipient", oracle_id: B, name: "Brainstorm", image_uri: null },
+    ]));
+    vi.mocked(loadHeldPrints).mockImplementation(async (_v, _h, ids) =>
+      new Map(ids.map((id) => [id, [{ key: "mh2|1|nonfoil", setCode: "mh2", setName: "MH2", number: "1", finish: "nonfoil" as const, imageUri: null, scryfallId: null, kept: false }]])));
+    vi.mocked(loadPrices).mockResolvedValue({ prices: new Map(), newestAsOf: null, named: new Map() } as never);
+    const view = await loadTrade("v", T, "manapool", NOW);
+    expect(view?.cards.theirs[0]).toMatchObject({ print: { setCode: "cmm", setName: "Commander Masters", number: "5", finish: "foil" }, cents: null, another: true });
+    expect(view?.gone).toEqual([A]);
+    expect(view?.cards.yours[0]).not.toHaveProperty("print");
+    expect(vi.mocked(loadPrices).mock.calls[0]).toEqual([[A, B], [], [SF], "manapool"]);
   });
 
   it("reads no spares for an ended trade, and draws bare totals when prices fail", async () => {

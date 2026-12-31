@@ -13,11 +13,14 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { HydratedImg } from "../ui/hydrated-art";
 import { held as heldMark, waiting } from "../ui/pending-mark";
+import { WarningMark } from "../ui/warning-mark";
 import { SteadyLabel } from "../ui/steady-label";
 import { CardDetailActionsContext, CardDetailTrigger, CardSet } from "../cards/card-detail-context";
 import { CopyLines } from "../copy-lines";
 import { PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
 import { formatCents } from "../../lib/decks/price";
+import { onSegmentKeys } from "../ui/segment-keys";
+import { startUnder } from "../ui/scroll-reset";
 import { priceCopy } from "../../lib/copy/price";
 import { storeCopy } from "../../lib/copy/store";
 import { STORE_INFO } from "../../lib/stores/info";
@@ -25,6 +28,8 @@ import { tradeCopy as t } from "../../lib/copy/trades";
 import type { SheetState, TradeStatus } from "../../lib/social/trade-rules";
 import type { TradeCard, TradePrices } from "../../lib/social/trade-reads";
 import { AnswerPresses, type Answer } from "./spare-answer";
+import { TilePrice } from "./tile-price";
+import { PrintLine } from "./trade-printing";
 
 /** A card as the box draws it: its counter mark, whether it stopped being spare, and Make it a trade's agreed card. */
 export type BoxCard = TradeCard & {
@@ -39,6 +44,10 @@ export type BoxCard = TradeCard & {
 /** The sheet's states (`sheetState`), and the three a press opens while the reader composes. */
 export type BoxState = SheetState | "draft" | "askBack" | "counterDraft" | "revise";
 /** `revise`: Counter on the reader's own offer while a card on it needs a look (lookYours), changing it in place. */
+/** Agreed, and not yet traded: the reader has cards to pull. */
+type Which = "them" | "you";
+
+export const yoursFirst = (state: BoxState) => state === "accepted" || state === "themMarked" || state === "youMarked";
 const COMPOSING: ReadonlySet<BoxState> = new Set(["draft", "askBack", "counterDraft", "revise"]);
 
 /** Which press is in flight, so it alone reads busy and every other press holds. */
@@ -47,6 +56,8 @@ export type BoxBusy = "send" | "yes" | "no" | "withdraw" | "rescind" | "mark" | 
 export type TradeBoxProps = {
   /** Composing: takes a card out of a side (the list's ×). Never offered for the agreed card or a taken-out one. */
   onRemove?: (side: "them" | "you", oracleId: string) => void;
+  /** Composing: opens the printings of a card there is a choice of, else answers nothing. */
+  onPrint?: (side: "them" | "you", oracleId: string) => (() => void) | undefined;
   friend: ThirdPartyName;
   state: BoxState;
   /** An ended trade's status, for its band. */
@@ -74,7 +85,7 @@ export type TradeBoxProps = {
 
 /** A card's width in the row (addendum many-cards C1): 64px, 78px from md. Where two (three from md) cannot fit, the cards narrow to fit them. */
 export const CARD_W = "w-[min(64px,calc((100%-8px)/2))] md:w-[min(78px,calc((100%-20px)/3))]";
-const LABEL = "font-mono text-[10px] font-medium uppercase tracking-[.12em] text-[color:var(--fg-faint)]";
+const LABEL = "font-sans text-[14px] font-semibold leading-[1.35] text-[color:var(--fg)]";
 const NOTE = "m-0 font-mono text-[11px] leading-[1.5]";
 export const CELL = "flex min-w-0 flex-col gap-[8px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
 const TILE = "relative block w-full overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
@@ -89,9 +100,20 @@ const PRESS_ROW = "flex min-h-[44px] flex-wrap items-center gap-x-[14px] gap-y-[
 /** A card's name in a sentence: the front face's. */
 export const shortName = (name: string) => name.split(" // ")[0].split(",")[0];
 
+/** Needs a look: what is gone and what to press, in the warning ink with its mark. */
+function LookLine({ children }: { children: ReactNode }) {
+  return <p data-testid="trade-look-line" className={`${LINE} flex gap-[7px] text-pretty !text-[color:var(--warning)]`}><WarningMark className="" /><span>{children}</span></p>;
+}
+
+/** A card's name as a tile draws it: the front face's, whole. */
+const shortFace = (name: string) => name.split(" // ")[0];
+
+/** A card's figure: its printing's own where one is on the trade, else the card's. */
+const centsOf = (c: TradeCard, cents: TradePrices["cents"]): number | null => (c.cents !== undefined ? c.cents : cents[c.oracleId] ?? null);
+
 /** A side's figures: the cards still on it, how many have a price, and their sum. */
 export function sideSum(cards: readonly TradeCard[], cents: TradePrices["cents"]) {
-  const priced = cards.map((c) => cents[c.oracleId] ?? null).filter((c): c is number => c !== null);
+  const priced = cards.map((c) => centsOf(c, cents)).filter((c): c is number => c !== null);
   return { n: cards.length, priced: priced.length, cents: priced.reduce((s, c) => s + c, 0) };
 }
 
@@ -105,20 +127,21 @@ export function TradeCardPress({ card, className, ariaLabel, as = "img", childre
   return <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} preview ariaLabel={ariaLabel} className={`cursor-pointer p-0 text-left ${className}`}>{children}</CardDetailTrigger>;
 }
 
-function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
+function Card({ card, reserve, large = false, cents = null }: { card: BoxCard; reserve: boolean; large?: boolean; cents?: number | null }) {
   const out = card.change === "removed" || card.gone;
   // A gone card is marked on the card (grey art, a dashed edge, the ⊘ badge), not by a caption under it.
   const note = card.gone ? null : card.change === "added" ? t.added : card.change === "removed" ? t.removed : card.agreed ? t.agreed : null;
   const ink = card.change === "added" ? "text-[color:var(--accent-text)]" : card.agreed ? "text-[color:var(--success)]" : "text-[color:var(--fg-faint)]";
   const aria = [card.name, card.notLegal ? deckNoticesCopy.card.spoken : null, card.gone ? t.gone : note].filter(Boolean).join(", ");
   return (
-    <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${CARD_W} flex-none flex-col gap-[5px]`}>
-      <span className="relative block">
+    <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${large ? "min-w-0" : `${CARD_W} flex-none`} flex-col gap-[5px]`}>
+      <span className="relative isolate block">
         <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
           {/* Out (K8 O1): the art keeps full strength, greyed; the edge goes dashed; a name drawn in place of art is struck. */}
           {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : (
             <span aria-hidden className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${out ? STRUCK : "text-[color:var(--fg-body)]"}`}>{card.name}</span>
           )}
+          {large ? <TilePrice cents={cents} /> : null}
         </TradeCardPress>
         {card.gone ? (
           <span aria-hidden className="absolute right-[-6px] top-[-6px] grid h-[22px] w-[22px] place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--danger)_16%,var(--bg))] text-[color:var(--critical-fg)] [border:1px_solid_color-mix(in_srgb,var(--danger)_45%,transparent)]">
@@ -126,6 +149,8 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
           </span>
         ) : null}
       </span>
+      {large ? <span aria-hidden className={`truncate text-[12px] leading-[1.25] md:text-[12.5px] ${out ? STRUCK : "text-[color:var(--fg)]"}`}>{shortFace(card.name)}</span> : null}
+      {large && card.print ? <PrintLine print={card.print} cardName={card.name} className="-mt-[2px]" /> : null}
       {/* Not legal in Commander (banned mark handoff, C4): under the card, where this art-only tile puts what it says about
           it; the press's label says it. */}
       {card.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-inset" /></span> : null}
@@ -133,6 +158,51 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
         // The caption's row stays while the box composes a counter, so a card's mark arriving moves nothing (addendum Q4).
         : reserve ? <span aria-hidden className="block h-[12.35px]" /> : null}
     </li>
+  );
+}
+
+/** The settled sheet's grid (the picker's own columns), so a card reads from arm's length. Shared with its loading shapes. */
+export const SIDE_GRID = "m-0 grid list-none grid-cols-3 gap-x-[8px] gap-y-[14px] p-0 md:grid-cols-4 md:gap-x-[12px] md:gap-y-[16px]";
+export const SIDE_SECTION = "px-[14px] pb-[16px] pt-[14px] md:px-[16px]";
+
+/** The two sides as tabs, on a settled trade: each names its side, its total and its card count, and the chosen one's cards are drawn whole below. */
+export const SIDE_TAB = "flex min-w-0 cursor-pointer flex-col gap-[5px] border-0 border-b-2 border-solid px-[14px] pb-[10px] pt-[12px] text-left md:px-[16px]";
+export const SIDE_TABS = "sticky top-0 z-[4] grid grid-cols-2 bg-[color:var(--surface-inset)] [border-bottom:1px_solid_var(--border)]";
+
+function SideTabs({ value, onChange, idOf, panelId, tabs, bar }: {
+  value: Which; onChange: (side: Which) => void; idOf: (side: Which) => string; panelId: string; bar: RefObject<HTMLDivElement | null>;
+  tabs: readonly { side: Which; label: ReactNode; cards: readonly BoxCard[]; was: number | null | undefined; cents: TradePrices["cents"] }[];
+}) {
+  return (
+    <div ref={bar} role="tablist" aria-label={t.side.aria} data-testid="trade-sides" onKeyDown={(e) => onSegmentKeys(e, tabs.map((x) => x.side), idOf, onChange)} className={SIDE_TABS}>
+      {tabs.map(({ side, label, cards, was, cents }) => {
+        const s = sideSum(cards.filter((c) => c.change !== "removed"), cents);
+        const on = side === value;
+        return (
+          <button key={side} type="button" role="tab" id={idOf(side)} aria-selected={on} aria-controls={on ? panelId : undefined} tabIndex={on ? 0 : -1} data-testid={`trade-side-${side}`} onClick={() => onChange(side)}
+            className={`${SIDE_TAB} ${on ? "border-b-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_16%,transparent)]" : "border-b-transparent bg-transparent"}`}>
+            <span className={`w-full truncate font-sans text-[15px] font-semibold leading-[1.3] ${on ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}>{label}</span>
+            <span className="flex items-baseline gap-[8px]">
+              <span data-testid="trade-total" className={`text-[15px] font-semibold tabular-nums ${on ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}>{s.n === 0 ? formatCents(0) : s.priced ? formatCents(s.cents) : priceCopy.strip.box.unpriced}</span>
+              <span className={`${NOTE} text-[color:var(--fg-muted)]`}>{t.cards(s.n)}</span>
+            </span>
+            {s.priced > 0 && s.priced < s.n ? <span className={`${NOTE} text-[color:var(--fg-muted)]`}>{priceCopy.strip.pricedClause(s.priced, s.n)}</span> : null}
+            {was != null ? <span data-testid="trade-was" className={`${NOTE} text-[color:var(--fg-muted)]`}>{t.was(formatCents(was))}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The chosen side's cards, whole and named. */
+function SideCards({ side, id, labelledBy, cards, cents }: { side: Which; id: string; labelledBy: string; cards: readonly BoxCard[]; cents: TradePrices["cents"] }) {
+  return (
+    <section role="tabpanel" id={id} aria-labelledby={labelledBy} data-testid={`trade-cards-${side}`} className={SIDE_SECTION}>
+      <ul className={SIDE_GRID}>
+        {cards.map((c) => <Card key={`${c.oracleId}${c.change ?? ""}`} card={c} reserve={false} large cents={centsOf(c, cents)} />)}
+      </ul>
+    </section>
   );
 }
 
@@ -185,34 +255,39 @@ function CardRow({ cards, reserve, open, listId, spoken, onToggle, tileRef, onOv
 }
 
 /** One side's whole list (addendum many-cards C4): a row per card, newest first as the box draws them. */
-function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
-  id: string; head: ReactNode; cards: readonly BoxCard[]; cents: TradePrices["cents"]; onClose: () => void;
+function SideList({ id, head, cards, cents, onClose, onRemove, onPrint, panel }: {
+  id?: string; head: ReactNode; cards: readonly BoxCard[]; cents: TradePrices["cents"]; onClose?: () => void;
   /** Present while composing: the × for a card that can still come out. */
-  onRemove?: (oracleId: string) => void; panel: RefObject<HTMLElement | null>;
+  onRemove?: (oracleId: string) => void; panel?: RefObject<HTMLElement | null>;
+  /** Present while composing: opens the printings of a card there is a choice of, else answers nothing. */
+  onPrint?: (oracleId: string) => (() => void) | undefined;
 }) {
+  const own = useRef<HTMLElement>(null);
+  const box = panel ?? own;
   // A card taken out hands focus to the next × in the list, or the previous one when it was the last (keyboard users stay in the list).
   const takeOut = (button: HTMLButtonElement, oracleId: string) => {
-    const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[data-testid="trade-remove"]') ?? []);
+    const buttons = Array.from(box.current?.querySelectorAll<HTMLButtonElement>('[data-testid="trade-remove"]') ?? []);
     const at = buttons.indexOf(button);
     const next = buttons[at + 1] ?? buttons[at - 1] ?? null;
     onRemove?.(oracleId);
-    requestAnimationFrame(() => (next?.isConnected ? next : panel.current)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (next?.isConnected ? next : box.current)?.focus({ preventScroll: true }));
   };
   return (
-    <section ref={panel} id={id} tabIndex={-1} data-testid="trade-list" className="border-t border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] py-[10px] outline-none md:px-[16px]">
+    <section ref={box} id={id} tabIndex={-1} data-testid="trade-list" className="border-t border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] py-[10px] outline-none md:px-[16px]">
       <div className="flex min-h-[44px] items-center justify-between gap-[12px] md:min-h-[36px]">
         <span className={LABEL}>{head}</span>
-        <button type="button" data-testid="trade-list-close" onClick={onClose} className={`${LINK} text-[color:var(--accent-text)]`}>{t.showFewer}</button>
+        {onClose ? <button type="button" data-testid="trade-list-close" onClick={onClose} className={`${LINK} text-[color:var(--accent-text)]`}>{t.showFewer}</button> : null}
       </div>
       <ul className="m-0 flex list-none flex-col p-0">
         {cards.map((c) => {
           const out = c.change === "removed" || c.gone;
-          const cents1 = cents[c.oracleId] ?? null;
+          const cents1 = centsOf(c, cents);
           const note = c.gone ? t.gone : c.change === "added" ? t.added : c.change === "removed" ? t.removed : c.agreed ? t.agreed : null;
           return (
             <li key={`${c.oracleId}${c.change ?? ""}`} data-testid="trade-list-row" className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[8px] first:border-t-0">
-              <TradeCardPress card={c} as="plain" ariaLabel={`${c.name}${notLegalSpoken(c.notLegal)}`} className="flex min-w-0 flex-1 items-center gap-[10px]">
-              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
+              <div className="relative min-w-0 flex-1">
+              <TradeCardPress card={c} as="plain" ariaLabel={`${c.name}${notLegalSpoken(c.notLegal)}`} className="flex w-full min-w-0 items-center gap-[10px]">
+              <span aria-hidden className={`relative block w-[40px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] ${c.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
                 {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : null}
               </span>
               {/* Out (K8 O1): the name struck in the muted ink; the type line and the note keep their own. */}
@@ -222,9 +297,12 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
                   {/* Not legal in Commander (banned mark handoff, C4), after the name; the press's label says it. */}
                   {c.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-sunken" /></span> : null}
                 </span>
-                {c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
+                {/* The printing is its own press, laid over this line. */}
+                {c.print ? <span aria-hidden className="h-[18px]" /> : c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
               </span>
               </TradeCardPress>
+              {c.print ? <span className="absolute left-[50px] right-0 top-[calc(50%+2px)] flex"><PrintLine print={c.print} cardName={c.name} onPress={onPrint?.(c.oracleId)} /></span> : null}
+              </div>
               {note ? <span className="flex-none font-mono text-[9.5px] uppercase tracking-[.08em] text-[color:var(--fg-faint)]">{note}</span> : null}
               {cents1 !== null ? <span className="flex-none font-mono text-[11px] text-[color:var(--fg-muted)]">{formatCents(cents1)}</span> : null}
               {onRemove && !c.agreed && c.change !== "removed" ? (
@@ -244,7 +322,8 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
 function Side({ testid, label, cards, was, cents, steady, reserveWas, reserveCaption, open, listId, spoken, onToggle, tileRef, onOverflow }: {
   testid: string; label: ReactNode; cards: readonly BoxCard[]; was: number | null | undefined; cents: TradePrices["cents"];
   /** Composing: the four rows are drawn filled or empty, so picking a card moves nothing below the box (addendum B1). */
-  steady: boolean; reserveWas: boolean; reserveCaption: boolean;
+  steady: boolean;
+  reserveWas: boolean; reserveCaption: boolean;
   /** The +N tile's list press: open, what its name says, and its ref (focus goes back to it). */
   open: boolean; listId: string; spoken: string | PersonParts; onToggle: () => void; tileRef: RefObject<HTMLButtonElement | null>; onOverflow: (has: boolean) => void;
 }) {
@@ -325,6 +404,14 @@ export function TradeBox(props: TradeBoxProps) {
   const setYouTiled = useCallback((has: boolean) => setTiled((t0) => (t0.you === has ? t0 : { ...t0, you: has })), []);
   const listOpen = open && sideCards[open].length > 0 && tiled[open] ? open : null;
   if (open && !listOpen) setOpen(null);
+  // Settled, one side's cards at a time. It opens on the side to act on: the one with a card that is gone, the reader's own
+  // once agreed (the cards to pull), else what the friend gives.
+  const tabsId = useId();
+  const tabBar = useRef<HTMLDivElement>(null);
+  const panelTop = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<Which | null>(null);
+  const shown: Which = picked ?? (fromYou.some((c) => c.gone) ? "you" : fromThem.some((c) => c.gone) ? "them" : yoursFirst(state) ? "you" : "them");
+  const showSide = (side: Which) => { setPicked(side); requestAnimationFrame(() => startUnder(panelTop.current, tabBar.current)); };
   const sides = useRef<HTMLDivElement>(null);
   const listWas = useRef<"them" | "you" | null>(null);
   const closedByPress = useRef(false);
@@ -334,6 +421,8 @@ export function TradeBox(props: TradeBoxProps) {
     if (!listOpen) closedByPress.current = false;
     listWas.current = listOpen;
   }, [listOpen]);
+  const restSide = listOpen ? (listOpen === "them" ? "you" as const : "them" as const) : null;
+  const listHead = (side: "them" | "you") => <PersonText text={side === "them" ? t.listHead.them(fromThem.length, friend) : t.listHead.you(fromYou.length)} />;
   const toggleList = (side: "them" | "you") => {
     const next = open === side ? null : side;
     if (!next) closedByPress.current = true;
@@ -438,7 +527,7 @@ export function TradeBox(props: TradeBoxProps) {
       // Their offer with a card gone: Yes is drawn but held; No and Counter in the same row.
       foot = (
         <div className="flex flex-col gap-[8px]">
-          <p className={`${LINE} !text-[color:var(--fg-body)]`}><PersonText text={t.lookLine(shortName(goneCard?.name ?? ""), friend)} /></p>
+          <LookLine><PersonText text={(goneCard?.another ? t.printing.lookLine : t.lookLine)(shortName(goneCard?.name ?? ""), friend)} /></LookLine>
           {answer(true)}
         </div>
       );
@@ -446,7 +535,7 @@ export function TradeBox(props: TradeBoxProps) {
     case "lookYours":
       foot = (
         <div className="flex flex-col gap-[6px]">
-          <p className={`${LINE} !text-[color:var(--fg-body)]`}>{t.lookLineYours(shortName(goneCard?.name ?? ""))}</p>
+          <LookLine>{(goneCard?.another ? t.printing.lookLineYours : t.lookLineYours)(shortName(goneCard?.name ?? ""))}</LookLine>
           <div className={PRESS_ROW}>
             <PrimaryButton data-testid="trade-counter" {...heldMark(held)} onClick={() => { if (!held) props.onCounter?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.counter}</PrimaryButton>
             <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}><SteadyLabel hold={[t.withdraw, t.withdrawing]}>{busy === "withdraw" ? t.withdrawing : t.withdraw}</SteadyLabel></GhostButton>
@@ -465,7 +554,7 @@ export function TradeBox(props: TradeBoxProps) {
       );
       break;
   }
-  const anyPriced = [...liveThem, ...liveYou].some((c) => prices.cents[c.oracleId] != null);
+  const anyPriced = [...liveThem, ...liveYou].some((c) => centsOf(c, prices.cents) !== null);
   const anyCard = liveThem.length + liveYou.length > 0;
   // With no card on either side the line is the store's own (`provenance`, not "for these"): there is nothing to be unpriced.
   const store = anyCard || steady ? provenance(prices, anyCard ? anyPriced : true) : null;
@@ -474,19 +563,33 @@ export function TradeBox(props: TradeBoxProps) {
   return (
     // Both sides as one set, theirs first: a card opened from either pages through the whole trade, the +N tile's cards too.
     <CardSet cards={[...fromThem, ...fromYou]}>
-    <DeckBox className={`!mt-0 md:!mt-0 ${wash}`} data-testid="trade-box" data-trade-state={state}>
+    <DeckBox className={`!mt-0 md:!mt-0 ${steady ? "" : "flex grow flex-col !overflow-clip"} ${wash}`} data-testid="trade-box" data-trade-state={state}>
       <DeckBoxBand title={<PersonText text={band(state, props.status, friend)} />}
         aside={aside ? <span className="min-w-0 truncate font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{aside}</span> : undefined} />
+      {steady ? (
       <div ref={sides} tabIndex={-1} data-testid="trade-sides" className="grid grid-cols-2 outline-none">
         <Side testid="trade-side-them" label={<PersonText text={t.side.them(friend)} />} cards={fromThem} was={was?.them} cents={prices.cents} steady={steady} reserveWas={reserveWas} reserveCaption={reserveCaption}
           open={listOpen === "them"} listId={listId} spoken={t.showAll.them(fromThem.length, friend)} onToggle={() => toggleList("them")} tileRef={themTile} onOverflow={setThemTiled} />
         <Side testid="trade-side-you" label={t.side.you} cards={fromYou} was={was?.you} cents={prices.cents} steady={steady} reserveWas={reserveWas} reserveCaption={reserveCaption}
           open={listOpen === "you"} listId={listId} spoken={t.showAll.you(fromYou.length)} onToggle={() => toggleList("you")} tileRef={youTile} onOverflow={setYouTiled} />
       </div>
-      {listOpen ? (
+      ) : (
+        <>
+          <SideTabs value={shown} onChange={showSide} idOf={(x) => `${tabsId}-${x}`} panelId={`${tabsId}-cards`} bar={tabBar} tabs={[
+            { side: "them", label: <PersonText text={t.side.them(friend)} />, cards: fromThem, was: was?.them, cents: prices.cents },
+            { side: "you", label: t.side.you, cards: fromYou, was: was?.you, cents: prices.cents },
+          ]} />
+          <div ref={panelTop}><SideCards key={shown} side={shown} id={`${tabsId}-cards`} labelledBy={`${tabsId}-${shown}`} cards={sideCards[shown]} cents={prices.cents} /></div>
+        </>
+      )}
+      {/* Composing: the pressed side's list, then the other's, so one press shows the whole trade. */}
+      {steady && listOpen ? (
         <SideList id={listId} panel={panel} cards={sideCards[listOpen]} cents={prices.cents} onClose={() => toggleList(listOpen)}
-          head={<PersonText text={listOpen === "them" ? t.listHead.them(fromThem.length, friend) : t.listHead.you(fromYou.length)} />}
-          onRemove={steady && props.onRemove ? (id) => props.onRemove?.(listOpen, id) : undefined} />
+          head={listHead(listOpen)} onRemove={props.onRemove ? (id) => props.onRemove?.(listOpen, id) : undefined} onPrint={props.onPrint ? (id) => props.onPrint?.(listOpen, id) : undefined} />
+      ) : null}
+      {steady && restSide && sideCards[restSide].length ? (
+        <SideList cards={sideCards[restSide]} cents={prices.cents}
+          head={listHead(restSide)} onRemove={props.onRemove ? (id) => props.onRemove?.(restSide, id) : undefined} onPrint={props.onPrint ? (id) => props.onPrint?.(restSide, id) : undefined} />
       ) : null}
       {state === "askBack" && agreed ? (
         <p className="m-0 px-[14px] pb-[8px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:px-[16px]">
@@ -500,7 +603,8 @@ export function TradeBox(props: TradeBoxProps) {
           {store ? <CopyLines lines={store} sep=" · " /> : null}
         </p>
       ) : null}
-      {foot ? <DeckBoxFoot className={received ? "!py-[10px]" : ""}>{foot}</DeckBoxFoot> : null}
+      {/* Settled, the presses stay on the sheet's floor however long the trade is. */}
+      {foot ? <DeckBoxFoot className={`${received ? "!py-[10px]" : ""} ${steady ? "" : "sticky bottom-0 z-[5] mt-auto rounded-b-[inherit] bg-[color:var(--surface-inset)]"}`}>{foot}</DeckBoxFoot> : null}
     </DeckBox>
     </CardSet>
   );
