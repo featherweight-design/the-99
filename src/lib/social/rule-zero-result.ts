@@ -71,6 +71,26 @@ export async function tableRoster(viewerId: string, tableId: unknown, tx: Tx | t
   return live ? { roster: sealRoster(secret, tableId, rows), closesAt: live.closesAt } : null;
 }
 
+/** Pure: the same Start seats sealed again as a later game, or null when the roster does not open for this table. */
+export function resealRoster(secret: string, tableId: string, roster: unknown, now = Date.now()): string | null {
+  const opened = openRoster(secret, tableId, roster);
+  // Always later than the game before it, whatever the clock says: the issue time is the game's id.
+  return opened === null ? null : sealRoster(secret, tableId, opened.seats, Math.max(now, opened.startedAt + 1));
+}
+
+/**
+ * The roster for another game on the seats of one already played (a rematch without leaving the tracker). A game is
+ * stored under its roster's issue time, so a rematch that kept the first game's roster would replace that game's result.
+ * The checks are a save's: the table inside its night, the viewer in the roster and still seated.
+ */
+export async function nextGameRoster(viewerId: string, tableId: unknown, roster: unknown, secret = rosterSecret()): Promise<string | null> {
+  if (!isUuid(tableId) || secret === null) return null;
+  const opened = openRoster(secret, tableId, roster);
+  if (opened === null || !maySave(opened.seats, await seatsOf(db, tableId), viewerId)) return null;
+  const [live] = await db.select({ id: ruleZeroTables.id }).from(ruleZeroTables).where(and(eq(ruleZeroTables.id, tableId), tableLoggable));
+  return live ? resealRoster(secret, tableId, roster) : null;
+}
+
 export type SaveResult = "saved" | "refused";
 
 /**

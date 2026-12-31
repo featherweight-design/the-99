@@ -8,12 +8,13 @@ import { candidateGamesQuery, trackedGamesQuery } from "./rule-zero-log-home";
 const q = new PgDialect().sqlToQuery(candidateGamesQuery("user_viewer"));
 
 describe("candidateGamesQuery", () => {
-  it("reads only the viewer's own results, at an ended table still in its keep window, in its circle", () => {
+  it("reads only the viewer's own results, at a table still in its keep window, in its circle", () => {
     expect(q.sql).toContain("rs.user_id = $");
     expect(q.sql.replace(/\s+/g, " ")).toContain("(case when rule_zero_tables.pod_id is null then ($");
     expect(q.sql).not.toContain("viewer_in");
     expect(q.sql).toContain('"rule_zero_tables"."expires_at" + interval \'7 days\' > now()');
-    expect(q.sql).toContain('"rule_zero_tables"."closed_at" is not null');
+    // An open table's games are listed too: several games in one night, with the table still set.
+    expect(q.sql).not.toContain("closed_at");
     expect(q.params).toContain("user_viewer");
   });
 

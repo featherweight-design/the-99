@@ -6,13 +6,19 @@
 
 import { requireUserId } from "../../../lib/auth";
 import { checkTableRewardsLater } from "../../../lib/rewards/later";
-import { gameLogged, saveTableResult, undoTableResult, type GameLogged, type UndoResult } from "../../../lib/social/rule-zero-result";
+import { gameLogged, nextGameRoster, saveTableResult, undoTableResult, type GameLogged, type UndoResult } from "../../../lib/social/rule-zero-result";
 
 export async function saveTableResultAction(tableId: unknown, roster: unknown, placements: unknown): Promise<{ ok: boolean }> {
   const userId = await requireUserId();
   const ok = (await saveTableResult(userId, tableId, roster, placements)) === "saved";
   if (ok && typeof tableId === "string") checkTableRewardsLater(userId, tableId);
   return { ok };
+}
+
+/** The roster for a rematch at the same seats, so its result is saved beside the first game's; null when refused. */
+export async function nextGameRosterAction(tableId: unknown, roster: unknown): Promise<string | null> {
+  const userId = await requireUserId();
+  return nextGameRoster(userId, tableId, roster);
 }
 
 /** Undo a mistaken ending: takes the game's saved result back, unless someone seated has logged it (`logged`). */

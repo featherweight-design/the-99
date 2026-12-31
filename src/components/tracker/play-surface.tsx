@@ -13,7 +13,7 @@ import { mayHaveEarned } from "../../lib/rewards/signal";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { saveTrackerGameAction, undoTrackerGameAction } from "../../app/play/game-actions";
-import { gameLoggedAction, saveTableResultAction, undoTableResultAction } from "../../app/friends/table/result-actions";
+import { gameLoggedAction, nextGameRosterAction, saveTableResultAction, undoTableResultAction } from "../../app/friends/table/result-actions";
 import { trackerCopy } from "../../lib/copy/tracker";
 import type { GameLogged } from "../../lib/social/rule-zero-result";
 import { endingLine } from "../../lib/tracker/ending";
@@ -126,7 +126,7 @@ export function PlaySurface({
 }) {
   const { device, turn } = useTable();
   const router = useRouter();
-  const { ready, game, start, commit, undo, discard, finish, markLogged } = useGame(tableId, expiresAt);
+  const { ready, game, start, commit, undo, discard, finish, markLogged, reseal } = useGame(tableId, expiresAt);
   /** Every panel's pending life change, so a change that ends the game lands the others with it (S5). */
   const pendingFrom = useRef(new Map<number, () => number>());
   /** A rematch opens setup on the finished game's table and life, and keeps its players for a table that has closed. */
@@ -159,6 +159,27 @@ export function PlaySurface({
   const saveSeq = useRef(0);
   /** Saves and Undos run one at a time, in order, so an Undo's delete never lands before the save it takes back (clarification 3). */
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+  /** The newest roster issued for the page's seats: the page's own, then each rematch's, so every game is later than the one before it. */
+  const newest = useRef({ page: roster, roster });
+  /** A rematch's own roster, while it is being fetched: Start asks, and a save of that game that finds it still due waits on the same call. */
+  const resealing = useRef<{ startedAt: number; call: Promise<string | null> } | null>(null);
+  const resealFor = (table: string, from: string, startedAt: number) => {
+    if (resealing.current?.startedAt === startedAt) return resealing.current.call;
+    const page = roster;
+    const call = nextGameRosterAction(table, from).then((next) => {
+      if (next) {
+        newest.current = { page, roster: next };
+        reseal(startedAt, next);
+      }
+      return next;
+    });
+    resealing.current = { startedAt, call };
+    const clear = () => {
+      if (resealing.current?.call === call) resealing.current = null;
+    };
+    call.then(clear, clear);
+    return call;
+  };
   const [undoing, setUndoing] = useState(false);
   const undoingRef = useRef(false);
   /** A refused or failed Undo, drawn as a line under the Undo row inside the result (error-placement W1: pressed in a modal, answered in it). The next press clears it. */
@@ -277,15 +298,22 @@ export function PlaySurface({
     savedFor.current = key;
     // A save that resolves after a Rematch or a later finish is not this game's, so it sets nothing.
     const mine = ++saveSeq.current;
+    // A rematch that never got its own roster (offline at Start) gets it now: saved under the first game's, it would
+    // replace that game's result.
+    const due = snapshot?.rosterDue ? game?.config.startedAt : undefined;
+    let sealed = due === undefined ? (snapshot?.roster ?? roster) : null;
     const settle = (v: "saved" | "failed") => {
       if (saveSeq.current !== mine) return;
       setSaved(v);
-      readLogged(mine);
+      if (sealed !== null) readLogged(mine, sealed);
     };
     setSaved("saving");
-    const sealed = snapshot?.roster ?? roster;
     const rows = tablePlacements(placements(state), players);
-    const save = chain.current.then(() => saveTableResultAction(serverTable, sealed, rows));
+    const save = chain.current.then(async () => {
+      if (due !== undefined) sealed = await resealFor(serverTable, snapshot?.roster ?? roster, due);
+      if (sealed === null) return { ok: false };
+      return saveTableResultAction(serverTable, sealed, rows);
+    });
     chain.current = save.catch((e) => {
       captureClientError("tracker.result-save", e);
     });
@@ -328,11 +356,12 @@ export function PlaySurface({
   }, [state, over, serverTable, game, players]);
 
   // Who logged the game (U3) is the server's, read once the save settles and again whenever the screen comes back into view.
-  const sealedRoster = snapshot?.roster ?? roster;
-  function readLogged(seq: number) {
-    if (serverTable === null) return;
+  // Null for a rematch still without its own roster: the one it holds names the game before it, which is not this game's to read or undo.
+  const sealedRoster = snapshot?.rosterDue ? null : (snapshot?.roster ?? roster);
+  function readLogged(seq: number, sealed = sealedRoster) {
+    if (serverTable === null || sealed === null) return;
     // A device waking shows the page while its session cookie is stale, so the read waits for the renewal.
-    sessionTokenRenewed().then(() => gameLoggedAction(serverTable, sealedRoster)).then(
+    sessionTokenRenewed().then(() => gameLoggedAction(serverTable, sealed)).then(
       (l) => (saveSeq.current === seq ? setLogged(l) : undefined),
       () => undefined,
     );
@@ -376,7 +405,7 @@ export function PlaySurface({
     };
     // A refusal or a failure leaves the game over and says so under the row; pressing the row again is the retry.
     const fail = () => setUndoError(copy.undo.failed);
-    const call = chain.current.then(() => undoTableResultAction(serverTable, sealedRoster));
+    const call = chain.current.then(() => (sealedRoster === null ? { result: "undone" as const } : undoTableResultAction(serverTable, sealedRoster)));
     chain.current = call.catch((e) => {
       captureClientError("tracker.result-undo", e);
     });
@@ -449,6 +478,11 @@ export function PlaySurface({
           // The seat map's order is the turn order and the cells' order, so the config and the snapshot both follow it.
           const bySeatNo = new Map(setupSeats.map((s) => [s.seat, s]));
           const seated = order.map((n) => bySeatNo.get(n)!);
+          const startedAt = Date.now();
+          const table = quick ? quick.table : tableId;
+          const from = newest.current.page === roster ? newest.current.roster : roster;
+          // A rematch may start on the roster an earlier game was saved under, so it asks for its own.
+          const rosterDue = rematch !== null && table !== undefined;
           const config: GameConfig = {
             tableId,
             startingLife: life,
@@ -456,10 +490,11 @@ export function PlaySurface({
             first,
             layout,
             turns,
-            startedAt: Date.now(),
-            snapshot: { players: seated, roster, ...(quick?.table ? { table: quick.table } : {}) },
+            startedAt,
+            snapshot: { players: seated, roster: from, ...(quick?.table ? { table: quick.table } : {}), ...(rosterDue ? { rosterDue } : {}) },
           };
           start({ config, log: [] } satisfies Game);
+          if (rosterDue) resealFor(table, from, startedAt).catch((e) => captureClientError("tracker.rematch-roster", e));
           // Friends are seated players who are neither the viewer nor a typed guest; only buckets leave the device.
           const guests = seated.filter((s) => s.guest).length;
           const friends = seated.filter((s) => !s.you && !s.guest).length;

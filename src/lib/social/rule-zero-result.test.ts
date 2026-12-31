@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { gameLoggedQuery, gameLoggerQuery, loggerOf, mayReplace, maySave, pickGameQuery, placementsFor, resultPlacesQuery, startDeckOf } from "./rule-zero-result";
+import { gameLoggedQuery, gameLoggerQuery, loggerOf, mayReplace, maySave, pickGameQuery, placementsFor, resealRoster, resultPlacesQuery, startDeckOf } from "./rule-zero-result";
 import { resultFor } from "./rule-zero-log";
+import { openRoster, sealRoster } from "./rule-zero-roster";
 import { plain } from "../person-name/testing";
 
 const TABLE = "7a0e0000-0000-4000-8000-000000000001";
@@ -34,6 +35,18 @@ describe("mayReplace", () => {
     expect(mayReplace(t, t)).toBe(true);
     expect(mayReplace(t, new Date(t.getTime() + 1))).toBe(true);
     expect(mayReplace(new Date(t.getTime() + 1), t)).toBe(false);
+  });
+});
+
+describe("resealRoster", () => {
+  const secret = "ab".repeat(32);
+  const start = SEATS.map((s) => ({ ...s, deckId: null }));
+  it("names the same seats as a later game, so a rematch is stored beside the game before it", () => {
+    const first = sealRoster(secret, TABLE, start, 5000);
+    expect(openRoster(secret, TABLE, resealRoster(secret, TABLE, first, 9000))).toEqual({ startedAt: 9000, seats: start });
+    // A server clock behind the first game's still makes a different game.
+    expect(openRoster(secret, TABLE, resealRoster(secret, TABLE, first, 4000))?.startedAt).toBe(5001);
+    expect(resealRoster(secret, "7a0e0000-0000-4000-8000-000000000002", first)).toBeNull();
   });
 });
 

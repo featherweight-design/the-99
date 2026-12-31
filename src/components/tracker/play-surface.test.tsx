@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Game } from "../../lib/tracker/engine";
 import type { PlaySeat } from "../../lib/tracker/seat";
-import { gameLoggedAction, saveTableResultAction, undoTableResultAction } from "../../app/friends/table/result-actions";
+import { gameLoggedAction, nextGameRosterAction, saveTableResultAction, undoTableResultAction } from "../../app/friends/table/result-actions";
 import { PlaySurface } from "./play-surface";
 import { trackerCopy } from "../../lib/copy/tracker";
 
@@ -14,6 +14,7 @@ vi.mock("../../app/friends/table/result-actions", () => ({
   saveTableResultAction: vi.fn(async () => ({ ok: true })),
   undoTableResultAction: vi.fn(async () => ({ result: "undone" })),
   gameLoggedAction: vi.fn(async () => null),
+  nextGameRosterAction: vi.fn(async () => "r-next"),
 }));
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
@@ -61,12 +62,14 @@ describe("PlaySurface result", () => {
   });
 });
 
-/** Both players tap down to 0 together, so the game ends and the result opens. */
-async function endTheGame() {
+/** Both players tap down to 0 together, so the game ends and the result opens. The held game stands at 1 life each; a new one needs its whole life in taps. */
+async function endTheGame(taps = 1) {
   await act(async () => {});
   for (const b of screen.getAllByRole("button", { name: /^(You lose|.+ loses) 1 life$/ })) {
-    fireEvent.pointerDown(b);
-    fireEvent.pointerUp(b);
+    for (let i = 0; i < taps; i++) {
+      fireEvent.pointerDown(b);
+      fireEvent.pointerUp(b);
+    }
   }
   await act(async () => {
     vi.advanceTimersByTime(2000);
@@ -103,6 +106,48 @@ describe("PlaySurface snapshot", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     const colin = screen.getAllByTestId("tracker-panel").find((p) => p.dataset.seat === "1")!;
     expect(within(colin).getByTestId("panel-no-deck").textContent).toBe(trackerCopy.panel.noDeck);
+  });
+});
+
+describe("PlaySurface rematch at a friends table", () => {
+  const open = () => <PlaySurface tableId="t1" roster="r" expiresAt={Date.now() + 3_600_000} seats={seats} backHref="/friends/table/t1" logHref={null} podName={null} />;
+  const rematch = async () => {
+    await endTheGame();
+    fireEvent.click(screen.getByTestId("result-rematch"));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+    });
+    await endTheGame(40);
+    await act(async () => {});
+  };
+
+  it("saves the second game under its own roster, so the first game's result stays", async () => {
+    render(open());
+    await rematch();
+    expect(nextGameRosterAction).toHaveBeenCalledTimes(1);
+    expect(nextGameRosterAction).toHaveBeenCalledWith("t1", "r");
+    expect(vi.mocked(saveTableResultAction).mock.calls.map((c) => c[1])).toEqual(["r", "r-next"]);
+    // A third game asks from the second's roster, so its id is later than both.
+    fireEvent.click(screen.getByTestId("result-rematch"));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await act(async () => {});
+    expect(nextGameRosterAction).toHaveBeenLastCalledWith("t1", "r-next");
+  });
+
+  it("asks again at the save when Start had no connection, and saves nothing over the first game without one", async () => {
+    vi.mocked(nextGameRosterAction).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(null);
+    render(open());
+    await rematch();
+    expect(nextGameRosterAction).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(saveTableResultAction).mock.calls.map((c) => c[1])).toEqual(["r"]);
+    // Undo reopens the unsaved game on the device alone: the roster it holds would take the first game's result back.
+    fireEvent.click(screen.getByTestId("result-undo"));
+    await act(async () => {});
+    expect(undoTableResultAction).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("tracker-result")).toBeNull();
   });
 });
 

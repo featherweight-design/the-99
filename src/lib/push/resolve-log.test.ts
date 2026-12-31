@@ -18,8 +18,8 @@ describe("resolving log reminders", () => {
   it("words a game the reader's own read still returns, and drops every ref it does not (logged, hidden, undone, left, deckless) or that is not a key", async () => {
     m.loadLogGames.mockResolvedValue([{ tableId: T1, gameMs: 1000, deckId: "d1", deckName: "Atraxa", podName: named("Thursday night"), result: { kind: "won", name: named("Colin") } }]);
     const { items, dropped } = await resolvePushItems("u1", [ref(T1, 1000), ref(T1, 2000), { kind: "rule_zero_log" as const, key: "game:bad", batch: "x" }], {} as NodeJS.ProcessEnv, NOW, never);
-    // The push reads open tables too (a game saved before 21:00 goes out that evening), unlike Home's card.
-    expect(m.loadLogGames).toHaveBeenCalledWith("u1", false);
+    // The push reads open tables too (a game saved before 21:00 goes out that evening), as Home's card does.
+    expect(m.loadLogGames).toHaveBeenCalledWith("u1");
     expect(items).toEqual([{ kind: "rule_zero_log", key: `game:${T1}:1000`, batch: T1, tableId: T1, gameMs: 1000, deckId: "d1", deck: "Atraxa", pod: "Thursday night", result: { kind: "won", winner: "Colin" } }]);
     expect(dropped.map((d) => d.key)).toEqual([`game:${T1}:2000`, "game:bad"]);
   });

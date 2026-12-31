@@ -4,7 +4,7 @@
  * game survives a reload or the app sleeping for exactly as long as the table can still log it, and no longer. Reads
  * and writes never throw: storage can be absent, full or blocked, and then the game simply is not kept.
  */
-import type { Game } from "./engine";
+import { isOver, replay, type Game } from "./engine";
 
 const PREFIX = "the99.tracker.";
 const VERSION = 1;
@@ -77,7 +77,8 @@ export function discardGame(storage: Pick<Storage, "removeItem">, tableId: strin
 
 /**
  * The game this device holds for the account: its own /play game, else a Rule 0 friends table's, which lives under that
- * table (D10 G7). `tableId` says which, so Resume opens the right play.
+ * table (D10 G7). `tableId` says which, so Resume opens the right play. A game still being played comes before a finished
+ * one, which its own key keeps until 6 am: an earlier game of the night never hides the one running now.
  */
 export function heldAnyGame(storage: Pick<Storage, "getItem" | "removeItem" | "key" | "length">, marker: string, now: number) {
   const own = playTableId(marker);
@@ -92,11 +93,11 @@ export function heldAnyGame(storage: Pick<Storage, "getItem" | "removeItem" | "k
   } catch {
     /* storage unavailable */
   }
-  for (const tableId of ids) {
+  const kept = ids.flatMap((tableId) => {
     const held = loadKept(storage, tableId, now);
-    if (held?.game.config.snapshot) return { tableId, own: tableId === own, ...held };
-  }
-  return null;
+    return held?.game.config.snapshot ? [{ tableId, own: tableId === own, ...held }] : [];
+  });
+  return kept.find((k) => !isOver(replay(k.game))) ?? kept[0] ?? null;
 }
 
 /** Clears every kept game whose table has closed or whose entry is unreadable, so old nights do not pile up. */

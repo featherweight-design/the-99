@@ -158,7 +158,8 @@ export function LastGame({ tableId, kept, loggedAt }: { tableId: string; kept: K
   const { state, players, game, expiresAt } = kept;
   const router = useRouter();
   const line = useMemo(() => endingLine(game, players), [game, players]);
-  const roster = game.config.snapshot?.roster ?? null;
+  // A rematch that never got its own roster has no saved result: the roster it holds names the game before it.
+  const roster = game.config.snapshot?.rosterDue ? null : (game.config.snapshot?.roster ?? null);
   // U5: the Result's Undo, for a mistake spotted after it closed. Whether anyone seated has logged the game is the
   // server's (U3, clarification 6), read when the card opens and whenever the page comes back into view; until the first
   // read settles the row waits, as the Result's waits for its save. A failed read offers Undo anyway: the server refuses

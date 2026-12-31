@@ -49,11 +49,21 @@ export function useGame(tableId: string, expiresAt: number) {
     if (s) saveGame(s, next, expiresAt);
     setGame(next);
   }, [game, expiresAt]);
+  /** Gives the rematch started at `startedAt` its own roster, once: a late answer never lands on another game. */
+  const reseal = useCallback(
+    (startedAt: number, roster: string) =>
+      setGame((g) => {
+        const snap = g?.config.snapshot;
+        if (!g || !snap?.rosterDue || g.config.startedAt !== startedAt) return g;
+        return { ...g, config: { ...g.config, snapshot: { ...snap, roster, rosterDue: undefined } } };
+      }),
+    [],
+  );
   const discard = useCallback(() => {
     const s = local();
     if (s) discardGame(s, tableId);
     setGame(null);
   }, [tableId]);
 
-  return { ready, game, start, commit, undo, discard, finish, markLogged };
+  return { ready, game, start, commit, undo, discard, finish, markLogged, reseal };
 }

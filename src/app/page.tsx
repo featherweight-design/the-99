@@ -332,7 +332,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
     console.error("home: tonight's table could not be read", error);
     return [];
   });
-  // The log reminder (2b): games the reader played at a closed table and has not logged, read per request for the same
+  // The log reminder (2b): games the reader played at a friends table and has not logged, read per request for the same
   // reason. A failed read draws no card.
   const logGamesRead = perRequest("logGames", loadHomeLogGames(userId), (error) => {
     recordSoftFailure();
