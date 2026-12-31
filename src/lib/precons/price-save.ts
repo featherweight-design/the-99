@@ -7,17 +7,24 @@ import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { preconPrices } from "../../db/schema";
 import { loadAnnouncedDeckNames } from "../announcements/collecting-read";
+import { storeRows } from "../decks/price-query";
 import type { Store } from "../stores/rows";
 import type { SealedOffer, SealedOffers } from "../stores/sealed";
-import { deckIndex, deckPriceKey, matchSealedDeck, type KnownDeck, type PriceEdition } from "./price-key";
-import { loadUpcomingSets } from "./upcoming";
+import { deckIndex, deckPriceKey, editionOf, matchSealedDeck, type KnownDeck, type PriceEdition } from "./price-key";
+import { loadUpcomingSets, RELEASED_GRACE_DAYS, utcDay } from "./upcoming";
 
-/** Every deck we have a page or a tile for: the listed precons, and the decks an announced set's post names. */
+/**
+ * Every deck we have a page or a tile for: the listed precons, and the decks an announced set's post names. A set's lists can
+ * arrive days after its release, so a set just out keeps its announced names until they do: a deck known by neither would
+ * read as none for sale.
+ */
 export async function loadKnownDecks(now = new Date()): Promise<KnownDeck[]> {
   const listed = (await db.execute<{ set_code: string; name: string }>(sql`select set_code, name from precons where twin_of is null`)).rows;
   // No reader: only the sets are wanted, and the seen state of nobody is false.
-  const upcoming = await loadUpcomingSets("", now);
-  const names = await loadAnnouncedDeckNames(upcoming);
+  const today = utcDay(now);
+  const listedSets = new Set(listed.map((d) => d.set_code.toUpperCase()));
+  const recent = await loadUpcomingSets("", new Date(now.getTime() - RELEASED_GRACE_DAYS * 86_400_000));
+  const names = await loadAnnouncedDeckNames(recent.filter((s) => s.releasesOn > today || !listedSets.has(s.code.toUpperCase())));
   return [
     ...listed.map((d) => ({ setCode: d.set_code, name: d.name })),
     ...Object.entries(names).flatMap(([setCode, decks]) => decks.map((name) => ({ setCode, name }))),
@@ -47,14 +54,17 @@ export function preconPriceRows(offers: readonly SealedOffer[], decks: readonly 
   return [...rows.values()];
 }
 
-/** Mana Pool's newest saved day as offers, from its own tables, English only. */
+/**
+ * Mana Pool's newest saved day as offers, from its own tables, English only. A second feed on one day leaves the rows of what
+ * it no longer lists, so only products in the newest feed (`as_of`) are for sale.
+ */
 export async function manapoolOffers(): Promise<SealedOffers | null> {
   const { rows } = await db.execute<{ day: string; name: string; set_code: string | null; tcgplayer_product_id: number | null; low: number; market: number | null; quantity: number; url: string }>(sql`
     select mp.day::text as day, pr.name as name, pr.set_code as set_code, pr.tcgplayer_product_id as tcgplayer_product_id,
       mp.low_price_cents as low, mp.market_price_cents as market, mp.available_quantity as quantity, pr.url as url
     from manapool_sealed_prices mp
     join manapool_sealed_products pr on pr.product_id = mp.product_id and pr.language_id = mp.language_id
-    where mp.day = (select max(day) from manapool_sealed_prices) and mp.language_id = 'EN'
+    where mp.day = (select max(day) from manapool_sealed_prices) and pr.as_of = (select max(as_of) from manapool_sealed_products) and mp.language_id = 'EN'
       and mp.low_price_cents > 0 and pr.url like 'https://manapool.com/%'`);
   if (rows.length === 0) return null;
   return {
@@ -77,34 +87,33 @@ export async function manapoolProductIds(decks: readonly KnownDeck[]): Promise<M
 
 /**
  * What each listed deck's own cards cost at `store`, by deck and edition: each at the box's printing in its finish, or at
- * the card's cheapest printing where the store has no price for that one. A deck with a card the store has no price for at
- * all, basic lands aside, has no figure: a total with a hole in it reads as a bargain.
+ * the card's cheapest printing where the store has none of that one. A deck with a card the store has none of at all, basic
+ * lands aside, has no figure: a total with a hole in it reads as a bargain.
  */
 export async function insideCents(store: Store): Promise<Map<string, number>> {
   const live = store === "manapool"
     ? sql`select scryfall_id, price_cents, price_cents_foil, price_cents_etched from printing_prices where as_of = (select max(as_of) from printing_prices)`
-    : sql`select scryfall_id, price_cents, price_cents_foil, price_cents_etched from printing_store_prices
-        where store = ${store} and as_of = (select max(as_of) from printing_store_prices where store = ${store})`;
-  const { rows } = await db.execute<{ name: string; set_code: string; collector: boolean; cents: string | number }>(sql`
+    : sql`select scryfall_id, price_cents, price_cents_foil, price_cents_etched from ${storeRows(store)} rows
+        where not sold_out and as_of = (select max(as_of) from printing_store_prices where store = ${store})`;
+  const { rows } = await db.execute<{ name: string; set_code: string; cents: string | number }>(sql`
     with live as materialized (${live}),
     wanted as (select distinct oracle_id from precon_cards),
     cheapest as (
-      select pr.oracle_id as oracle_id, min(coalesce(lv.price_cents, lv.price_cents_foil, lv.price_cents_etched)) as cents
+      select pr.oracle_id as oracle_id, min(least(lv.price_cents, lv.price_cents_foil, lv.price_cents_etched)) as cents
       from live lv join printings pr on pr.scryfall_id = lv.scryfall_id join wanted w on w.oracle_id = pr.oracle_id
       group by pr.oracle_id)
-    select coalesce(plain.name, p.name) as name, p.set_code as set_code, p.twin_of is not null as collector,
+    select p.name as name, p.set_code as set_code,
       sum((pc.quantity - pc.foil_quantity) * coalesce(lv.price_cents, lv.price_cents_foil, ch.cents, 0)
         + pc.foil_quantity * coalesce(lv.price_cents_foil, lv.price_cents, ch.cents, 0)) as cents
     from precons p
-    left join precons plain on plain.file_name = p.twin_of
     join precon_cards pc on pc.file_name = p.file_name
     join cards k on k.oracle_id = pc.oracle_id
     left join live lv on lv.scryfall_id = pc.scryfall_id
     left join cheapest ch on ch.oracle_id = pc.oracle_id
     where p.unmapped_count = 0
-    group by p.file_name, plain.name, p.name, p.set_code, p.twin_of
+    group by p.file_name, p.name, p.set_code
     having bool_and(ch.cents is not null or k.type_line like 'Basic%')`);
-  return new Map(rows.map((r) => [`${deckPriceKey(r.set_code, r.name)}/${r.collector ? "collector" : "regular"}`, Number(r.cents)]));
+  return new Map(rows.map((r) => [`${deckPriceKey(r.set_code, r.name)}/${editionOf(r.name)}`, Number(r.cents)]));
 }
 
 export async function preconPriceTablesExist(): Promise<boolean> {

@@ -1,33 +1,37 @@
 import "./lib/env.mjs";
 import { fetchManapoolSealed, parseSealedPayload, saveSealedPrices, sealedTablesExist } from "../src/lib/manapool/sealed";
 import { insideCents, loadKnownDecks, manapoolOffers, manapoolProductIds, preconPriceRows, preconPriceTablesExist, savePreconPrices } from "../src/lib/precons/price-save";
-import { STORES, type Store } from "../src/lib/stores/rows";
+import type { Store } from "../src/lib/stores/rows";
 import { loadCardKingdomSealed, loadTcgplayerSealed, type SealedOffers } from "../src/lib/stores/sealed";
 
-/** Saves the day's Mana Pool sealed prices (docs/agents/catalog-prices-precons.md, "Sealed prices"). */
-async function saveManapool(): Promise<void> {
+/** Saves the day's Mana Pool sealed prices (docs/agents/catalog-prices-precons.md, "Sealed prices"). False when its feed is older than ours. */
+async function saveManapool(): Promise<boolean> {
   const feed = parseSealedPayload(await fetchManapoolSealed());
   const r = await saveSealedPrices(feed);
   console.log(r.olderThan
     ? `Sealed prices not saved: the feed (${feed.asOf.toISOString()}) is older than ${r.olderThan}, already saved.`
     : `Saved ${r.written} sealed products for ${r.day}; skipped ${feed.skipped} unusable entries and ${feed.unpriced} with no price, collapsed ${feed.collapsed} duplicates.`);
+  return r.olderThan === null;
 }
 
+/** TCGplayer last: it takes the most requests, so a slow day there costs no other store its own. */
+const ORDER: readonly Store[] = ["manapool", "cardkingdom", "tcgplayer"];
+
 /** What each precon costs at each store that day ("Precon prices"). Returns the stores that failed. */
-async function savePrecons(manapoolFailed: boolean): Promise<number> {
+async function savePrecons(manapoolRead: boolean): Promise<number> {
   if (!(await preconPriceTablesExist())) {
     console.log("Precon prices not saved: this database has not applied their migration yet.");
     return 0;
   }
   const decks = await loadKnownDecks();
   const load: Record<Store, () => Promise<SealedOffers | null>> = {
-    // Its own tables, written just above: a failed fetch leaves the newest saved day, which must not read as checked now.
-    manapool: async () => (manapoolFailed ? null : manapoolOffers()),
+    // Its own tables, written just above: a failed fetch or a stale feed leaves the newest saved day, which must not read as checked now.
+    manapool: async () => (manapoolRead ? manapoolOffers() : null),
     tcgplayer: () => loadTcgplayerSealed(new Set(decks.map((d) => d.setCode.toUpperCase()))),
     cardkingdom: loadCardKingdomSealed,
   };
   let failed = 0;
-  for (const store of STORES) {
+  for (const store of ORDER) {
     try {
       const feed = await load[store]();
       if (!feed) continue;
@@ -47,9 +51,10 @@ async function main(): Promise<number> {
     console.log("Sealed prices not saved: this database has not applied their migration yet.");
     return 0;
   }
-  let manapool: unknown = null;
-  try { await saveManapool(); } catch (error) { manapool = error; console.error("Mana Pool's sealed prices were not saved:", error); }
-  return (await savePrecons(manapool !== null)) + (manapool === null ? 0 : 1);
+  let read = false;
+  let failed = 0;
+  try { read = await saveManapool(); } catch (error) { failed = 1; console.error("Mana Pool's sealed prices were not saved:", error); }
+  return failed + (await savePrecons(read));
 }
 
 main().then((failed) => process.exit(failed > 0 ? 1 : 0), (error) => { console.error(error); process.exit(1); });

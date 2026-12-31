@@ -3,7 +3,7 @@ import { deckIndex, deckPriceKey, foldDeckName, isDeckPriceKey, matchSealedDeck 
 
 const index = deckIndex([
   { setCode: "msc", name: "Doom Prevails" }, { setCode: "C13", name: "Power Hungry" }, { setCode: "FIC", name: "Limit Break (FINAL FANTASY VII)" },
-  { setCode: "AAA", name: "Shared Name" }, { setCode: "BBB", name: "Shared Name" }, { setCode: "CM2", name: "Heavenly Inferno" },
+  { setCode: "AAA", name: "Shared Name" }, { setCode: "BBB", name: "Shared Name" }, { setCode: "CM2", name: "Heavenly Inferno" }, { setCode: "CMD", name: "Heavenly Inferno" },
 ]);
 const doom = { key: "MSC:doomprevails" };
 
@@ -30,6 +30,7 @@ describe("matchSealedDeck", () => {
   it("refuses a name two sets share unless the store names the set, and never answers for an anthology", () => {
     expect(matchSealedDeck("Commander Deck Shared Name", index)).toBeNull();
     expect(matchSealedDeck("Commander Deck Shared Name", index, "BBB")).toMatchObject({ key: "BBB:sharedname" });
+    expect(matchSealedDeck("Commander Deck Heavenly Inferno", index)).toMatchObject({ key: "CMD:heavenlyinferno" });
     expect(matchSealedDeck("Commander Anthology Heavenly Inferno", index)).toBeNull();
   });
 });

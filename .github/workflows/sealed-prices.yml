@@ -31,7 +31,7 @@ jobs:
     concurrency:
       group: sealed-prices-${{ matrix.target }}
       cancel-in-progress: false
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment: catalog-${{ matrix.target }}
     defaults:
       run:

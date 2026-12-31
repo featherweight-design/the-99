@@ -27,18 +27,21 @@ const DAY = /^\d{4}-\d{2}-\d{2}/;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function get(url: string): Promise<Response> {
+/** The body is read inside the retry: a connection dropped partway through it is a failed attempt like any other. */
+async function get<T>(url: string, read: (res: Response) => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (!res.ok) throw new Error(`${url} responded ${res.status} ${res.statusText}`);
-      return res;
+      return await read(res);
     } catch (error) {
       if (attempt >= ATTEMPTS) throw error;
       await wait(RETRY_MS * attempt);
     }
   }
 }
+
+const json = (res: Response): Promise<unknown> => res.json();
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
@@ -75,13 +78,15 @@ export function parseCardKingdomSealed(payload: unknown): SealedOffers {
   return { day: meta.created_at.slice(0, 10), offers };
 }
 
-export const loadCardKingdomSealed = async (): Promise<SealedOffers> => parseCardKingdomSealed(await (await get(CARDKINGDOM_SEALED_URL)).json());
+export const loadCardKingdomSealed = async (): Promise<SealedOffers> => parseCardKingdomSealed(await get(CARDKINGDOM_SEALED_URL, json));
 
 // ---- TCGplayer, through TCGCSV ----
 
 /** A volunteer's daily copy of TCGplayer's catalog, by group (a set). It asks for a pause between requests and a named caller. */
 const TCGCSV = "https://tcgcsv.com";
 const TCGCSV_PAUSE_MS = 100;
+/** About 150 requests, a minute or two: past this the site is too slow to finish, and the run must end by itself. */
+const TCGCSV_LIMIT_MS = 10 * 60_000;
 const MAGIC = 1;
 
 const results = (payload: unknown, what: string): Record<string, unknown>[] => {
@@ -123,17 +128,19 @@ export function parseTcgcsvGroup(products: unknown, prices: unknown, setCode: st
  * failure past its retries fails the run and the last prices stand.
  */
 export async function loadTcgplayerSealed(setCodes: ReadonlySet<string>): Promise<SealedOffers> {
-  const day = (await (await get(`${TCGCSV}/last-updated.txt`)).text()).trim();
+  const day = (await get(`${TCGCSV}/last-updated.txt`, (res) => res.text())).trim();
   if (!DAY.test(day)) throw new Error("TCGCSV last-updated.txt is not a date");
-  const groups = parseTcgcsvGroups(await (await get(`${TCGCSV}/tcgplayer/${MAGIC}/groups`)).json(), setCodes);
+  const groups = parseTcgcsvGroups(await get(`${TCGCSV}/tcgplayer/${MAGIC}/groups`, json), setCodes);
   if (groups.length === 0) throw new Error("TCGCSV groups: none of our sets; the feed's shape may have moved");
   const offers: SealedOffer[] = [];
+  const started = Date.now();
   for (const { groupId, setCode } of groups) {
+    if (Date.now() - started > TCGCSV_LIMIT_MS) throw new Error(`TCGCSV: ${offers.length} products read when the time ran out`);
     const base = `${TCGCSV}/tcgplayer/${MAGIC}/${groupId}`;
     await wait(TCGCSV_PAUSE_MS);
-    const products = await (await get(`${base}/products`)).json();
+    const products = await get(`${base}/products`, json);
     await wait(TCGCSV_PAUSE_MS);
-    offers.push(...parseTcgcsvGroup(products, await (await get(`${base}/prices`)).json(), setCode));
+    offers.push(...parseTcgcsvGroup(products, await get(`${base}/prices`, json), setCode));
   }
   return { day: day.slice(0, 10), offers };
 }

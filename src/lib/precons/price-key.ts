@@ -10,6 +10,9 @@ export const isPriceEdition = (v: unknown): v is PriceEdition => typeof v === "s
 const COLLECTOR = /collector['’]?s edition/i;
 const PREMIUM = /premium edition/i;
 
+/** The edition a name says it is: a listed deck's and a store's product's alike. */
+export const editionOf = (name: string): PriceEdition => (COLLECTOR.test(name) ? "collector" : PREMIUM.test(name) ? "premium" : "regular");
+
 /** A name with its edition, any bracketed note ("(FINAL FANTASY X)", "[Set of 2]"), case, accents and punctuation taken out. */
 export const foldDeckName = (name: string): string =>
   name.replace(COLLECTOR, " ").replace(PREMIUM, " ").replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
@@ -23,8 +26,8 @@ export const isDeckPriceKey = (v: unknown): v is string => typeof v === "string"
 /** A deck we know of: a listed precon, or one an announced set's post names. */
 export type KnownDeck = { setCode: string; name: string };
 
-/** What a store sells beside the deck itself: several decks at once, a kit, a deck with less in its box, a dearer printing. */
-const NOT_THE_DECK = /\b(set of|case|display|kit|pack|game edition|foil edition|minimal packaging|booster|bundle)\b/i;
+/** What a store sells beside the deck itself: several decks at once, a kit, a deck with less in its box, a dearer printing, an anthology. */
+const NOT_THE_DECK = /\b(set of|case|display|kit|pack|game edition|foil edition|minimal packaging|booster|bundle|anthology)\b/i;
 
 /** Anthologies sold their decks four to a box, so one deck of theirs is never a product. Their names repeat older decks'. */
 const ONE_BOX_SETS = new Set(["CMA", "CM2"]);
@@ -55,5 +58,5 @@ export function matchSealedDeck(product: string, index: ReturnType<typeof deckIn
   const set = setCode?.toUpperCase();
   const hits = index.filter((d) => (!set || d.setCode === set) && (name.endsWith(d.fold) || whole.endsWith(d.fold)));
   if (hits.length === 0 || (hits.length > 1 && hits[1].fold === hits[0].fold)) return null;
-  return { key: hits[0].key, edition: COLLECTOR.test(product) ? "collector" : PREMIUM.test(product) ? "premium" : "regular" };
+  return { key: hits[0].key, edition: editionOf(product) };
 }
