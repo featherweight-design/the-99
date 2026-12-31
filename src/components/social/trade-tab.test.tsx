@@ -63,9 +63,9 @@ describe("the composing box holds one shape (addendum B1 to B3)", () => {
     expect(screen.getByTestId("trade-store").textContent).not.toBe("");
   });
 
-  it("draws no total for an empty side once the box is only being looked at", () => {
+  it("gives each side's tab its total once the box is only being looked at, an empty one too", () => {
     render(<TradeBox {...box({ state: "look", fromThem: [], fromYou: [] })} />);
-    expect(screen.queryByTestId("trade-total")).toBeNull();
+    expect(screen.getAllByTestId("trade-total").map((e) => e.textContent)).toEqual(["$0.00", "$0.00"]);
   });
 });
 
