@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {} }),
 }));
 
+import { collectionPriceCopy } from "../../lib/copy/collection-price";
 import { CollectionBrowser } from "./browser";
 import { CardDetailProvider } from "../cards/card-detail-provider";
 // The modal is loaded on demand; loaded here, after the mocks, a press draws it in the same tick.
@@ -52,5 +53,28 @@ describe("the remembered sort and the address", () => {
   it("with nothing remembered, the default order leaves the address bare", () => {
     render(view(undefined));
     expect(window.location.search).toBe("");
+  });
+});
+
+// Every sort draws prices for a reader with `setIcons`, so a failed price read is said on every sort, in words true of that order.
+describe("a failed price read", () => {
+  const failed = (search: string, setIcons: Record<string, string> | null) => {
+    window.history.replaceState(null, "", `/collection${search}`);
+    render(
+      <CardDetailProvider fetchCard={async () => null}>
+        <CollectionBrowser cards={[card()]} ownedSets={[]} availabilityOk pricesFailed setIcons={setIcons} />
+      </CardDetailProvider>,
+    );
+  };
+
+  it("is said on the Price sort alone without the symbols, and on any sort with them", () => {
+    failed("?sort=name", null);
+    expect(screen.queryByText(collectionPriceCopy.readFailedOtherSort)).toBeNull();
+    cleanup();
+    failed("?sort=name", {});
+    expect(screen.getByText(collectionPriceCopy.readFailedOtherSort)).toBeTruthy();
+    cleanup();
+    failed("?sort=price", {});
+    expect(screen.getByText(collectionPriceCopy.readFailed)).toBeTruthy();
   });
 });

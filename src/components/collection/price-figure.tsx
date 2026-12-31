@@ -21,10 +21,13 @@ export function PriceFigure({
   code,
   className,
   noStockClassName = className,
+  suffixClassName = "",
 }: {
   code: number | undefined;
   className: string;
   noStockClassName?: string;
+  /** A tile hides the suffix on the phone, where it has no room; it is still spoken. */
+  suffixClassName?: string;
 }) {
   const price = readCardPrice(code);
   if (price === null) return null;
@@ -40,12 +43,12 @@ export function PriceFigure({
   return (
     <span aria-hidden className={`flex-none tabular-nums ${className}`} style={{ color: "var(--fg)" }}>
       {formatCents(price.cents)}
-      {suffix ? <span className="font-normal" style={{ color: "var(--fg-muted)" }}>{` ${suffix}`}</span> : null}
+      {suffix ? <span className={`font-normal ${suffixClassName}`} style={{ color: "var(--fg-muted)" }}>{` ${suffix}`}</span> : null}
     </span>
   );
 }
 
-/** The clause the row or tile name gains, last, while sorted by price. Null for silence. */
+/** The clause the row or tile name gains, last, wherever the price is drawn. Null for silence. */
 export function priceSpoken(code: number | undefined, store: StoreInfo = STORE_INFO.manapool): string | null {
   const price = readCardPrice(code);
   if (price === null) return null;

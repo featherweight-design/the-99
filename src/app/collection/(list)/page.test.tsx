@@ -30,7 +30,12 @@ vi.mock("../../../lib/collection/payload", () => ({ loadCollectionList: async ()
 vi.mock("../../../lib/stores/preference", () => ({ readerStoreForPage: async () => "manapool" }));
 vi.mock("../../../lib/decks/availability-query", () => ({ loadAvailability: async () => null }));
 vi.mock("../../../components/collection/add-cards-sheet", () => ({ AddCardsSheet: () => null }));
-vi.mock("../../../components/collection/collection-client", () => ({ CollectionClient: () => <div data-testid="browser" /> }));
+vi.mock("../../../components/collection/collection-client", () => ({ CollectionClient: ({ setIcons, rarities }: { setIcons: unknown; rarities: unknown }) => (
+  <div data-testid="browser" data-steady={JSON.stringify({ setIcons, rarities })} />
+) }));
+const steady = vi.hoisted(() => ({ icons: vi.fn(async () => ({ EXP: "exp.svg" })), rarities: vi.fn(async () => ({ "o1|EXP": "mythic" })) }));
+vi.mock("../../../lib/collection/set-icons", () => ({ loadSetIcons: steady.icons }));
+vi.mock("../../../lib/collection/printed-rarity", () => ({ loadPrintedRarities: steady.rarities }));
 
 const { default: CollectionPage } = await import("./page");
 
@@ -62,6 +67,27 @@ describe("/collection, a collection of tokens alone", () => {
     render(await CollectionPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByTestId("browser")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Upload a file/ })).toBeNull();
+  });
+});
+
+// The same facts on every sort (`same-info-flag.ts`): the two reads run, and reach the browser, only with the switch on.
+describe("/collection, the steady cards' switch", () => {
+  const drawn = async () => {
+    h.rows = [{ kind: "token" }];
+    render(await CollectionPage({ searchParams: Promise.resolve({}) }));
+    return JSON.parse(screen.getByTestId("browser").dataset.steady!);
+  };
+  afterEach(() => { vi.unstubAllEnvs(); h.rows = []; steady.icons.mockClear(); steady.rarities.mockClear(); });
+
+  it("reads nothing and hands nothing on while off", async () => {
+    expect(await drawn()).toEqual({ setIcons: null, rarities: null });
+    expect(steady.icons).not.toHaveBeenCalled();
+    expect(steady.rarities).not.toHaveBeenCalled();
+  });
+
+  it("hands on the symbols and the printings' rarities while on", async () => {
+    vi.stubEnv("COLLECTION_SAME_INFO_ENABLED", "true");
+    expect(await drawn()).toEqual({ setIcons: { EXP: "exp.svg" }, rarities: { "o1|EXP": "mythic" } });
   });
 });
 
