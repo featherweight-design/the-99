@@ -1,5 +1,5 @@
 // The table's play seats with the setter's guests appended (D10 addendum, E3, G6).
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -112,6 +112,17 @@ describe("TablePlay", () => {
     expect(m.go).not.toHaveBeenCalled();
   });
 
+  it("closing the sheet while Next saves keeps the result", async () => {
+    m.load.mockResolvedValue({ kind: "friends" });
+    render(<TablePlay {...props([seat(1), seat(2)])} />);
+    await press();
+    const { onReady, onClose } = m.sheet!;
+    act(() => onClose());
+    act(() => onReady({ tableId: "t1", now: { roster: "r2", seats: [seat(1), seat(2)] }, guests: [] }));
+    expect(m.go).not.toHaveBeenCalled();
+    expect(m.rosters.at(-1)).toBe("r");
+  });
+
   it("goes on with the last game's seats when the table cannot be read, and says so", async () => {
     m.load.mockRejectedValue(new Error("offline"));
     render(<TablePlay {...props([seat(1), seat(2)])} />);
@@ -140,7 +151,7 @@ describe("TablePlay", () => {
     expect(m.push).toHaveBeenCalledWith("/friends/table/t1");
     await press();
     act(() => m.sheet!.onReady(null));
-    expect(m.replace).toHaveBeenCalledWith("/play?from=table");
+    await waitFor(() => expect(m.replace).toHaveBeenCalledWith("/play?from=table"));
     expect(m.go).not.toHaveBeenCalled();
   });
 });

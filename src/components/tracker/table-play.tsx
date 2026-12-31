@@ -11,7 +11,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { loadNewGameAction, type NewGameSetup, type TableNow } from "../../app/friends/table/setup-actions";
-import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
+import { afterDialogsReleased, leaveDialogsForNavigation } from "../../lib/a11y/dialog";
 import { trackerCopy } from "../../lib/copy/tracker";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { MAX_SEATS } from "../../lib/tracker/engine";
@@ -30,7 +30,7 @@ export function withGuests(seats: readonly PlaySeat[], guests: readonly { name: 
   return all.length <= MAX_SEATS ? all : null;
 }
 
-type Asking = { go: () => void; setup: NewGameSetup | null };
+type Asking = { press: number; go: () => void; setup: NewGameSetup | null };
 
 /** `yours`: the viewer set the table, so its players and decks are theirs to change. */
 export function TablePlay({ yours = false, ...props }: ComponentProps<typeof PlaySurface> & { yours?: boolean }) {
@@ -41,23 +41,29 @@ export function TablePlay({ yours = false, ...props }: ComponentProps<typeof Pla
   const [read, setRead] = useState<{ over: string; now: TableNow } | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [toast, setToast] = useState<SocialToastState | null>(null);
-  // Only the newest press lands: a sheet closed while it reads is not opened again by the late answer.
+  // Only the newest press lands: a sheet closed while it reads or saves is not acted on by the late answer.
   const asked = useRef(0);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the guests exist only in the browser, so they are read after mount
     setGuests(readTableGuests(tableId));
   }, [tableId]);
+  // Another page to open once the sheet has given its history entry back, so Back never lands on this table's old game.
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!leaveTo || asking) return;
+    return afterDialogsReleased(() => router.replace(leaveTo));
+  }, [leaveTo, asking, router]);
   if (guests === null) return null;
   const now = read?.over === roster ? read.now : { roster, seats: props.seats };
   const seats = now.seats && guests.length > 0 ? withGuests(now.seats, guests) : now.seats;
 
   async function ask(go: () => void) {
     const mine = ++asked.current;
-    setAsking({ go, setup: null });
+    setAsking({ press: mine, go, setup: null });
     try {
       const setup = await loadNewGameAction(tableId);
       if (mine !== asked.current) return;
-      if (setup) return setAsking({ go, setup });
+      if (setup) return setAsking({ press: mine, go, setup });
       // The table closed, so no seat or deck can change: setup opens on the seats this device holds.
     } catch (e) {
       captureClientError("tracker.new-game-load", e);
@@ -72,14 +78,13 @@ export function TablePlay({ yours = false, ...props }: ComponentProps<typeof Pla
     asked.current += 1;
     setAsking(null);
   }
-  function ready(next: NewGameReady) {
-    const go = asking?.go;
+  function ready({ press, go }: Asking, next: NewGameReady) {
+    if (press !== asked.current) return;
     if (!next || next.tableId !== tableId) {
       writeTableGuests(tableId, [], expiresAt);
       if (next) writeTableGuests(next.tableId, next.guests, expiresAt);
-      leaveDialogsForNavigation();
+      setLeaveTo(next ? `/friends/table/${next.tableId}/play` : "/play?from=table");
       close();
-      router.replace(next ? `/friends/table/${next.tableId}/play` : "/play?from=table");
       return;
     }
     writeTableGuests(tableId, next.guests, expiresAt);
@@ -93,13 +98,13 @@ export function TablePlay({ yours = false, ...props }: ComponentProps<typeof Pla
     setGuests(next.guests);
     setRead({ over: roster, now: next.now });
     close();
-    go?.();
+    go();
   }
 
   return (
     <>
       <PlaySurface {...props} roster={now.roster} seats={seats} onNewGame={props.seats ? (go) => void ask(go) : undefined} />
-      {asking ? <TableNewGame tableId={tableId} setup={asking.setup} pod={props.podName !== null} yours={yours} rows={Math.min(MAX_SEATS, seats?.length ?? MAX_SEATS)} guests={guests} onClose={close} onReady={ready} /> : null}
+      {asking ? <TableNewGame tableId={tableId} setup={asking.setup} pod={props.podName !== null} yours={yours} rows={Math.min(MAX_SEATS, seats?.length ?? MAX_SEATS)} guests={guests} onClose={close} onReady={(next) => ready(asking, next)} /> : null}
       <SocialToast toast={toast} onDone={() => setToast(null)} role="status" />
     </>
   );

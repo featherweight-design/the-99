@@ -81,6 +81,8 @@ export function QuickPlay({
   const [asking, setAsking] = useState(false);
   // Start a new game, while Who's playing is open for it: what sets the ended game aside and opens setup.
   const [next, setNext] = useState<{ go: () => void } | null>(null);
+  // Counts the sheet's closings: a Next still saving when a new game's sheet is closed leaves the ended game standing.
+  const closings = useRef(0);
   // A Rule 0 table to open once Who's playing has given its history entry back (D10 G2).
   const [tableTo, setTableTo] = useState<string | null>(null);
   const [toast, setToast] = useState<SocialToastState | null>(null);
@@ -128,6 +130,7 @@ export function QuickPlay({
     if (held && held.game.loggedAt === undefined) setToast({ id: Date.now(), text: trackerCopy.result.newGameKept });
   };
   const stopAsking = () => {
+    closings.current++;
     setAsking(false);
     setNext(null);
   };
@@ -144,16 +147,20 @@ export function QuickPlay({
       initial={picks ?? (opened.seats ? picksFrom(opened.seats, decks) : undefined)}
       onClose={() => (opened.seats ? stopAsking() : router.push(closeHref))}
       onPod={async (podId): Promise<DoneOutcome> => {
+        const open = closings.current;
         const out = await seatPod(podId, pods);
         if (out.kind !== "done") return out.kind;
+        if (next && open !== closings.current) return "done";
         if (next) setAside();
         leaveDialogsForNavigation();
         router.push(`/friends/table/${out.tableId}`);
         return "done";
       }}
       onDone={async (seats): Promise<DoneOutcome> => {
+        const open = closings.current;
         const seated = await seatTable(seats, opened.server);
         if (seated.kind !== "done") return seated.kind;
+        if (next && open !== closings.current) return "done";
         // A friend seated means a Rule 0 check (D10 G1, G2): the table page replaces /play in history, and the
         // guests, who are not on The 99, stay on this device for that table until its 6 am close (G4).
         if (next) setAside();
