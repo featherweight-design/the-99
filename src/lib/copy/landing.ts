@@ -156,8 +156,12 @@ export const landingCopy = {
     from: (date: string) => `From ${date}`,
     /** Salinae's printed flavor text and credit, as Scryfall has them. */
     quote: { text: "When the ancient world was drowning, the Ocean Mother answered a plea\u00a0.\u00a0.\u00a0.", art: "Art by Svetlin Velinov" },
-    /** One line for each of the first three arcs (`lib/lore/arcs.ts`), in order. */
-    arcs: ["The new plane and the legends who live there", "Five students from the first Strixhaven, one college a week", "A look back at Neon Dynasty, then the new set’s legends"],
+    /** One line for each arc the section shows, by its id (`lib/lore/arcs.ts`). An arc with no line here draws its name and date alone. */
+    arcs: {
+      "into-nauctis": "The new plane and the legends who live there",
+      "back-to-strixhaven": "Five students from the first Strixhaven, one college a week",
+      "kamigawa-titanbreach": "A look back at Neon Dynasty, then the new set’s legends",
+    } as Readonly<Record<string, string>>,
   },
   releases: {
     name: "Set releases",

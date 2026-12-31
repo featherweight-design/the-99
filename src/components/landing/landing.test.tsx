@@ -60,9 +60,14 @@ describe("Landing", () => {
     const order = [...screen.getByTestId("landing").children].map((e) => e.getAttribute("data-testid") ?? e.tagName.toLowerCase());
     expect(order.slice(order.indexOf("landing-bring"), order.indexOf("landing-written") + 1)).toEqual(["landing-bring", "landing-demo-stub", "landing-written"]);
     expect(screen.getByTestId("landing-demo-stub")).toHaveAttribute("data-art", "6");
-    // The life tracker is the demo's last step, whichever switches are on.
+    // The life tracker is the demo's last step.
     expect(screen.getByRole("link", { name: landingCopy.friends.tracker.open })).toHaveAttribute("href", `?demo=step-${landingCopy.demo.steps.length - 1}#landing-demo`);
     unmount();
+    // Still the last with the Precon Upgrade and Guided build steps in, which only their switches add.
+    fixture.data = { ...fixture.data!, upgrade: {} } as typeof fixture.data;
+    const both = draw(FULL, [], { claims: { ...CLAIMS, upgrade: { units: 2 } } });
+    expect(screen.getByRole("link", { name: landingCopy.friends.tracker.open })).toHaveAttribute("href", `?demo=step-${landingCopy.demo.steps.length + 1}#landing-demo`);
+    both.unmount();
     fixture.data = null;
     draw();
     expect(screen.queryByTestId("landing-demo-stub")).toBeNull();

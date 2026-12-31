@@ -3,10 +3,10 @@ import type { CSSProperties, ReactNode } from "react";
 /** `.anim-gentle-in` with the shipped stagger worked out per item (not `.anim-reveal`'s opacity-only one): item n waits n beats longer. */
 export const rise = (n: number): CSSProperties => ({ animationDelay: `calc(var(--motion-delay) + var(--motion-stagger) * ${n})` });
 
-/** Where a link to a section stops: its top edge under the bar that stays (`SectionNav`), 48px on a phone and 69px from `lg`. */
-export const UNDER_BAR = "scroll-mt-[47px] lg:scroll-mt-[68px]";
+/** Where a link to a section stops: its top edge under the bar that stays (`SectionNav`), 49px on a phone and 69px from `lg`. */
+export const UNDER_BAR = "scroll-mt-[48px] lg:scroll-mt-[68px]";
 /** The same for a link to a section's title (`#landing-demo`): the bar, the section's padding and its eyebrow. */
-const TITLE_UNDER_BAR = "scroll-mt-[113px] md:scroll-mt-[137px] lg:scroll-mt-[158px]";
+const TITLE_UNDER_BAR = "scroll-mt-[114px] md:scroll-mt-[138px] lg:scroll-mt-[158px]";
 
 const EYEBROW = "m-0 mb-[10px] font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-[color:var(--accent-text)]";
 

@@ -45,7 +45,7 @@ export function Lore() {
             <li key={arc.id} className={`anim-gentle-in flex flex-col gap-[4px] rounded-[12px] border border-solid bg-[color:color-mix(in_srgb,var(--surface-rail)_92%,transparent)] px-[16px] py-[14px] ${i === 0 ? "border-[color:var(--accent)]" : "border-[color:var(--border-strong)]"}`} style={rise(i)}>
               <span className="font-mono text-[11px] font-medium text-[color:var(--accent-text)]">{c.from(day(arc.startsOn))}</span>
               <b className="font-display text-[17px] font-bold text-[color:var(--fg)]">{arc.name}</b>
-              <span className="text-pretty text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{c.arcs[i]}</span>
+              {c.arcs[arc.id] && <span className="text-pretty text-[13.5px] leading-[1.5] text-[color:var(--fg-body)]">{c.arcs[arc.id]}</span>}
             </li>
           ))}
         </ol>

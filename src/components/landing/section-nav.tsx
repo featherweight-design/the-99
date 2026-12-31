@@ -32,7 +32,7 @@ export function SectionNav({ ids, className = "" }: { ids: readonly NavId[]; cla
   useEffect(() => {
     const ul = row.current;
     const li = now ? ul?.querySelector<HTMLElement>(`[data-nav="${now}"]`) : null;
-    ul?.scrollTo({ left: li ? li.offsetLeft - 16 : 0 });
+    if (ul) ul.scrollLeft = li ? li.offsetLeft - 16 : 0;
   }, [now]);
   return (
     <nav aria-label={c.label} data-testid="landing-nav" className={className}>
