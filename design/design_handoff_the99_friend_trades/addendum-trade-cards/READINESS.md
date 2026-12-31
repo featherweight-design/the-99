@@ -26,7 +26,7 @@ neither reads nor saves them. The build takes the items below; none needs Design
 - 🟡 `goneCards` decides by card (item 4).
 
 ### 🧱 Codebase fit
-- ✅ Reuses `ModalChrome`, `HoverPreviewProvider`, `FoilMark`, `TilePrice`, `SegmentedSwitch`. No new token.
+- ✅ Reuses `ModalChrome`, `HoverPreviewProvider`, `FoilMark`, `TilePrice`. The two tabs are the sheet's own `tablist`. No new token.
 - ✅ A card cannot be on both sides of one offer (`cleanSides`), so prices keyed by card stay right.
 
 ### ♿ Cross-cutting
