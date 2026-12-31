@@ -109,13 +109,15 @@ export const grid = (n: number) => (n <= 4 ? ["", "grid-cols-1", "grid-cols-2", 
 export function GameInProgress({ tableId, kept, onDiscard, className = "" }: { tableId: string; kept: Kept; onDiscard: () => void; className?: string }) {
   const { state, players, game, readAt } = kept;
   const life = new Map(state.seats.map((s) => [s.seat, s]));
-  const turn = players.find((p) => p.seat === state.active);
+  // With turns off the game has no turn: no ring, no round, no "whose turn".
+  const active = state.turns ? state.active : null;
+  const turn = players.find((p) => p.seat === active);
   const length = gameLength(readAt - (game.config.startedAt ?? readAt));
   return (
     <section aria-label={copy.inProgressAria} className={`flex flex-col gap-[12px] rounded-[14px] bg-[color:var(--surface)] px-[14px] pb-[10px] pt-[14px] text-left shadow-[inset_0_0_0_1px_var(--accent)] ${className}`}>
       <div className="flex items-baseline gap-[10px]">
         <span className="font-mono text-[11px] uppercase tracking-[.06em] text-[color:var(--accent-text)]">{copy.inProgress}</span>
-        <span className="ml-auto font-mono text-[11.5px] text-[color:var(--fg-faint)]">{copy.meta(state.round, length)}</span>
+        <span className="ml-auto font-mono text-[11.5px] text-[color:var(--fg-faint)]">{copy.meta(state.turns ? state.round : null, length)}</span>
       </div>
       <div className={`grid gap-[8px] ${grid(players.length)}`}>
         {players.map((p) => {
@@ -126,7 +128,7 @@ export function GameInProgress({ tableId, kept, onDiscard, className = "" }: { t
               key={p.seat}
               p={p}
               h={64}
-              className={`${out ? "[&_img]:opacity-30 [&_img]:[filter:grayscale(1)]" : "[&_img]:opacity-55"} ${p.seat === state.active && !out ? "shadow-[inset_0_0_0_2px_var(--accent)]" : ""}`}
+              className={`${out ? "[&_img]:opacity-30 [&_img]:[filter:grayscale(1)]" : "[&_img]:opacity-55"} ${p.seat === active && !out ? "shadow-[inset_0_0_0_2px_var(--accent)]" : ""}`}
             >
               {out ? (
                 <strong className="absolute right-[8px] top-[8px] font-mono text-[10.5px] font-medium text-[color:var(--fg-muted)]">{copy.out}</strong>
@@ -139,8 +141,8 @@ export function GameInProgress({ tableId, kept, onDiscard, className = "" }: { t
       </div>
       <p className="m-0 text-[13px] leading-[1.5] text-[color:var(--fg-muted)]">
         {/* "phone" where the tracker plays as a phone, "device" from the tablet width up (`useDevice`, 768px). */}
-        <span className="md:hidden">{turn?.you ? copy.savedPhoneYou : <PersonText text={copy.savedPhone(who(turn))} />}</span>
-        <span className="hidden md:inline">{turn?.you ? copy.savedDeviceYou : <PersonText text={copy.savedDevice(who(turn))} />}</span>
+        <span className="md:hidden">{active === null ? copy.savedPhoneNoTurn : turn?.you ? copy.savedPhoneYou : <PersonText text={copy.savedPhone(who(turn))} />}</span>
+        <span className="hidden md:inline">{active === null ? copy.savedDeviceNoTurn : turn?.you ? copy.savedDeviceYou : <PersonText text={copy.savedDevice(who(turn))} />}</span>
       </p>
       <StartLink href={playHref(tableId)} label={copy.resume} />
       <button type="button" onClick={onDiscard} className="min-h-[44px] w-full text-[14px] font-semibold text-[color:var(--fg-muted)]">
@@ -207,7 +209,7 @@ export function LastGame({ tableId, kept, loggedAt }: { tableId: string; kept: K
     <section aria-label={copy.lastAria} className="flex flex-col gap-[12px] rounded-[14px] bg-[color:var(--surface)] p-[14px] shadow-[inset_0_0_0_1px_var(--border-strong)]">
       <div className="flex items-baseline gap-[10px]">
         <span className="font-mono text-[11px] uppercase tracking-[.06em] text-[color:var(--fg-muted)]">{copy.last}</span>
-        <span className="ml-auto font-mono text-[11.5px] text-[color:var(--fg-faint)]">{copy.lastMeta(state.round, length)}</span>
+        <span className="ml-auto font-mono text-[11.5px] text-[color:var(--fg-faint)]">{copy.lastMeta(state.turns ? state.round : null, length)}</span>
       </div>
       <h2 className="m-0 font-display text-[20px] font-bold">
         {winners.length !== 1 ? copy.draw : winners[0].you ? copy.wonYou : <PersonText text={copy.won(winners[0].name)} />}

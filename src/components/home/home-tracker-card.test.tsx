@@ -38,6 +38,14 @@ describe("HomeTrackerCard", () => {
     expect(screen.queryByTestId("home-tracker-idle")).toBeNull();
   });
 
+  it("names no round for a game with turns off", async () => {
+    const game = held(false);
+    saveGame(localStorage, { ...game, config: { ...game.config, turns: false } }, Date.now() + 3_600_000);
+    await mount("live");
+    expect(screen.getByRole("heading", { name: trackerCopy.table.meta(null, "48 min") })).toBeTruthy();
+    expect(screen.getByTestId("home-tracker-live").textContent).not.toContain("Round");
+  });
+
   it("reads a finished game as none: the idle card shows (C3)", async () => {
     saveGame(localStorage, held(true), Date.now() + 3_600_000);
     await mount("live");

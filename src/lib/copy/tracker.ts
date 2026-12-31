@@ -309,14 +309,17 @@ export const trackerCopy = {
     // S3 and S4: the game this device holds.
     inProgress: "Game in progress",
     inProgressAria: "A game in progress",
-    meta: (round: number, length: string) => `Round ${round} · ${length}`,
+    // With turns off a game has no round and no turn, so neither is named (null).
+    meta: (round: number | null, length: string) => (round === null ? length : `Round ${round} · ${length}`),
     out: "Out",
     you: "You",
     youInList: "you",
     savedPhone: (turn: Name): PersonParts => personText`Saved on this phone, right where you left it: ${turn}’s turn.`,
     savedPhoneYou: "Saved on this phone, right where you left it: your turn.",
+    savedPhoneNoTurn: "Saved on this phone, right where you left it.",
     savedDevice: (turn: Name): PersonParts => personText`Saved on this device, right where you left it: ${turn}’s turn.`,
     savedDeviceYou: "Saved on this device, right where you left it: your turn.",
+    savedDeviceNoTurn: "Saved on this device, right where you left it.",
     resume: "Back to the game",
     discard: "Discard this game",
     discarded: "Game discarded.", // shared toast, with the shipped "Undo"
@@ -324,7 +327,7 @@ export const trackerCopy = {
     // S6: the last game, from this device.
     last: "Last game",
     lastAria: "The last game",
-    lastMeta: (rounds: number, length: string | null) => `${rounds === 1 ? "1 round" : `${rounds} rounds`}${length ? ` · ${length}` : ""}`,
+    lastMeta: (rounds: number | null, length: string | null) => [rounds === null ? null : rounds === 1 ? "1 round" : `${rounds} rounds`, length].filter(Boolean).join(" · "),
     won: (name: Name): PersonParts => personText`${name} won`,
     wonYou: "You won",
     draw: "A draw",
