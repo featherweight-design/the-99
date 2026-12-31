@@ -360,6 +360,13 @@ describe("GridView with set symbols", () => {
     expect(screen.getByTestId("set-symbol").querySelector("[role=img]")).toBeNull();
   });
 
+  it("colors and speaks the drawn printing's rarity over the card's", () => {
+    tile({ ...card, printedRarity: "special" });
+    expect(drawn().textContent).toMatch(/special/);
+    expect(drawn().textContent).not.toMatch(/rare/);
+    expect(screen.getByTestId("set-symbol").querySelector("[role=img]")?.getAttribute("aria-label")).toBe("special");
+  });
+
   it("folds the marks one sooner beside an availability chip, and as before without one", () => {
     const facts: BrowseListCard["facts"] = ["gameChanger", "extraTurns", "massLandDenial"];
     const { unmount } = tile({ ...card, facts, availability: avail(1, 0) });

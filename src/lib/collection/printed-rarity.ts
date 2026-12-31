@@ -6,7 +6,8 @@ import { reportSurvived } from "../sentry/survived";
 import type { PrintedRarities } from "./with-printed-rarity";
 import { rarityKey } from "./with-printed-rarity";
 
-/** The holdings whose own printing has another rarity than the card's: the exact printing, else its set's representative. About 80 ms for 3,700 holdings (staging, warm). */
+/** The holdings whose own printing has another rarity than the card's: the exact printing, else its set's representative. About 80 ms for 3,700 holdings (staging, warm).
+ * Keyed by set, so two printings held in one set are taken to share a rarity: all 6,947 card-and-set pairs on staging did (2026-12-31). */
 export function printedRarityQuery(db: Pick<typeof Db.db, "select">, userId: string) {
   const exact = alias(printings, "exact_printing");
   const representative = alias(printings, "representative_printing");
@@ -21,7 +22,8 @@ export function printedRarityQuery(db: Pick<typeof Db.db, "select">, userId: str
       eq(representative.setCode, sql`lower(${collectionItems.setCode})`),
       eq(representative.isRepresentative, true),
     ))
-    .where(and(eq(collectionItems.userId, userId), sql`${rarity} <> ${cards.rarity}`));
+    // A list card reads `special` and `bonus` as common (`coerceRarity`), so those always travel.
+    .where(and(eq(collectionItems.userId, userId), sql`(${rarity} <> ${cards.rarity} or ${rarity} in ('special', 'bonus'))`));
 }
 
 /** Null-safe: a failed read leaves every card its own (`cards.rarity`), never an error on the page. */

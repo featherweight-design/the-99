@@ -32,7 +32,8 @@ describe("the drawn printing's rarity", () => {
 
   it("reads the reader's own holdings, the exact printing before its set's representative", () => {
     const { sql, params } = printedRarityQuery(db, "u1").toSQL();
-    expect(sql).toContain('coalesce("exact_printing"."rarity", "representative_printing"."rarity") <> "cards"."rarity"');
+    const printed = 'coalesce("exact_printing"."rarity", "representative_printing"."rarity")';
+    expect(sql).toContain(`(${printed} <> "cards"."rarity" or ${printed} in ('special', 'bonus'))`);
     expect(sql).toContain('"collection_items"."user_id" = ');
     expect(params).toContain("u1");
   });

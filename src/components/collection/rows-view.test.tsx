@@ -149,6 +149,11 @@ describe("RowsView with set symbols", () => {
     expect(screen.getAllByTestId("set-symbol")).toHaveLength(2);
   });
 
+  it("speaks the drawn printing's rarity over the card's", () => {
+    row({ ...card, printedRarity: "special" });
+    expect(screen.getByRole("button", { name: /RVR, special,/ })).toBeTruthy();
+  });
+
   it("draws a token with no price on any sort", () => {
     row({ ...card, kind: "token", price: 2000 * 8 }, { showPrice: true });
     expect(screen.getByRole("button", { name: /Smothering Tithe/ }).textContent).not.toContain("$");
