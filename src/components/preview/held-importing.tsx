@@ -4,6 +4,8 @@ import { FailureBanner, type Failure } from "../decks/import-entry";
 import { ImportNoCommander } from "../decks/import-no-commander";
 import { FirstReviewReading, type ReadFailure } from "../collection/upload-reading";
 import { ScannerView } from "../collection/scan/scanner-view";
+import { ScannerView as ShippedScannerView } from "../collection/scan/scanner-view-shipped";
+import { useScannerRelease } from "../collection/scanner-release-scope";
 import type { ScanGuess, ScanLoading, ScanPanel } from "../collection/scan/scan-view";
 import { SAMPLE_CARDS, type SampleCard } from "../../lib/preview/sample-cards";
 import type { StateOf } from "../../lib/preview/screens";
@@ -50,6 +52,7 @@ export function HeldImportDeck({ state }: { state: StateOf<"importDeck"> }) {
 
 const card = (name: SampleCard, typeLine: string, more: Partial<ScanGuess> = {}): ScanGuess => ({ oracleId: name, name, typeLine, imageUri: SAMPLE_CARDS[name], ...more });
 const SOL_RING = card("Sol Ring", "Artifact");
+const PRINTINGS = new Map([[SOL_RING.oracleId, { label: "C21 · #263", setIcon: null, rarity: "uncommon", cents: 150 }]]);
 const LOOKING: ScanPanel = { kind: "looking" };
 /** What each state draws in the panel, every state named, so a new one with no drawing does not type-check. Null: the camera is blocked. */
 const PANELS: Record<StateOf<"scanner">, ScanPanel | null> = {
@@ -70,9 +73,13 @@ const LOADING: Partial<Record<StateOf<"scanner">, ScanLoading>> = {
 
 export function HeldScanner({ state }: { state: StateOf<"scanner"> }) {
   const panel = PANELS[state];
+  // The scanner this account has, until the release is everyone's.
+  const release = useScannerRelease();
+  const View = release ? ScannerView : ShippedScannerView;
   const layout = state === "noWebcam" ? "desk" : "phone";
   const view = (
-    <ScannerView
+    <View
+      {...(release ? { printings: PRINTINGS } : {})}
       layout={layout}
       screen={panel === null ? { kind: "blocked" } : { kind: "scanning", panel, dark: state === "dark" || state === "darkNoLight" }}
       loading={LOADING[state] ?? null}

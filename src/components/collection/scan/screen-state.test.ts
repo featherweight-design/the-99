@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addedLeft, goesUnseen, scanLoading, scanScreen, toScanGuess, type ScanInputs } from "./screen-state";
+import { addedLeft, goesUnseen, nextAsked, scanLoading, scanScreen, toScanGuess, type ScanInputs } from "./screen-state";
 import type { FileLoad, ModelLoad } from "../../../lib/scan/model-progress";
 import type { ServerState } from "../../../lib/scan/server-scan";
 
@@ -53,14 +53,42 @@ describe("scanScreen", () => {
     const from = { oracleId: SOL.oracleId, answer: s.kind === "match" ? s.result : null };
     expect(addedLeft(from, { kind: "idle" })).toBeNull();
     expect(addedLeft(from, { kind: "looking" })).toBeNull();
-    // The unsure answer a card was picked from is still that card; another unsure answer is not, whatever it names.
+    // The unsure answer a card was picked from is still that card, and so is any answer that names it first or asks the
+    // same question again, in any order; one about other cards is not.
     expect(addedLeft(from, s)).toBe(false);
-    expect(addedLeft(from, match(false))).toBe(true);
+    expect(addedLeft(from, match(false))).toBe(false);
+    expect(addedLeft(from, match(false, [ARC, MIND, SOL]))).toBe(false);
+    expect(addedLeft(from, match(false, [ARC, MIND]))).toBe(true);
+    expect(addedLeft(from, match(true, [ARC, MIND, SOL]))).toBe(true);
     // Read again, surely, it is the same card; another card's sure answer is not.
     expect(addedLeft(from, match(true))).toBe(false);
     expect(addedLeft({ ...from, oracleId: "other" }, match(true))).toBe(true);
     expect(addedLeft(from, { kind: "retrying" })).toBe(true);
     expect(addedLeft(from, { kind: "failed" })).toBe(true);
+  });
+
+  it("without the scanner release, takes only a sure answer naming the card as the card just added", () => {
+    const s = match(false);
+    const from = { oracleId: SOL.oracleId, answer: s.kind === "match" ? s.result : null };
+    expect(addedLeft(from, s, false)).toBe(false);
+    expect(addedLeft(from, match(false), false)).toBe(true);
+    expect(addedLeft(from, match(true), false)).toBe(false);
+  });
+
+  it("keeps a question up through missed frames and rereads of the same cards, in its first order (R1)", () => {
+    const asked = match(false) as Extract<ServerState, { kind: "match" }>;
+    expect(nextAsked(null, asked)).toBe(asked);
+    expect(nextAsked(asked, { kind: "idle" })).toBe(asked);
+    expect(nextAsked(asked, { kind: "looking" })).toBe(asked);
+    expect(nextAsked(asked, match(false, [MIND, ARC, SOL]))).toBe(asked);
+    const other = match(false, [ARC, MIND]);
+    expect(nextAsked(asked, other)).toBe(other);
+    expect(nextAsked(asked, match(true))).toBeNull();
+    expect(nextAsked(asked, { kind: "retrying" })).toBeNull();
+    expect(nextAsked(asked, { kind: "failed" })).toBeNull();
+    // A token is a question however sure the read is.
+    const token = match(true, [{ ...SOL, kind: "token" }]);
+    expect(nextAsked(null, token)).toBe(token);
   });
 
   it("reads on past an answer turned down with None of these", () => {

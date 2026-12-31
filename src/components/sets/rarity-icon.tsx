@@ -4,6 +4,7 @@
 // and the SVG only decides which pixels of it show. No plate behind it: the symbol sits beside the printing's words.
 
 import type { CSSProperties } from "react";
+import { cssUrl } from "../../lib/cards/css-url";
 
 /** Magic's own rarity colors, kept the same in every theme. Common is black or white in print, so it takes the ink. */
 export const RARITY_COLOR: Readonly<Record<string, string>> = {
@@ -33,15 +34,15 @@ export function RarityIcon({
   return (
     <span
       // The color says the rarity, so it is spoken; with none known there is nothing to say.
-      {...(rarity ? { role: "img", "aria-label": rarity } : { "aria-hidden": true })}
+      {...(rarity && rarity in RARITY_COLOR ? { role: "img", "aria-label": rarity } : { "aria-hidden": true })}
       className="inline-block shrink-0 w-[var(--icon)] h-[var(--icon)] md:w-[var(--icon-md)] md:h-[var(--icon-md)]"
       style={
         {
           "--icon": `${size}px`,
           "--icon-md": `${desktopSize ?? size}px`,
           background: rarityColor(rarity),
-          maskImage: `url(${uri})`,
-          WebkitMaskImage: `url(${uri})`,
+          maskImage: cssUrl(uri),
+          WebkitMaskImage: cssUrl(uri),
           maskRepeat: "no-repeat",
           WebkitMaskRepeat: "no-repeat",
           maskPosition: "center",

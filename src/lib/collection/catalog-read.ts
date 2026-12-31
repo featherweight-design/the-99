@@ -1,6 +1,8 @@
 import { and, asc, eq, or, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, collectionItems, printings, sets } from "../../db/schema";
+import { cards, collectionItems, printingPrices, printings, printingStorePrices, sets } from "../../db/schema";
+import { reportSurvived } from "../sentry/survived";
+import type { Store } from "../stores/rows";
 import { isGameCardWhere } from "../cards/game-card-where";
 import { nameSearch } from "../cards/name-search";
 import { isFinish, type Finish } from "./key";
@@ -70,6 +72,11 @@ export type PrintingChoice = {
   finishes: Finish[];
   /** Copies the player holds of this printing, per finish; empty when none. */
   owned: Partial<Record<Finish, number>>;
+  /** This printing's rarity and its set's symbol; null where the catalog has none. */
+  rarity?: string | null;
+  setIcon?: string | null;
+  /** Cents at the player's store, per finish: a finish with no price is absent. Only `loadPrintingChoices` fills it. */
+  prices?: Partial<Record<Finish, number>>;
 };
 
 /**
@@ -78,9 +85,50 @@ export type PrintingChoice = {
  * leaves out. `getCardDetail` cannot answer this: an owned card's detail carries only the owned
  * printings, and an unowned card's carries no holdings.
  */
-export async function loadPrintingChoices(userId: string, oracleId: string): Promise<PrintingChoice[]> {
-  const [catalog, held] = await Promise.all([readCatalogPrintings(oracleId), readHeldRows(userId, oracleId)]);
-  return withHoldings(catalog, held);
+export async function loadPrintingChoices(userId: string, oracleId: string, store: Store | Promise<Store>): Promise<PrintingChoice[]> {
+  const [catalog, held, prices] = await Promise.all([
+    readCatalogPrintings(oracleId),
+    readHeldRows(userId, oracleId),
+    pricesOrNone(oracleId, store),
+  ]);
+  return withPrices(withHoldings(catalog, held), prices);
+}
+
+/** The card's prices, or none where the read fails: a missing price never fails the printings read beside it. */
+export async function pricesOrNone(oracleId: string, store: Store | Promise<Store>): Promise<PriceRow[]> {
+  try {
+    return await printingPricesQuery(oracleId, await store);
+  } catch (e) {
+    reportSurvived("collection.printing-prices", e);
+    return [];
+  }
+}
+
+type PriceRow = { scryfallId: string; nonfoil: number | null; foil: number | null; etched: number | null };
+
+/**
+ * Every price the store has for one card's printings: its last known figure, as a collection's value reads it, so a
+ * printing sold out today still says what it is worth. Exported for its `.toSQL()` test.
+ */
+export function printingPricesQuery(oracleId: string, store: Store) {
+  const from = store === "manapool" ? printingPrices : printingStorePrices;
+  return db
+    .select({ scryfallId: printings.scryfallId, nonfoil: from.priceCents, foil: from.priceCentsFoil, etched: from.priceCentsEtched })
+    .from(printings)
+    .innerJoin(from, eq(from.scryfallId, printings.scryfallId))
+    .where(and(eq(printings.oracleId, oracleId), store === "manapool" ? undefined : eq(printingStorePrices.store, store)));
+}
+
+/** Lays the store's prices over the printings, a finish with no price (or a price of nothing) left out. */
+export function withPrices(choices: PrintingChoice[], rows: readonly PriceRow[]): PrintingChoice[] {
+  const by = new Map(rows.map((r) => [r.scryfallId, r]));
+  return choices.map((c) => {
+    const row = by.get(c.scryfallId);
+    if (!row) return c;
+    const prices: Partial<Record<Finish, number>> = {};
+    for (const f of c.finishes) if (row[f]) prices[f] = row[f];
+    return { ...c, prices };
+  });
 }
 
 const readCatalogPrintings = (oracleId: string) =>
@@ -94,6 +142,8 @@ const readCatalogPrintings = (oracleId: string) =>
       imageUri: printings.imageUri,
       flavorName: printings.flavorName,
       finishes: printings.finishes,
+      rarity: printings.rarity,
+      setIcon: sets.iconSvgUri,
     })
     .from(printings)
     // sets.code is the primary key, so this is at most 1:1 and multiplies no rows.

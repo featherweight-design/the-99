@@ -544,6 +544,20 @@ export const collectionEditCopy = {
     discardBody: "They’re not saved yet. Close now and the list is gone.",
     discard: "Discard",
     keep: "Keep adding",
+    /** The list over the scanner's camera (scanner release): its heading. */
+    review: "Review",
+    /** The shelf's ✕, for a screen reader. */
+    reviewClose: "Back to scanning",
+    /** After a line's price when it holds more than one copy: "$4.99 each". The space is part of it. */
+    each: " each",
+    /** Clear, on the shelf: takes every line off the list, asked first. */
+    clear: {
+      press: "Clear",
+      title: (copyCount: number) => `Clear ${copiesOf(copyCount)}?`,
+      body: "They’re not saved yet.",
+      /** Said to a screen reader once the list is empty. */
+      done: "The list is empty.",
+    },
     savedTitle: (copyCount: number, tokensAdded = 0) => `${addedCount(copyCount, tokensAdded)} added`,
     savedBodyTokens: (tokensAdded: number) => `${tokensAre(tokensAdded)} in your collection now.`,
     savedBody: (cardCount: number) => `${n(cardCount)} ${cardCount === 1 ? "card is" : "cards are"} in your collection now.`,

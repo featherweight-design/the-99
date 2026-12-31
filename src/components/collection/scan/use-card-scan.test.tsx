@@ -4,7 +4,7 @@ import { EMBED_DIM } from "../../../lib/card-scan/match";
 import { scanTimer } from "../../../lib/scan/timing";
 import { matchedPrinting } from "../../../lib/scan/printing-order";
 import type { PrintingChoice } from "../../../lib/collection/catalog-read";
-import { ADDED_MS, DARK_HOLD_MS, useCardScan, type AddOutcome, type CardScanDeps, type FrameRead } from "./use-card-scan";
+import { ADDED_MS, ADDED_UNSEEN_MS, DARK_HOLD_MS, useCardScan, type AddOutcome, type CardScanDeps, type FrameRead } from "./use-card-scan";
 
 const SOL = { oracleId: "11111111-1111-4111-8111-111111111111", name: "Sol Ring", scryfallId: "s1", typeLine: "Artifact", imageUri: "https://img/sol", score: 0.97 };
 const unit = () => {
@@ -280,8 +280,9 @@ describe("useCardScan", () => {
         guesses: [{ oracleId: SOL.oracleId, name: "Sol Ring", imageUri: "https://img/sol" }],
       }, undefined);
       await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", guess: { name: "Sol Ring" } } }));
+      // The shipped tray's flip, for as long as the scanner release is behind its switch.
       expect(hook.result.current.flipTo).toBe("https://img/sol");
-      // The card never left the frame: its confirmation stays, the tray's flip ends, and nothing more is added.
+      // The card never left the frame: its confirmation stays, and nothing more is added.
       await act(async () => new Promise((r) => setTimeout(r, ADDED_MS + 150)));
       expect(hook.result.current.screen).toMatchObject({ panel: { kind: "added", count: 1 } });
       expect(hook.result.current.flipTo).toBeNull();
@@ -780,6 +781,148 @@ describe("useCardScan", () => {
 
 // The speed lane's fix (2026-10-16): a read is one long run of the models, and a response's steps waited for the read
 // in progress, so the loop reads nothing while the scanner waits on the server.
+describe("useCardScan under the Review shelf (R8)", () => {
+  it("reads nothing and adds nothing while the list is over it, and picks up where the camera was after", async () => {
+    let frame: FrameRead = { frame: { kind: "none" }, cardInView: false, dark: false };
+    let reads = 0;
+    const onAdd = vi.fn(async () => true);
+    const deps: CardScanDeps = {
+      readFrame: async () => { reads++; await new Promise((r) => setTimeout(r, 5)); return frame; },
+      getUserMedia: async () => stream(),
+      fetch: vi.fn(() => json({ index: "all", guesses: [SOL], margin: null })) as unknown as typeof globalThis.fetch,
+      wait: async () => {}, now: (() => { let t = 0; return () => (t += 200); })(), storage: null,
+    };
+    const hook = renderHook(({ resting }) => useCardScan(true, deps, onAdd, vi.fn(), new Map(), resting), { initialProps: { resting: false } });
+    act(() => hook.result.current.attachVideo(document.createElement("video")));
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    hook.rerender({ resting: true });
+    frame = { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false };
+    await act(async () => new Promise((r) => setTimeout(r, 30)));
+    const under = reads;
+    await act(async () => new Promise((r) => setTimeout(r, 200)));
+    expect(reads).toBe(under);
+    expect(onAdd).not.toHaveBeenCalled();
+    hook.rerender({ resting: false });
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1), { timeout: 4000 });
+  });
+
+  it("waits for the camera to move again before it reads, so the frame it was paused on adds nothing", async () => {
+    let reads = 0;
+    const deps: CardScanDeps = {
+      readFrame: async () => { reads++; await new Promise((r) => setTimeout(r, 5)); return { frame: { kind: "none" }, cardInView: false, dark: false }; },
+      getUserMedia: async () => stream(),
+      wait: async () => {}, now: (() => { let t = 0; return () => (t += 200); })(), storage: null,
+    };
+    let show: (() => void) | null = null;
+    const video = document.createElement("video");
+    video.requestVideoFrameCallback = (cb) => { show = () => cb(0, {} as VideoFrameCallbackMetadata); return 1; };
+    const hook = renderHook(({ resting }) => useCardScan(true, deps, vi.fn(async () => true), vi.fn(), new Map(), resting), { initialProps: { resting: false } });
+    act(() => hook.result.current.attachVideo(video));
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    hook.rerender({ resting: true });
+    await act(async () => new Promise((r) => setTimeout(r, 100)));
+    const under = reads;
+    hook.rerender({ resting: false });
+    await waitFor(() => expect(show).not.toBeNull());
+    expect(reads).toBe(under);
+    act(() => show!());
+    await waitFor(() => expect(reads).toBeGreaterThan(under));
+  });
+});
+
+describe("useCardScan's lone printing under the Review shelf (R8)", () => {
+  it("waits on its step when its printings land beneath the shelf", async () => {
+    const only = [{ scryfallId: "00000000-0000-4000-8000-000000000001", setCode: "s1", setName: null, collectorNumber: "1", releasedAt: null, imageUri: null, flavorName: null, finishes: ["nonfoil" as const], owned: {} }];
+    let land: (c: PrintingChoice[]) => void = () => {};
+    const loadChoices = vi.fn(() => new Promise<PrintingChoice[]>((r) => (land = r)));
+    const onAdd = vi.fn(async () => true);
+    const deps: CardScanDeps = {
+      readFrame: async () => { await new Promise((r) => setTimeout(r, 5)); return { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false }; },
+      getUserMedia: async () => stream(), loadChoices,
+      fetch: vi.fn(() => json({ index: "all", guesses: [SOL], margin: null })) as unknown as typeof globalThis.fetch,
+      wait: async () => {}, now: (() => { let t = 0; return () => (t += 200); })(),
+      storage: { getItem: () => "normal", setItem: () => {} } as unknown as Storage,
+    };
+    const hook = renderHook(({ resting }) => useCardScan(true, deps, onAdd, vi.fn(), new Map(), resting), { initialProps: { resting: false } });
+    act(() => hook.result.current.attachVideo(document.createElement("video")));
+    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", choices: null } }), { timeout: 4000 });
+    hook.rerender({ resting: true });
+    await act(async () => land(only));
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(hook.result.current.screen).toMatchObject({ panel: { kind: "choose", choices: only } });
+  });
+});
+
+describe("useCardScan holds its question still (R1)", () => {
+  // Not sure for one card, then others in view that never settle, each frame with its own photo.
+  async function askedThenOthers(steady: boolean) {
+    const SIGNET = { ...SOL, oracleId: "22222222-2222-4222-8222-222222222222", name: "Arcane Signet", score: 0.96 };
+    let clock = 0;
+    let step = 200;
+    let reads = 0;
+    let others = false;
+    const flap = [1, 2, 3, 4].map((i) => { const v = new Float32Array(EMBED_DIM); v[i] = 1; return v; });
+    const mine = new Float32Array([1]);
+    const theirs = new Float32Array([2]);
+    const onAdd = vi.fn(async () => true);
+    const deps: CardScanDeps = {
+      readFrame: async () => {
+        reads++;
+        await new Promise((r) => setTimeout(r, 5));
+        return { frame: { kind: "card", embedding: others ? flap[reads % 4] : unit() }, cardInView: true, dark: false, crop: others ? theirs : mine };
+      },
+      getUserMedia: async () => stream(),
+      photo: (c: Float32Array) => (c === mine ? "mine" : "theirs"),
+      fetch: vi.fn(() => json({ index: "all", guesses: [SOL, SIGNET], margin: 0.01 })) as unknown as typeof globalThis.fetch,
+      wait: async () => {}, now: () => (clock += step), storage: null,
+    };
+    const onProblem = vi.fn();
+    const none = new Map<string, number>();
+    const hook = renderHook(() => useCardScan(true, deps, onAdd, onProblem, none, false, steady));
+    act(() => hook.result.current.attachVideo(document.createElement("video")));
+    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "notSure" } }), { timeout: 4000 });
+    step = 0;
+    others = true;
+    const from = reads;
+    await waitFor(() => expect(reads).toBeGreaterThan(from + 3));
+    return { hook, onAdd };
+  }
+
+  it("keeps the photo of the card it asked about when another is already in view", async () => {
+    const { hook, onAdd } = await askedThenOthers(true);
+    await act(async () => hook.result.current.pick(SOL.oracleId));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ oracleId: SOL.oracleId }), "fast", expect.objectContaining({ photo: "mine" }), undefined);
+  });
+
+  it("lets the question go with its card without the scanner release", async () => {
+    const { hook } = await askedThenOthers(false);
+    await waitFor(() => expect(hook.result.current.screen).not.toMatchObject({ panel: { kind: "notSure" } }));
+  });
+
+  it("keeps Not sure through missed frames, and lets it go once nothing answers for a while", async () => {
+    const SIGNET = { ...SOL, oracleId: "22222222-2222-4222-8222-222222222222", name: "Arcane Signet", score: 0.96 };
+    let clock = 0;
+    let step = 200;
+    const frame: FrameRead = { frame: { kind: "card", embedding: unit() }, cardInView: true, dark: false };
+    let reads = 0;
+    const { hook } = setup({
+      fetch: vi.fn(() => json({ index: "all", guesses: [SOL, SIGNET], margin: 0.01 })) as unknown as typeof globalThis.fetch,
+      now: () => (clock += step),
+      readFrame: async () => { reads++; await new Promise((r) => setTimeout(r, 5)); return frame; },
+    });
+    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "notSure" } }), { timeout: 4000 });
+    // Other things in view that never settle to an answer: the question stands for a moment, then goes.
+    step = 0;
+    const from = reads;
+    const flap = [1, 2, 3, 4].map((i) => { const v = new Float32Array(EMBED_DIM); v[i] = 1; return v; });
+    Object.defineProperty(frame, "frame", { get: () => ({ kind: "card", embedding: flap[reads % 4] }) });
+    await waitFor(() => expect(reads).toBeGreaterThan(from + 3));
+    expect(hook.result.current.screen).toMatchObject({ panel: { kind: "notSure" } });
+    step = ADDED_UNSEEN_MS;
+    await waitFor(() => expect(hook.result.current.screen).toMatchObject({ panel: { kind: "unsure" } }), { timeout: 4000 });
+  });
+});
+
 describe("useCardScan reads no frame while it waits on the server", () => {
   it("while a lookup is in flight, and reads again once the answer is in", async () => {
     let answer: (r: Response) => void = () => {};

@@ -74,17 +74,20 @@ export function scanScreen(i: ScanInputs): ScanScreen {
 /**
  * Whether the scanner's newest state says the card just added is no longer the one in view, or null when it says
  * nothing either way. A missed frame, a hand across the card and a lookup on its way say nothing, so the confirmation
- * stands through them (Hugh, 2026-12-27: the panel flickered). The answer it was added from, or any sure answer naming
- * it, is still that card; every other answer is another one. A lookup that struggles lets go, so a card put down in its
+ * stands through them (Hugh, 2026-12-27: the panel flickered). The answer it was added from, or any answer naming it
+ * first, sure or not (a blurred frame of the same card reads as not sure), or asking the question it was picked from
+ * again, is still that card; every other answer is another one. A lookup that struggles lets go, so a card put down in its
  * place on a slow connection is seen being read. The frame emptying is not told here: the tracker says that itself.
  */
-export function addedLeft(added: { oracleId: string; answer: object | null }, s: ServerState): boolean | null {
+export function addedLeft(added: { oracleId: string; answer: Match["result"] | null }, s: ServerState, steady = true): boolean | null {
   switch (s.kind) {
     case "idle":
     case "looking":
       return null;
     case "match":
-      return !(s.result === added.answer || (s.result.sure && s.result.guesses[0]?.oracleId === added.oracleId));
+      // Without the scanner release only a sure answer naming the card is still it.
+      if (!steady) return !(s.result === added.answer || (s.result.sure && s.result.guesses[0]?.oracleId === added.oracleId));
+      return !(s.result === added.answer || s.result.guesses[0]?.oracleId === added.oracleId || (added.answer !== null && asks(s) && sameCards(added.answer, s.result)));
     case "retrying":
     case "refused":
     case "failed":
@@ -98,6 +101,39 @@ export function addedLeft(added: { oracleId: string; answer: object | null }, s:
  */
 export function goesUnseen(s: ServerState, waiting: boolean): boolean {
   return s.kind === "idle" || (s.kind === "looking" && !waiting);
+}
+
+type Match = Extract<ServerState, { kind: "match" }>;
+
+/** Whether an answer is a question to the player: Not sure, or a token's pick. */
+const asks = (m: Match) => m.result.guesses.length > 0 && (!m.result.sure || m.result.guesses[0].kind === "token");
+
+/** Whether two answers name the same cards, in any order. */
+function sameCards(a: Match["result"], b: Match["result"]): boolean {
+  const names = (r: Match["result"]) => r.guesses.map((g) => g.oracleId).sort().join();
+  return names(a) === names(b);
+}
+
+/**
+ * The question on screen after the scanner's newest state (scanner release, R1): once asked it stands through missed
+ * frames, blur and lookups on their way, as the confirmation does, until another answer comes or the lookups say
+ * something is wrong. A card read again to the same cards keeps the question it had, in its order, so no tile moves
+ * under a finger. The frame emptying is not told here: the tracker says that itself.
+ */
+export function nextAsked(asked: Match | null, s: ServerState): Match | null {
+  switch (s.kind) {
+    case "idle":
+    case "looking":
+      return asked;
+    case "match": {
+      if (!asks(s)) return null;
+      return asked && sameCards(asked.result, s.result) ? asked : s;
+    }
+    case "retrying":
+    case "refused":
+    case "failed":
+      return null;
+  }
 }
 
 function againFor(i: ScanInputs, oracleId: string): Extract<ScanPanel, { kind: "sure" }>["again"] {

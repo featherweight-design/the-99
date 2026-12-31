@@ -10,7 +10,7 @@
 //   PROBE_BASE=http://localhost:3417 pnpm measure:scan
 //
 // The server once needed the retired COLLECTION_EDIT_ENABLED and ABOUT_SHEET_ENABLED (so /collection did not
-// redirect to /about); it needs a network for the models and the card image. MEASURE_SECONDS (default 60) is how long the
+// redirect to /about); it needs SCANNER_RELEASE_ENABLED=true until 2027-01-20, a network for the models and the card image. MEASURE_SECONDS (default 60) is how long the
 // scanner stays open; MEASURE_CPU (default 4) the throttle; MEASURE_RUNS (default 1) how many sessions.
 // MEASURE_KEEP_CONTEXT=1 runs every session in one browser context, as one phone opening the scanner again: the first
 // run is a cold start and the rest find whatever the first one cached (lane 58, 2026-11-13). Each run also prints
@@ -151,6 +151,12 @@ try {
       await page.waitForTimeout(4000);
     }
     await page.locator("[data-testid=scanner]").getByRole("button", { name: /review/i }).first().click();
+    // The list slides up over the open camera; the row posts once the scanner closes.
+    await page.locator("[data-testid=scan-shelf]").waitFor();
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Escape");
     const row = await Promise.race([rowPosted, new Promise((r) => setTimeout(() => r(null), 30_000))]);
     if (!row) throw new Error("the scanner posted no timing row");
     rows.push(row);

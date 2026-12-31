@@ -17,6 +17,9 @@ describe("RarityIcon", () => {
     expect(queryByRole("img")).toBeNull();
     expect((container.firstElementChild as HTMLElement).style.background).toBe("var(--fg-muted)");
     expect(rarityColor("timeshifted")).toBe("var(--fg-muted)");
+    // A rarity with no color of its own ("unknown" is what the catalog stores for a missing one) is not read aloud.
+    const { container: other } = render(<RarityIcon uri={URI} rarity="unknown" size={28} />);
+    expect(other.querySelector("[role=img]")).toBeNull();
   });
 
   it("holds the phone size at every width unless a desktop size is given", () => {

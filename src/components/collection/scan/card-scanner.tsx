@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { collectionEditCopy } from "../../../lib/copy/collection-edit";
+import type { ListedPrinting } from "../../../lib/collection/add-lines";
 import type { ScanGuess, ScanMode } from "./scan-view";
 import { loadPrintingChoices } from "../../../app/collection/edit-actions";
+import { useScannerRelease } from "../scanner-release-scope";
 import { ScannerView } from "./scanner-view";
+import { ScannerView as ShippedScannerView } from "./scanner-view-shipped";
 import { createOutlineStore } from "../../../lib/scan/outline";
 import { useFrameReader, type ScanReader } from "./frame-reader";
 import { PhotoList } from "./photo-list";
@@ -21,17 +24,21 @@ export const NOTICE_MS = 3000;
 
 /**
  * The scanner as the Add cards sheet mounts it (card-scan PR 3): `useCardScan` drawn by `ScannerView`, with the
- * camera's `<video>` as its feed and a problem said for a moment then gone. Each add goes to `onAdd`; Review and ✕
- * both close it, back to the sheet's list, which holds every card added. Where the camera is blocked (or there is
+ * camera's `<video>` as its feed and a problem said for a moment then gone. Each add goes to `onAdd`. ✕ closes it, back
+ * to the sheet's list, which holds every card added; Review draws that list over the camera, which rests (`resting`)
+ * and covers nothing under it: inert, but still open, so nothing loads again when the list goes. Where the camera is blocked (or there is
  * none), Choose photos opens the file picker, and the photos chosen replace the blocked screen (PR 5, W4).
  */
 export function CardScanner({
   layout,
   reader,
   listed,
+  printings,
+  resting = false,
   deps,
   onAdd,
   onClose,
+  onReview,
   onNoneOfThese,
 }: {
   layout: "phone" | "desk";
@@ -39,10 +46,15 @@ export function CardScanner({
   reader: ScanReader;
   /** Copies on the sheet's list as the scanner opens. */
   listed: ReadonlyMap<string, number>;
+  /** The printing each listed card went on at, and its price (`listedPrintings`). */
+  printings?: ReadonlyMap<string, ListedPrinting>;
+  /** The Review shelf is over the camera. */
+  resting?: boolean;
   /** Test seams. */
   deps?: Partial<CardScanDeps> & Pick<PhotoReaderDeps, "decode" | "thumb">;
   onAdd: (guess: ScanGuess, mode: ScanMode, scan: ScanCapture, picked?: ScanPicked) => AddOutcome | Promise<AddOutcome>;
   onClose: () => void;
+  onReview: () => void;
   /** None of these (V6): the scan is turned down and the sheet's search by name takes over. */
   onNoneOfThese: () => void;
 }) {
@@ -59,7 +71,7 @@ export function CardScanner({
     setNotice(offline ? copy.offlineBody : copy.lookupFailed);
   }, []);
   const [outline] = useState(createOutlineStore);
-  // The session's timing row: kept from open to close, and posted once the sheet's list is drawn behind it. Its clock
+  // The session's timing row: kept from open to close, and posted once the sheet's list is drawn. Its clock
   // starts as the scanner opens.
   const [timer] = useState(() => scanTimer(layout, (deps?.now ?? (() => performance.now()))()));
   // The loading panel (loading addendum): until the models are loaded and warmed, the looking panel says how far the
@@ -78,21 +90,22 @@ export function CardScanner({
   const readFrame = useFrameReader(reader.read, outline);
   // One mount follows the 768px line (the sheet keeps it across a turn), so a session can span both layouts.
   useEffect(() => timer.relayout(layout), [timer, layout]);
-  const reviewAt = useRef<number | null>(null);
   const post = deps?.fetch ?? (typeof fetch === "function" ? fetch : null);
   const postRef = useRef(post);
   useEffect(() => {
     postRef.current = post;
   });
-  useEffect(() => () => void sendTiming(timer, reviewAt, postRef.current), [timer]);
+  useEffect(() => () => void sendTiming(timer, postRef.current), [timer]);
   const scanDeps = useMemo(() => ({ readFrame, loadChoices: loadPrintingChoices, timer, ...deps }), [readFrame, timer, deps]);
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(t);
   }, [notice]);
+  const release = useScannerRelease();
+  const View = release ? ScannerView : ShippedScannerView;
   const { screen, mode, torch, count, flipTo, attachVideo, setMode, toggleTorch, hold, add, cancelHold, pick, dismiss, choosePrinting, notThis } =
-    useCardScan(true, scanDeps, onAdd, onProblem, listed);
+    useCardScan(true, scanDeps, onAdd, onProblem, listed, resting, release);
   const photos = usePhotoReader(scanDeps, onAdd, mode, onProblem);
   const picker = useRef<HTMLInputElement>(null);
   const choosePhotos = () => picker.current?.click();
@@ -163,7 +176,7 @@ export function CardScanner({
   return (
     <>
       {input}
-      <ScannerView
+      <View
         layout={layout}
         screen={screen}
         loading={loading}
@@ -171,15 +184,17 @@ export function CardScanner({
         mode={mode}
         torch={torch}
         count={count}
-        flipTo={flipTo}
+        {...(release ? { printings } : { flipTo })}
         notice={notice}
         feed={<video ref={attachVideo} muted playsInline className="h-full w-full object-cover" />}
         onMode={setMode}
         onTorch={toggleTorch}
         onClose={onClose}
         onReview={() => {
-          reviewAt.current = performance.now();
-          onClose();
+          const at = performance.now();
+          onReview();
+          // Two frames on, the list is drawn over the camera: where Review's wait ends.
+          void nextFrame().then(nextFrame).then(() => timer.reviewed(performance.now() - at));
         }}
         onHold={hold}
         onAdd={add}
@@ -200,13 +215,11 @@ export function CardScanner({
 
 /**
  * Posts the session's timing row (`POST /api/card-scan/timing`, which logs it only while `SCAN_LAB_ENABLED` is on for the
- * reader), two frames after the scanner closed: by then the sheet's list is drawn, which is where Review's wait
- * ends. A scanner that read no frame posts nothing, and a post that fails is dropped.
+ * reader), two frames after the scanner closed, so the sheet's list is drawn first. A scanner that read no frame posts nothing, and a post that fails is dropped.
  */
-async function sendTiming(timer: ScanTimer, reviewAt: { current: number | null }, post: typeof fetch | null) {
+async function sendTiming(timer: ScanTimer, post: typeof fetch | null) {
   await nextFrame();
   await nextFrame();
-  if (reviewAt.current !== null) timer.reviewed(performance.now() - reviewAt.current);
   const row = timer.row();
   if (!row || !post) return;
   try {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PrintingChoice } from "./catalog-read";
 import {
   canSave, choosePrinting, defaultFinish, openLine, ownedNote, removeLine, setFinish, setQuantity, summarize,
-  swapScannedCard, toPayload, addTokenLine, holdingKeyOf, lineFinishes, tokenPayload, MAX_LINE_QUANTITY, type AddLineState,
+  swapScannedCard, toPayload, addTokenLine, holdingKeyOf, lineFinishes, linePrice, listedPrintings, listTotal, tokenPayload, MAX_LINE_QUANTITY, type AddLineState,
 } from "./add-lines";
 
 const OID = "11111111-1111-4111-8111-111111111111";
@@ -11,6 +11,30 @@ const choice = (over: Partial<PrintingChoice> = {}): PrintingChoice => ({
   imageUri: null, flavorName: null, finishes: ["nonfoil", "foil"], owned: {}, ...over,
 });
 const base = (choices: PrintingChoice[], id = "a") => ({ id, oracleId: OID, name: "Sol Ring", imageUri: null, choices });
+
+describe("what the list is worth", () => {
+  const priced = choice({ setIcon: "https://img/c21.svg", rarity: "uncommon", prices: { nonfoil: 150, foil: 900 } });
+  const put = (lines: AddLineState[], p: PrintingChoice, id: string, oracleId = OID) =>
+    choosePrinting(openLine(lines, { ...base([p], id), oracleId }), id, p).lines;
+
+  it("prices a line in the finish it holds, and adds up every copy that has a price", () => {
+    let lines = setQuantity(put([], priced, "a"), "a", 2);
+    expect(linePrice(lines[0])).toBe(150);
+    expect(listTotal(lines)).toBe(300);
+    lines = put(lines, choice(), "b", "22222222-2222-4222-8222-222222222222");
+    expect(listTotal(lines)).toBe(300);
+    lines = setFinish(lines, "a", "foil").lines;
+    expect(listTotal(lines)).toBe(1800);
+  });
+
+  it("names each card's newest line, and nothing while that line's printing is still being read", () => {
+    const one = put([], priced, "a");
+    expect(listedPrintings(one).get(OID)).toEqual({ label: "C21 263", setIcon: "https://img/c21.svg", rarity: "uncommon", cents: 150 });
+    const two = put(one, choice({ scryfallId: "s2", setCode: "sld", collectorNumber: "1512" }), "b");
+    expect(listedPrintings(two).get(OID)).toEqual({ label: "SLD 1512", setIcon: null, rarity: null, cents: null });
+    expect(listedPrintings(openLine(one, base([priced], "c"))).has(OID)).toBe(false);
+  });
+});
 
 describe("add lines", () => {
   it("defaults to nonfoil only when the printing has it, else its only finish", () => {

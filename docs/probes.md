@@ -2937,7 +2937,7 @@ Safety rules (restated from AGENTS.md, they govern every entry below):
   explicit `?sort=` still winning. Mutation-checked: cut the page's window by the URL alone and the restored-order and
   whole-window checks fail at both widths. It writes no database row (the About gate is marked seen and restored, as the card-search probe does); put the reader's own order back at the end. Needs a server at `PROBE_BASE`.
 - `pnpm probe:scan-auto` proves Auto's optimistic add in Chromium at 390 and 1300, with the fake camera and a stubbed
-  match: the panel says Added (and the phone's tray, or the desktop's list, already holds the card) while the sheet's
+  match: the panel says Added (and the phone's Review, or the desktop's list, already counts the card) while the sheet's
   printings action is still held in flight; the scanner never says it is adding; a failed printings read takes the card
   back off the list with the `view.removed` toast and is not taken again while it stays in view. Mutation-checked:
   drop the sheet's rollback and both widths fail. It writes nothing (the list is never saved). Needs a server at `PROBE_BASE`.
