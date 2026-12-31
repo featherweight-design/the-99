@@ -1,6 +1,6 @@
 // What an ERROR event may carry to Sentry (spans: `span-scrub.ts`; logs: `log-scrub.ts`). Nothing about who the player is: no user,
 // cookies, no headers, no request body (a webhook's body and signature included), no query string,
-// no exception message beyond a closed list of exact framework strings (`KEPT_EXCEPTION_MESSAGES`) and, for the rest, its skeleton
+// no exception message beyond a handled error's own `site` tag (`isSiteTag`), a closed list of exact framework strings (`KEPT_EXCEPTION_MESSAGES`) and, for the rest, its skeleton
 // in a closed vocabulary of error words (`message-skeleton.ts`). A client error's message is the original and can carry a card
 // name, a deck name or a query (see `logBoundaryError`), so no word outside that vocabulary leaves. Pure: it imports only this folder's own pure modules (the route patterns and the span scrubber), so every runtime and the tests load it.
 import type { Breadcrumb, ErrorEvent } from "@sentry/nextjs";
@@ -131,7 +131,7 @@ function scrubStacktrace<T extends { frames?: { filename?: string; abs_path?: st
 
 /**
  * A handled error is sent with its fixed `site` tag as its message (`capture.ts`, `capture-client.ts`). That tag leaves on the event
- * anyway, so the message may too: without it every handled error is titled `Error: [redacted]` and none can be found by name.
+ * anyway, so the message may too: without it a handled error is titled by its few error words, or `[redacted]`, and cannot be found by name.
  * Only an exact match, one word with no space or slash: a sentence, a name or a path is still scrubbed.
  */
 const isSiteTag = (value: string | undefined, site: unknown): value is string =>
