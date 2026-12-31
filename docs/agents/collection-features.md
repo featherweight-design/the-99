@@ -89,7 +89,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   still goes back to its pick after `ADDED_MS`.
   **The scanner release is behind `SCANNER_RELEASE_ENABLED`** until 2027-01-20 (Hugh's account first): the shell decides
   it (`ScannerReleaseScope`), and off, `scanner-view-shipped.tsx` and the old rules stand. The next three bullets need it on.
-  When it goes to everyone, delete that file, its test, `scanner-release-scope.tsx`, `release-flag.ts`, `steady`, `flipTo` and `@keyframes scan-fly`.
+  When it goes to everyone, delete that file, its test, `scanner-release-scope.tsx`, `release-flag.ts`, `steady`, `flipTo`, `@keyframes scan-fly`
+  and the timing route's release half (or every player's scans are logged).
   **A question holds still too** (scanner release, `design/design_handoff_the99_scanner_release/`): Not sure and a token's
   pick stand through missed frames and rereads of the same cards, in their first order (`nextAsked`), under the same
   `ADDED_UNSEEN_MS`. Between cards, once one is on the list, the panel is one line (Show a card, Hold it still).
@@ -112,7 +113,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   read, Review to the list, the median read; no id, no card name) to `POST /api/card-scan/timing`, which logs one
   `[scan-timing]` line only while `SCAN_LAB_ENABLED` is on for the reader (staging); find them with
   `vercel logs --scope featherweight-design -p the-99-staging -q "scan-timing"`. It is off in production
-  (`SCAN_LAB_ENABLED` is plumbing, so All features never raises it).
+  (`SCAN_LAB_ENABLED` is plumbing, so All features never raises it), except for an account with `SCANNER_RELEASE_ENABLED` on,
+  until that switch goes on 2027-01-20 (production's lines: `-p the-99`).
   **The first scan's start-up** (lane 58, 2026-11-13): the runtime and both model files start downloading as the
   scanner mounts, beside the camera request, never after the camera has a picture; each session runs once on a blank
   input before the first card (onnxruntime-web's first run plans its memory). The model files are kept in Cache
