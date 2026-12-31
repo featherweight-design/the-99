@@ -225,13 +225,13 @@ function AddMode({
   const [pulse, setPulse] = useState<{ id: string; n: number } | null>(null);
   // The scanner over the sheet (phone) or in place of the search (desktop), card-scan PR 3.
   const [scanning, setScanning] = useState(scan && initialScan);
-  // The scanner's models, kept from the first Scan press until the sheet closes, so Review and
-  // back to scanning finds it loaded (Hugh, 2026-12-27). Only the camera stops while the list is being read.
   // Review (scanner release, R7): on a phone the list slides up over the open camera, which rests beneath it.
   const [shelf, setShelf] = useState(false);
   const onShelf = shelf && scanning && phone;
   /** The scanner is over the list: it says its own problems, and no printing is asked for behind it. */
   const scannerUp = scanning && !onShelf;
+  // The scanner's models, kept from the first Scan press until the sheet closes, so closing the scanner and coming back
+  // finds it loaded (Hugh, 2026-12-27).
   const [scannerLoaded, setScannerLoaded] = useState(scanning);
   if (scanning && !scannerLoaded) setScannerLoaded(true);
   const reader = useScanReader(scannerLoaded);
@@ -699,6 +699,8 @@ function AddMode({
     attempt.current = null;
     scannedRef.current = false;
     writeLines([]);
+    setPickerFor(null);
+    setFixing(null);
     setRemoved(null);
     setNotice(null);
     setPhase("editing");
@@ -1154,7 +1156,7 @@ function AddMode({
             style={discardDrag.style}
           >
             <SheetGrabber handlers={discardDrag.handle} className={`${GRAB_AREA} -mt-[20px]`} barClassName="mb-[10px]" />
-            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{clearing ? copy.clear.title(stats.copies + stats.tokens) : copy.discardTitle(lines.length - stats.tokenLines, stats.tokens)}</p>
+            <p id={`${titleId}-discard`} className="m-0 font-display text-[17px] font-semibold">{clearing ? copy.clear.title(lines.reduce((sum, l) => sum + l.quantity, 0)) : copy.discardTitle(lines.length - stats.tokenLines, stats.tokens)}</p>
             <p id={`${titleId}-discard-body`} className="mb-0 mt-[8px] text-[13.5px] text-[color:var(--fg-body)]">{clearing ? copy.clear.body : copy.discardBody}</p>
             <div className="mt-auto flex gap-[10px] pt-[16px]">
               <button

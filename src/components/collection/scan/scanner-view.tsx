@@ -351,9 +351,10 @@ function Panel(p: ScannerViewProps & { panel: ScanPanel }) {
         <div data-testid="scan-panel" data-state="choose" className={phone ? box : `${box} min-h-0`}>
           {panel.choices === null ? (
             <>
-              <p className={H}>{panel.guess.name}</p>
+              {/* The grid's own heading row, whose price makes it 27px. */}
+              <p className={`flex min-h-[27px] items-center ${H}`}>{panel.guess.name}</p>
               {/* Held to the same box as the grid it becomes, so Not this card stays in view under it. */}
-              <div className={phone ? "min-w-0" : "max-h-[min(320px,40dvh)] min-h-0 overflow-hidden"}>
+              <div className={phone ? "min-w-0" : "max-h-[min(348px,42dvh)] min-h-0 overflow-hidden"}>
                 <PrintingsLoading phone={phone} />
               </div>
             </>
@@ -746,7 +747,7 @@ function PrintingsLoading({ phone }: { phone: boolean }) {
   return (
     <LoadingShapes label={copy.view.loadingPrintings} className="border-t border-dashed border-[color:var(--border-dashed)] pt-[12px]">
       <LineShape w={210} line={20} />
-      <div className={`mt-[16px] ${phone ? "flex gap-[10px] overflow-hidden py-[4px]" : "grid grid-cols-3 gap-[16px]"}`}>
+      <div className={`mt-[8px] ${phone ? "flex gap-[10px] overflow-hidden py-[4px]" : "grid grid-cols-3 gap-[16px]"}`}>
         {Array.from({ length: phone ? 4 : 3 }, (_, i) => (
           <div key={i} className={phone ? "w-[96px] shrink-0" : ""}>
             <span className="block aspect-[63/88] w-full rounded-[10px] bg-[color:var(--elevated)]" />

@@ -75,7 +75,7 @@ export type PrintingChoice = {
   /** This printing's rarity and its set's symbol; null where the catalog has none. */
   rarity?: string | null;
   setIcon?: string | null;
-  /** Cents at the player's store, per finish: a finish with no price is absent. Only the Add cards reads fill it. */
+  /** Cents at the player's store, per finish: a finish with no price is absent. Only `loadPrintingChoices` fills it. */
   prices?: Partial<Record<Finish, number>>;
 };
 

@@ -543,7 +543,8 @@ export function useCardScan(
         // A card with one printing needs no step (Hugh, 2026-10-16): it goes on at that printing. Any other card asks,
         // however clearly one printing scored ahead: lookalike printings can score far apart (`orderPrintings`).
         const order = choices.length > 0 ? orderPrintings(choices, g.printings ?? []) : null;
-        if (order?.autoPick && order.preselected) {
+        // Under the shelf nothing is added: the card's one printing waits on its step.
+        if (order?.autoPick && order.preselected && !restingRef.current) {
           setChoosing((c) => (c ? { ...c, choices } : c));
           void commit(g, snap, { choices, printing: order.preselected }).then((ok) => {
             // An add that did not land leaves no step behind: the answer is turned down, as a take that failed is.
