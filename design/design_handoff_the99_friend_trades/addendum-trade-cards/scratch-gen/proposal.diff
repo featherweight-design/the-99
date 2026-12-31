@@ -1,0 +1,1130 @@
+diff --git a/src/components/social/trade-confirm.tsx b/src/components/social/trade-confirm.tsx
+index 4c6b0bc3..64d39bd2 100644
+--- a/src/components/social/trade-confirm.tsx
++++ b/src/components/social/trade-confirm.tsx
+@@ -19,6 +19,7 @@ import { tradeCopy } from "../../lib/copy/trades";
+ import { PersonText, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { mayHaveEarned } from "../../lib/rewards/signal";
++import type { TradePrint } from "../../lib/social/trade-print";
+ import type { ConfirmPreview, PreviewLine } from "../../lib/social/trade-confirm";
+ import { confirmKey, dropTrade } from "../../lib/social/trade-session";
+ import { keptRead, readAgain } from "../../lib/session/session-reads";
+@@ -27,7 +28,9 @@ import { ModalChrome } from "../decks/receipt-modal";
+ import { ToastFrame, announceCollectionSaved, useToastClock } from "../collection/edit-toast-frame";
+ import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
+ import { FadingImg } from "../ui/hydrated-art";
++import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
+ import { FoilMark } from "../cards/foil-mark";
++import { PrintChooser, PrintLine } from "./trade-printing";
+ 
+ const t = tradeCopy.confirm;
+ 
+@@ -150,6 +153,14 @@ function Reread({ n }: { n: number }) {
+ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: () => void; onConfirm: () => void }) {
+   const { target, preview, phase } = sheet;
+   const busy = phase === "busy";
++  // A different version changed hands: the reader's pick stands on its tile until Confirm writes it.
++  const [swaps, setSwaps] = useState<Readonly<Record<string, TradePrint>>>({});
++  const [choosing, setChoosing] = useState<{ line: PreviewLine; key: string; sign: "plus" | "minus" } | null>(null);
++  const swapped = (sign: "plus" | "minus") => (l: PreviewLine): PreviewLine => {
++    const p = swaps[`${sign}:${l.oracleId}`];
++    return p ? { ...l, setCode: p.setCode, setName: p.setName, collectorNumber: p.number, finish: p.finish, image: p.imageUri } : l;
++  };
++  const choose = (sign: "plus" | "minus") => (busy ? undefined : (l: PreviewLine) => setChoosing({ line: l, key: `${sign}:${l.oracleId}`, sign }));
+   const foot = (
+     <div className="flex flex-col gap-[10px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] pb-[16px] pt-[12px] md:px-[18px] md:pb-[16px]">
+       <p className="m-0 text-[12.5px] leading-[1.4] text-[color:var(--fg-muted)]">{t.foot}</p>
+@@ -169,6 +180,7 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
+   return (
+     <ModalChrome title={t.title} closeLabel={t.close} closeHeld={busy} onClose={onClose} width={520} hold
+       eyebrow={<PersonText text={t.eyebrow(target.friend, target.day)} />} foot={foot}>
++      <HoverPreviewProvider waitForMove>
+       <div data-testid="trade-confirm" className="flex flex-col px-[14px] md:px-[18px] [&>section+section]:mt-[20px]">
+         {/* The cut edges: the sheet's ground fades the cards where they pass under the head and the foot. Invisible at rest, over padding. */}
+         <div aria-hidden className="pointer-events-none sticky top-0 z-10 -mb-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(var(--surface-raised), transparent)" }} />
+@@ -178,18 +190,25 @@ function ConfirmSheet({ sheet, onClose, onConfirm }: { sheet: Sheet; onClose: ()
+           phase === "failed" ? <div className="h-[160px]" /> : <TradeConfirmLoading />
+         ) : (
+           <>
+-            <Group head={t.addHead} lines={preview.add} sign="plus" />
+-            <Group head={t.removeHead} lines={preview.remove} sign="minus" />
++            <Group head={t.addHead} lines={preview.add.map(swapped("plus"))} sign="plus" onChoose={choose("plus")} />
++            <Group head={t.removeHead} lines={preview.remove.map(swapped("minus"))} sign="minus" onChoose={choose("minus")} />
+           </>
+         )}
+         <div className="h-[16px] flex-none" />
+         <div aria-hidden className="pointer-events-none sticky bottom-0 z-10 -mt-[12px] h-[12px] flex-none" style={{ background: "linear-gradient(transparent, var(--surface-raised))" }} />
+       </div>
++      </HoverPreviewProvider>
++      {choosing ? (
++        <PrintChooser cardName={choosing.line.name.split(" // ")[0].split(",")[0]} eyebrow={choosing.sign === "plus" ? t.addHead : t.removeHead} prints={choosing.line.prints ?? []}
++          picked={swaps[choosing.key]?.key ?? choosing.line.prints?.find((p) => p.setCode === choosing.line.setCode && p.number === choosing.line.collectorNumber && (p.finishes ?? [p.finish]).includes(choosing.line.finish))?.key ?? ""}
++          action={tradeCopy.printing.use} onClose={() => setChoosing(null)}
++          onPick={(p) => { setSwaps({ ...swaps, [choosing.key]: p }); setChoosing(null); }} />
++      ) : null}
+     </ModalChrome>
+   );
+ }
+ 
+-function Group({ head, lines, sign }: { head: string; lines: readonly PreviewLine[]; sign: "plus" | "minus" }) {
++function Group({ head, lines, sign, onChoose }: { head: string; lines: readonly PreviewLine[]; sign: "plus" | "minus"; onChoose?: (line: PreviewLine) => void }) {
+   if (lines.length === 0) return null;
+   return (
+     <section aria-label={head} className="flex flex-col gap-[10px]">
+@@ -197,19 +216,20 @@ function Group({ head, lines, sign }: { head: string; lines: readonly PreviewLin
+         <span>{head}</span><span>{t.count(lines.length)}</span>
+       </h3>
+       <ul className="m-0 grid list-none grid-cols-3 gap-x-[12px] gap-y-[16px] p-0 md:grid-cols-4">
+-        {lines.map((l, i) => <Tile key={`${l.oracleId}:${l.setCode}:${l.collectorNumber}:${l.finish}:${i}`} line={l} sign={sign} />)}
++        {lines.map((l, i) => <Tile key={`${l.oracleId}:${l.setCode}:${l.collectorNumber}:${l.finish}:${i}`} line={l} sign={sign} onChoose={onChoose && (l.prints?.length ?? 0) > 1 ? () => onChoose(l) : undefined} />)}
+       </ul>
+     </section>
+   );
+ }
+ 
+-/** One card the confirm adds or removes: the printing's whole image, then its name, set code and number, and the sign. Read-only. */
+-function Tile({ line: l, sign }: { line: PreviewLine; sign: "plus" | "minus" }) {
++/** One card the confirm adds or removes: the printing's whole image, then its name, set code and number, and the sign. Where there is another version, the line opens them. */
++function Tile({ line: l, sign, onChoose }: { line: PreviewLine; sign: "plus" | "minus"; onChoose?: () => void }) {
+   const finish = t.finish[l.finish];
+   const place = l.setName === "" ? "" : l.collectorNumber === "" ? l.setName : `${l.setName} #${l.collectorNumber}`;
+   const spoken = t.tileAria(l.name, place, finish, sign === "plus" ? t.plusAria : t.minusAria);
++  const hover = usePreviewRow(l.image, l.finish === "nonfoil" ? undefined : l.finish);
+   return (
+-    <li data-testid="trade-confirm-line" data-sign={sign} className="m-0 flex min-w-0 flex-col gap-[6px]">
++    <li data-testid="trade-confirm-line" data-sign={sign} {...hover} className="m-0 flex min-w-0 flex-col gap-[6px]">
+       <span className="sr-only">{spoken}</span>
+       <span aria-hidden className="flex min-w-0 flex-col gap-[6px]">
+         <span
+@@ -219,11 +239,15 @@ function Tile({ line: l, sign }: { line: PreviewLine; sign: "plus" | "minus" })
+           {l.image ? <FadingImg src={l.image} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : l.name}
+         </span>
+         <span className="truncate text-[12.5px] leading-[1.2] text-[color:var(--fg)]">{l.name}</span>
+-        <span className="flex min-w-0 items-center gap-[4px] font-mono text-[11px] leading-[1.2] text-[color:var(--fg-muted)]">
+-          <span className="truncate">{l.setName === "" ? t.noSet : t.printingShort(l.setCode, l.collectorNumber)}</span>
+-          {l.finish !== "nonfoil" ? <FoilMark finish={l.finish} silent /> : null}
+-          <span className={`ml-auto flex-none font-semibold ${sign === "plus" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>{sign === "plus" ? t.plus : t.minus}</span>
+-        </span>
++      </span>
++      <span className="flex min-w-0 items-center gap-[4px] font-mono text-[11px] leading-[1.2] text-[color:var(--fg-muted)]">
++          {onChoose ? <PrintLine print={{ setCode: l.setCode, setName: l.setName, number: l.collectorNumber, finish: l.finish }} cardName={l.name} onPress={onChoose} /> : (
++            <span aria-hidden className="flex min-w-0 items-center gap-[4px]">
++              <span className="truncate">{l.setName === "" ? t.noSet : t.printingShort(l.setCode, l.collectorNumber)}</span>
++              {l.finish !== "nonfoil" ? <FoilMark finish={l.finish} silent /> : null}
++            </span>
++          )}
++          <span aria-hidden className={`ml-auto flex-none font-semibold ${sign === "plus" ? "text-[color:var(--success)]" : "text-[color:var(--fg-muted)]"}`}>{sign === "plus" ? t.plus : t.minus}</span>
+       </span>
+     </li>
+   );
+diff --git a/src/components/social/trade-loading.tsx b/src/components/social/trade-loading.tsx
+index 536b3d27..98aa4ca6 100644
+--- a/src/components/social/trade-loading.tsx
++++ b/src/components/social/trade-loading.tsx
+@@ -4,13 +4,34 @@
+ import { DeckBox, DeckBoxFoot, BAND_GROUND, BAND_HEIGHT, BAND_RULE } from "../decks/deck-box";
+ import { tradeCopy as t } from "../../lib/copy/trades";
+ import { LineShape, LoadingShapes } from "../ui/loading-shapes";
+-import { CARD_W, CELL } from "./trade-tab";
++import { CARD_W, CELL, SIDE_GRID, SIDE_SECTION, SIDE_TAB, SIDE_TABS } from "./trade-tab";
+ 
+ const CARD = "block [aspect-ratio:63/88] [border-radius:4.5%/3.2%] bg-[color:var(--elevated)]";
+ const SLOT = "[border:1.5px_dashed_var(--border-dashed)] bg-transparent";
+ /** The cards a side draws at most: two always fit (`slotsIn`), and a longer side is its first and the +N tile. */
+ const SIDE_MOST = 2;
+ 
++/** A settled side's tab: its name over its total. The chosen one keeps the tab's own ground and rule. */
++function TabShape({ on }: { on: boolean }) {
++  return (
++    <div className={`${SIDE_TAB} ${on ? "border-b-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_16%,transparent)]" : "border-b-transparent"}`}>
++      <LineShape w={92} h={11} line={20} />
++      <LineShape w={104} h={11} line={23} />
++    </div>
++  );
++}
++
++/** A settled side: every card it holds, at the grid's own size. */
++function GridShape({ cards }: { cards: number }) {
++  return (
++    <div className={SIDE_SECTION}>
++      <div className={SIDE_GRID}>
++        {Array.from({ length: cards }, (_, i) => <span key={i} className="flex flex-col gap-[5px]"><span className={`${CARD} w-full`} /><LineShape w="78%" h={8} line={15} /><LineShape w="50%" h={7} line={14} className="-mt-[2px]" /></span>)}
++      </div>
++    </div>
++  );
++}
++
+ function SideShape({ cards }: { cards: number }) {
+   const n = Math.min(cards, SIDE_MOST);
+   return (
+@@ -25,14 +46,19 @@ function SideShape({ cards }: { cards: number }) {
+ }
+ 
+ /** The trade box. `theirs` and `yours` are the cards each side is known to hold (a row says); 0 draws a draft's empty slot, and a `draft`'s foot is its one line, with no answer yet. */
+-export function TradeBoxLoading({ theirs = 1, yours = 1, draft = false }: { theirs?: number; yours?: number; draft?: boolean }) {
++export function TradeBoxLoading({ theirs = 1, yours = 1, draft = false, yoursFirst = false }: { theirs?: number; yours?: number; draft?: boolean; yoursFirst?: boolean }) {
+   return (
+     <LoadingShapes label={t.sheet.loading}>
+       <DeckBox className="!mt-0 md:!mt-0" data-testid="trade-box-loading">
+         <div className={`flex ${BAND_HEIGHT} items-center px-[14px] md:px-[16px] ${BAND_GROUND} ${BAND_RULE}`}>
+           <LineShape w={168} h={12} line={22} />
+         </div>
+-        <div className="grid grid-cols-2"><SideShape cards={theirs} /><SideShape cards={yours} /></div>
++        {draft ? <div className="grid grid-cols-2"><SideShape cards={theirs} /><SideShape cards={yours} /></div> : (
++          <>
++            <div className={SIDE_TABS}><TabShape on={!yoursFirst} /><TabShape on={yoursFirst} /></div>
++            <GridShape cards={yoursFirst ? yours : theirs} />
++          </>
++        )}
+         {/* The store line: two lines on the phone, one from `md`. */}
+         <div className="mx-[14px] mb-[12px] md:mx-[16px]">
+           <LineShape w="88%" h={8} line={17} className="md:w-[70%]" />
+diff --git a/src/components/social/trade-printing.tsx b/src/components/social/trade-printing.tsx
+new file mode 100644
+index 00000000..875727a1
+--- /dev/null
++++ b/src/components/social/trade-printing.tsx
+@@ -0,0 +1,96 @@
++"use client";
++
++// Which printing of a card is on a trade (Hugh, 2026-12-30): the one line that names it, and the chooser that opens when
++// there is more than one to pick from. The offer's builder picks for both sides; `Update your collection` opens the same
++// chooser when a different printing changed hands.
++import { useId, useState, type ReactNode } from "react";
++import { tradeCopy as t } from "../../lib/copy/trades";
++import type { Finish } from "../../lib/collection/key";
++import type { TradePrint } from "../../lib/social/trade-print";
++import { ModalChrome } from "../decks/receipt-modal";
++import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
++import { FoilMark } from "../cards/foil-mark";
++import { TilePrice } from "./tile-price";
++import { ACTION_SIZE, GhostButton, PrimaryButton } from "../ui/button";
++import { HydratedImg } from "../ui/hydrated-art";
++import { TOUCH_HIT_INLINE } from "../ui/touch-hit";
++import { onSegmentKeys } from "../ui/segment-keys";
++import { formatCents } from "../../lib/cards/price-fact";
++
++/** The set, the number and the foil glint. With `onPress` it opens the chooser, and ends in the app's `›`. */
++export function PrintLine({ print, cardName, onPress, className = "" }: { print: Pick<TradePrint, "setCode" | "number" | "finish" | "setName">; cardName: string; onPress?: () => void; className?: string }) {
++  const words = (
++    <>
++      <span className="truncate">{t.confirm.printingShort(print.setCode, print.number)}</span>
++      {print.finish !== "nonfoil" ? <FoilMark finish={print.finish} silent /> : null}
++    </>
++  );
++  const type = `flex min-w-0 items-center gap-[4px] font-mono text-[11px] leading-[1.3] ${className}`;
++  if (!onPress) return <span aria-hidden className={`${type} text-[color:var(--fg-muted)]`}>{words}</span>;
++  return (
++    <button type="button" data-testid="trade-print" aria-haspopup="dialog" aria-label={t.printing.changeAria(cardName, `${print.setName} #${print.number}`, t.confirm.finish[print.finish])} onClick={onPress}
++      className={`${TOUCH_HIT_INLINE} ${type} cursor-pointer border-0 bg-transparent p-0 text-left text-[color:var(--accent-text)]`}>
++      {words}<span aria-hidden>›</span>
++    </button>
++  );
++}
++
++export function PrintChooser({ cardName, prints, picked, action, onPick, onClose, eyebrow }: {
++  cardName: string; prints: readonly TradePrint[]; picked: string; action: string; eyebrow: ReactNode;
++  onPick: (print: TradePrint) => void; onClose: () => void;
++}) {
++  const id = useId();
++  const [key, setKey] = useState(picked);
++  const at = prints.find((p) => p.key === key) ?? prints[0];
++  const [wanted, setWanted] = useState<Finish>(at.finish);
++  // A copy someone holds has its finish; any other printing takes the reader's, where it is made in it.
++  const finish = at.finishes ? (at.finishes.includes(wanted) ? wanted : at.finishes[0]) : at.finish;
++  const idOf = (k: string) => `${id}-${k}`;
++  const finishId = (f: Finish) => `${id}-finish-${f}`;
++  return (
++    <ModalChrome title={t.printing.title} eyebrow={eyebrow} closeLabel={t.confirm.close} onClose={onClose} width={520} fit
++      foot={
++        <div className="flex flex-wrap items-center gap-[8px] border-0 border-t border-solid border-[color:var(--border)] px-[14px] pb-[16px] pt-[12px] md:px-[18px]">
++          {at.finishes ? (
++            <div role="radiogroup" aria-label={t.printing.finish} onKeyDown={(e) => onSegmentKeys(e, at.finishes ?? [], finishId, setWanted)} className="mr-auto flex items-center gap-[6px]">
++              {at.finishes.map((f) => (
++                <button key={f} id={finishId(f)} type="button" role="radio" aria-checked={f === finish} tabIndex={f === finish ? 0 : -1} onClick={() => setWanted(f)}
++                  className={`inline-flex h-[44px] cursor-pointer items-center rounded-full border border-solid px-[13px] text-[12.5px] md:h-[32px] ${f === finish ? "border-[color:var(--accent)] bg-[color-mix(in_oklab,var(--accent)_16%,transparent)] font-semibold text-[color:var(--fg)]" : "border-[color:var(--border-strong)] bg-transparent text-[color:var(--fg-muted)]"}`}>
++                  {t.confirm.finish[f]}
++                </button>
++              ))}
++            </div>
++          ) : null}
++          <div className="ml-auto flex items-center gap-[8px]">
++            <GhostButton onClick={onClose} className={`${ACTION_SIZE} font-medium`}>{t.printing.cancel}</GhostButton>
++            <PrimaryButton data-testid="trade-print-go" onClick={() => onPick({ ...at, finish })} className={`${ACTION_SIZE} font-medium`}>{action}</PrimaryButton>
++          </div>
++        </div>
++      }>
++      <HoverPreviewProvider waitForMove>
++        <div data-testid="trade-print-chooser" className="px-[14px] py-[16px] md:px-[18px]">
++          <div role="radiogroup" aria-label={t.printing.titleAria(cardName)} onKeyDown={(e) => onSegmentKeys(e, prints.map((p) => p.key), idOf, setKey)} className="grid grid-cols-3 gap-x-[12px] gap-y-[16px]">
++            {prints.map((p) => <PrintTile key={p.key} id={idOf(p.key)} print={p} on={p.key === at.key} onPress={() => setKey(p.key)} />)}
++          </div>
++        </div>
++      </HoverPreviewProvider>
++    </ModalChrome>
++  );
++}
++
++function PrintTile({ id, print: p, on, onPress }: { id: string; print: TradePrint; on: boolean; onPress: () => void }) {
++  const hover = usePreviewRow(p.imageUri, p.finish === "nonfoil" ? undefined : p.finish);
++  return (
++    <button type="button" role="radio" id={id} aria-checked={on} tabIndex={on ? 0 : -1} onClick={onPress} {...hover}
++      aria-label={[`${p.setName} #${p.number}`, t.confirm.finish[p.finish], p.deck ? t.printing.inDeck(p.deck) : null, p.cents === null ? null : formatCents(p.cents)].filter(Boolean).join(", ")}
++      className="flex min-w-0 cursor-pointer flex-col gap-[6px] border-0 bg-transparent p-0 text-left">
++      <span className={`relative mb-[4px] block w-full overflow-hidden bg-[color:var(--surface-sunken)] [aspect-ratio:63/88] [border-radius:4.5%/3.2%] ${on ? "outline-solid outline-2 outline-offset-[3px] outline-[color:var(--accent)]" : "[border:1px_solid_var(--border)]"}`}>
++        {p.imageUri ? <HydratedImg eager src={p.imageUri} alt="" className="absolute inset-0 block h-full w-full object-cover" /> : null}
++        <TilePrice cents={p.cents} />
++      </span>
++      <span className={`truncate text-[12.5px] leading-[1.3] ${on ? "font-semibold text-[color:var(--fg)]" : "text-[color:var(--fg-body)]"}`}>{p.setName}</span>
++      <PrintLine print={p.finishes ? { ...p, finish: "nonfoil" } : p} cardName="" />
++      {p.deck ? <span className="text-[12px] leading-[1.3] text-[color:var(--fg-muted)]">{t.printing.inDeck(p.deck)}</span> : null}
++    </button>
++  );
++}
+diff --git a/src/components/social/trade-rows.tsx b/src/components/social/trade-rows.tsx
+index 5fb05b35..45bfe20e 100644
+--- a/src/components/social/trade-rows.tsx
++++ b/src/components/social/trade-rows.tsx
+@@ -4,6 +4,7 @@
+ // The picture is the friend's first card with the friend's face on its corner, the reader's first card fanned behind
+ // it, so a trade reads as two cards at a glance. The press opens the trade's sheet; a trade that waits on the reader's
+ // mark carries Mark traded in place. Ended trades stay until ✕ clears them.
++import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
+ import { useState } from "react";
+ import { useRouter } from "next/navigation";
+ import { PersonInitials, PersonText, personAttrs, type PersonParts } from "../../lib/person-name";
+@@ -82,17 +83,21 @@ export function rowText(r: TradeListRow, now: Date, timeZone?: string): RowText
+   }
+ }
+ 
+-export function TradePicture({ theirs, yours, friend, className = "" }: {
++export function TradePicture({ theirs, yours, friend, onOpen, className = "" }: {
+   theirs: string | null; yours: string | null; friend: Pick<OtherSide, "displayName" | "commander">; className?: string;
++  /** Under a press over the whole row, the picture sits above it to take the pointer, and opens the same sheet. */
++  onOpen?: (from: HTMLElement) => void;
+ }) {
+   const art = friend.commander?.artCropUri ?? null;
++  const front = usePreviewRow(theirs);
++  const back = usePreviewRow(yours);
+   return (
+-    <span aria-hidden className={`relative h-[64px] w-[46px] ${className}`}>
++    <span aria-hidden onClick={onOpen ? (e) => onOpen(e.currentTarget) : undefined} className={`relative h-[64px] w-[46px] ${onOpen ? "z-[1] cursor-pointer" : ""} ${className}`}>
+       {yours ? (
+-        <FadingImg src={yours} alt="" className="absolute -left-[5px] top-[1px] block h-[60px] w-[43px] -rotate-[9deg] rounded-[3px] object-cover opacity-90 shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
++        <FadingImg src={yours} alt="" {...back} className="absolute -left-[5px] top-[1px] block h-[60px] w-[43px] -rotate-[9deg] rounded-[3px] object-cover opacity-90 shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
+       ) : null}
+       {theirs ? (
+-        <FadingImg src={theirs} alt="" className="relative block h-[64px] w-[46px] rotate-[3deg] rounded-[3px] object-cover shadow-[0_2px_8px_rgba(0,0,0,.55)]" />
++        <FadingImg src={theirs} alt="" {...front} className="relative block h-[64px] w-[46px] rotate-[3deg] rounded-[3px] object-cover shadow-[0_2px_8px_rgba(0,0,0,.55)]" />
+       ) : (
+         <span className="relative block h-[64px] w-[46px] rounded-[3px] bg-[color:var(--surface-sunken)]" />
+       )}
+@@ -144,6 +149,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record =
+   };
+   return (
+     <>
++      <HoverPreviewProvider>
+       <ul data-testid="trades" className="m-0 flex list-none flex-col p-0">
+         {rows.map((r) => {
+           if (fold && (r.row.state === "traded" || r.row.state === "youMarked") && tradeFolded(r.tradedAt, now)) {
+@@ -153,7 +159,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record =
+           const dismiss = x.clear && !record;
+           return (
+             <li key={r.id} data-testid="trade-row" data-row-state={r.row.state} className={ROW}>
+-              <TradePicture theirs={r.theirImage} yours={r.yourImage} friend={r.friend} className="row-span-2 self-start md:row-span-1 md:self-center" />
++              <TradePicture theirs={r.theirImage} yours={r.yourImage} friend={r.friend} onOpen={x.press?.kind === "mark" ? (from) => onOpen(r.id, from) : undefined} className="row-span-2 self-start md:row-span-1 md:self-center" />
+               <div className={`flex min-w-0 flex-col gap-[3px] ${dismiss ? "pr-[30px] md:pr-[34px]" : ""}`}>
+                 <p className="m-0 flex min-w-0 items-center gap-[7px]">
+                   {/* Boards L1 and RH: the diamond marks an offer to answer (Trade offer, Countered) alone; the other rows that wait
+@@ -197,6 +203,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record =
+           );
+         })}
+       </ul>
++      </HoverPreviewProvider>
+       {toast.node}
+     </>
+   );
+diff --git a/src/components/social/trade-sheet.tsx b/src/components/social/trade-sheet.tsx
+index 3cb859d4..11b764a7 100644
+--- a/src/components/social/trade-sheet.tsx
++++ b/src/components/social/trade-sheet.tsx
+@@ -11,8 +11,12 @@ import Link from "next/link";
+ import { PendingReporter } from "../shell/pending-reporter";
+ import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+ import { useRouter } from "next/navigation";
++import type { TradePrint } from "../../lib/social/trade-print";
++import { PrintChooser, PrintLine } from "./trade-printing";
+ import { ModalChrome, type SheetBack } from "../decks/receipt-modal";
+ import { leaveDialogsForNavigation } from "../../lib/a11y/dialog";
++import { HoverPreviewProvider } from "../decks/hover-preview";
++import { pullOrder } from "../../lib/social/trade-order";
+ import { DeckSearchField } from "../decks/deck-filter-column";
+ import { TilePrice } from "./tile-price";
+ import { matchesSearch } from "../../lib/collection/browse";
+@@ -86,6 +90,8 @@ type Compose = {
+   wanted: { them: readonly string[]; you: readonly string[] };
+   /** Make it a trade: the Yes card, which stays on the reader's side (the picker cannot take it out). */
+   agreed?: string;
++  /** The version picked for a card, one map per side; a card with one version is not here. */
++  prints?: { them?: Readonly<Record<string, TradePrint>>; you?: Readonly<Record<string, TradePrint>> };
+ };
+ 
+ const NO_QUERY = { them: "", you: "" };
+@@ -212,7 +218,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
+     if (view) for (const c of [...view.cards.theirs, ...view.cards.yours, ...(view.cards.previous?.theirs ?? []), ...(view.cards.previous?.yours ?? [])]) m.set(c.oracleId, c);
+     return m;
+   }, [theirSpares, yourSpares, view, yesCard]);
+-  const cents = useMemo(() => ({ ...prices.cents, ...(view?.prices.cents ?? {}) }), [prices, view]);
++  // The version on the trade: the one picked, else the first of its line's. Its price is the card's price here.
++  const spareOf = (side: "them" | "you", id: string) => (side === "them" ? theirSpares : yourSpares).find((l) => l.oracleId === id);
++  const printOf = (side: "them" | "you", id: string) => compose?.prints?.[side]?.[id] ?? spareOf(side, id)?.prints?.[0];
++  const picks = [...Object.entries(compose?.prints?.them ?? {}), ...Object.entries(compose?.prints?.you ?? {})];
++  const [choosing, setChoosing] = useState<{ side: "them" | "you"; id: string } | null>(null);
++  const cents = { ...prices.cents, ...(view?.prices.cents ?? {}), ...Object.fromEntries(picks.map(([id, p]) => [id, p.cents])) };
+   const boxPrices: TradePrices = { store: view?.prices.store ?? prices.store, cents, dated: view?.prices.dated ?? prices.dated };
+ 
+   async function reload(id: string) {
+@@ -265,8 +276,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
+   };
+   const startCounter = (mode: "counterDraft" | "revise") => {
+     if (!view) return;
++    // A gone card with another printing to spare opens its choices at once; nothing is put in its place without a press.
++    const anotherOf = (side: "them" | "you", cs: readonly TradeCard[]) => cs.filter((c) => c.another && view.gone.includes(c.oracleId)).map((c) => ({ side, id: c.oracleId }))[0];
++    const gone = anotherOf("them", view.cards.theirs) ?? anotherOf("you", view.cards.yours);
+     const ids = (cs: readonly TradeCard[]) => cs.map((c) => c.oracleId).filter((id) => !view.gone.includes(id));
+-    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: "them", query: NO_QUERY, wanted: NO_WANTED });
++    setCompose({ mode, theirs: ids(view.cards.theirs), yours: ids(view.cards.yours), side: gone?.side ?? "them", query: NO_QUERY, wanted: NO_WANTED });
++    if (gone) setChoosing(gone);
+   };
+ 
+   // The box's state and cards.
+@@ -285,14 +300,15 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
+       ...removed.map((id) => ({ ...card(id), change: "removed" as const })),
+     ];
+   };
+-  // Order (addendum many-cards C3): composing, the newest pick first; reading, the stored order. Marked cards lead either way.
++  // Order (addendum many-cards C3): composing, the newest pick first; reading, the order a collection is kept in (`pullOrder`). Marked cards lead either way.
+   const arranged = (list: BoxCard[]) => {
+     const marked = (c: BoxCard) => c.change !== undefined || c.gone || c.agreed;
+     return [...list.filter(marked), ...list.filter((c) => !marked(c))];
+   };
+   const marks = (current: readonly string[], previous: readonly string[] | null, gone: readonly string[]) => {
+     // A pick appends to the side, so composing reads it back to front.
+-    return arranged(build(compose ? [...current].reverse() : current, previous, gone));
++    const built = build(compose ? [...current].reverse() : current, previous, gone);
++    return arranged(compose ? built : pullOrder(built));
+   };
+   const priced = (ids: readonly string[]) => {
+     const s = sideSum(ids.map((id) => ({ oracleId: id, name: "", imageUri: null, typeLine: "" })), cents);
+@@ -301,8 +317,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
+   if (compose) {
+     // A counter or a revision marks its changes against the offer it replaces; a draft has none.
+     const base = draft || !view ? null : view.cards;
+-    fromThem = marks(compose.theirs, base ? base.theirs.map((c) => c.oracleId) : null, []);
+-    fromYou = marks(compose.yours, base ? base.yours.map((c) => c.oracleId) : null, []);
++    const versioned = (side: "them" | "you") => (c: BoxCard): BoxCard => {
++      const p = printOf(side, c.oracleId);
++      return p ? { ...c, print: p, imageUri: p.imageUri ?? c.imageUri } : c;
++    };
++    fromThem = marks(compose.theirs, base ? base.theirs.map((c) => c.oracleId) : null, []).map(versioned("them"));
++    fromYou = marks(compose.yours, base ? base.yours.map((c) => c.oracleId) : null, []).map(versioned("you"));
+     if (base && view) was = { them: priced(base.theirs.map((c) => c.oracleId)), you: priced(base.yours.map((c) => c.oracleId)), day: tradeDay(new Date(view.offeredAt), timeZone) };
+   } else if (view) {
+     const prev = view.status === "open" ? view.cards.previous : null;
+@@ -313,11 +333,12 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
+   const title = <PersonText text={t.sheet.title(name)} />;
+   // A new trade is its picker, so it waits for the spares whole; a trade being read is drawn as its row counts it.
+   const shapes = !view && !sent ? (compose ? (ready ? null : { theirs: compose.theirs.length, yours: compose.yours.length })
+-    : loaded ? null : { theirs: open.kind === "trade" ? open.row?.theirs.length : undefined, yours: open.kind === "trade" ? open.row?.yours.length : undefined }) : null;
++    : loaded ? null : { theirs: open.kind === "trade" ? open.row?.theirs.length : undefined, yours: open.kind === "trade" ? open.row?.yours.length : undefined, yoursFirst: open.kind === "trade" && open.row !== undefined && open.row.status === "accepted" }) : null;
+ 
+   return (
+     <ModalChrome title="" titleNode={title} pendingName={undefined} closeLabel={t.sheet.close} closeHeld={busy !== null} onClose={onClose} width={640} back={sent ? undefined : back} backLabel={cardSheetCopy.back.kinds.trade} backKind={cardSheetCopy.back.kinds.trade}
+       eyebrow={t.feed.kicker} stand>
++      <HoverPreviewProvider waitForMove className="flex grow flex-col">
+       <div data-testid="trade-sheet" className="flex grow flex-col px-[14px] pb-[22px] pt-[12px] md:px-[18px] md:pb-[18px]">
+         {sent ? (
+           <Sent friend={friend} theirs={sent.theirs} yours={sent.yours} onDone={onClose} onOpen={() => { const id = sent.id; setSent(null); onOpen({ kind: "trade", id }); }} />
+@@ -340,6 +361,7 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
+                 const key = side === "them" ? "theirs" : "yours";
+                 setCompose({ ...compose, [key]: compose[key].filter((x) => x !== id) });
+               } : undefined}
++              onPrint={compose ? (side, id) => ((spareOf(side, id)?.prints?.length ?? 0) > 1 ? () => setChoosing({ side, id }) : undefined) : undefined}
+               onKeepTheirs={() => setCompose(null)}
+               onAnswer={(a: Answer) => view && void press(a, () => answerTradeAction(view.id, view.round, view.offeredAt, a), () => captureEngagement("feature_used", { feature: "trade" }))}
+               onCounter={() => startCounter(view?.state === "lookYours" ? "revise" : "counterDraft")}
+@@ -361,12 +383,27 @@ export function TradeSheet({ friend, open, held, theirSpares, decks, yourSpares,
+             <SheetLine line={refused ? { id: refused.id, text: t.failed[refused.which] } : null} />
+             {compose && !ready ? <TradePickerLoading /> : compose ? (
+               <Picker friend={friend} compose={compose} setCompose={setCompose} theirSpares={theirSpares} decks={decks} yourSpares={yourSpares} sharing={sharing} onShared={onShared} prices={boxPrices}
+-                offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onLeave} />
++                offered={offered} promised={promised} asked={asked} exclude={draft ? null : view?.id ?? null} onOpen={onOpen} onLeave={onLeave} onChoose={(id) => setChoosing({ side: compose.side, id })} />
+             ) : null}
+           </>
+         )}
+       </div>
++      </HoverPreviewProvider>
+       {toast.node}
++      {compose && choosing && spareOf(choosing.side, choosing.id)?.prints?.length ? (() => {
++        const { side, id } = choosing;
++        const key = side === "them" ? "theirs" : "yours";
++        const line = spareOf(side, id);
++        const inTrade = compose[key].includes(id);
++        return (
++          <PrintChooser cardName={shortName(line?.name ?? "")} eyebrow={side === "them" ? <PersonText text={t.side.them(name)} /> : t.side.you}
++            prints={line?.prints ?? []} picked={printOf(side, id)?.key ?? ""} action={inTrade ? t.printing.use : t.printing.add} onClose={() => setChoosing(null)}
++            onPick={(p) => {
++              setCompose({ ...compose, [key]: inTrade ? compose[key] : [...compose[key], id], prints: { ...compose.prints, [side]: { ...compose.prints?.[side], [id]: p } } });
++              setChoosing(null);
++            }} />
++        );
++      })() : null}
+     </ModalChrome>
+   );
+ }
+@@ -406,7 +443,7 @@ function ShareFirst({ friend, onShared }: { friend: OtherSide; onShared?: () =>
+   );
+ }
+ 
+-function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, sharing, onShared, prices, offered, promised, asked, exclude, onOpen, onLeave }: {
++function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, sharing, onShared, prices, offered, promised, asked, exclude, onOpen, onLeave, onChoose }: {
+   friend: OtherSide; compose: Compose; setCompose: (c: Compose) => void; prices: TradePrices;
+   theirSpares: readonly SpareBrowseLine[]; decks: readonly DeckRef[]; yourSpares: readonly FriendSpareLine[];
+   sharing: boolean; onShared?: () => void | Promise<boolean>;
+@@ -415,6 +452,8 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
+   exclude: string | null; onOpen: (next: TradeOpen) => void;
+   /** Closes the sheet: a promise popover's Open › leaves for Request history. */
+   onLeave: () => void;
++  /** Opens the versions of a card that has more than one. */
++  onChoose: (oracleId: string) => void;
+ }) {
+   const name = friend.displayName;
+   const [popOpen, setPopOpen] = useState<string | null>(null);
+@@ -479,6 +518,7 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
+     if (line && allPromised(line)) return;
+     const key = side === "them" ? "theirs" : "yours";
+     const now = compose[key];
++    if (!now.includes(id) && now.length < TRADE_SIDE_MAX && (line?.prints?.length ?? 0) > 1) return onChoose(id);
+     const next = now.includes(id) ? now.filter((x) => x !== id) : now.length >= TRADE_SIDE_MAX ? now : [...now, id];
+     setCompose({ ...compose, [key]: next });
+   };
+@@ -596,7 +636,10 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
+                   const kind = theirWhy(line);
+                   const why = kind ? t.wantedWhy[kind] : undefined;
+                   const also = side === "you" ? alsoIn(line.oracleId) : [];
+-                  const price = cents[line.oracleId] ?? null;
++                  const many = line.prints && line.prints.length > 1 ? line.prints : null;
++                  const version = many && inTrade ? compose.prints?.[side]?.[line.oracleId] ?? many[0] : null;
++                  const art = version?.imageUri ?? line.imageUri;
++                  const price = many ? (version ?? many[0]).cents : cents[line.oracleId] ?? null;
+                   const figure = price === null ? undefined : formatCents(price);
+                   const locked = allPromised(line);
+                   // C5: on the friend's side, a Yes that went only to the reader reads Accepted; anyone else's, Promised.
+@@ -630,7 +673,7 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
+                       {/* Card, then the press 10px under it (clear of the picked ring), so every row's presses line up. */}
+                       <TradeCardPress card={line} as="plain" ariaLabel={`${line.name}${notLegalSpoken(line.notLegal)}`} className={`${TILE_BOX} ${inTrade ? RING : ""} ${locked ? "![border-style:dashed] !border-[color:var(--border-dashed)]" : ""}`}>
+                         {/* Every copy promised (K8 O1): the art keeps full strength, greyed, inside a dashed edge; the Promised label says why. */}
+-                        {line.imageUri ? <HydratedImg eager={i < 6} src={line.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "grayscale" : ""}`} /> : (
++                        {art ? <HydratedImg eager={i < 6} src={art} alt="" className={`absolute inset-0 block h-full w-full object-cover ${locked ? "grayscale" : ""}`} /> : (
+                           <span className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[11px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${locked ? "text-[color:var(--fg-muted)] line-through" : "text-[color:var(--fg-body)]"}`}>{line.name}</span>
+                         )}
+                         <TilePrice cents={price} />
+@@ -656,6 +699,12 @@ function Picker({ friend, compose, setCompose, theirSpares, decks, yourSpares, s
+                           {inTrade ? <>✓ {t.inPress}</> : <>+ {t.addPress}{free !== null ? <span data-testid="trade-pick-free" className="font-mono text-[10.5px] font-normal text-[color:var(--fg-faint)]">{t.free(free)}</span> : null}</>}
+                         </button>
+                       )}
++                      {/* A choice of version: how many, then the one on the trade, on the same line so adding it moves nothing. */}
++                      {many && !locked ? (
++                        <span className="mt-[6px] flex h-[16px] min-w-0 items-center">
++                          {version ? <PrintLine print={version} cardName={line.name} onPress={() => onChoose(line.oracleId)} /> : <span className="font-mono text-[11px] leading-[1.3] text-[color:var(--fg-muted)]">{t.printing.printings(many.length)}</span>}
++                        </span>
++                      ) : null}
+                       {theirChips.length > (notLegal ? 1 : 0) || (notLegal && !chips.length) ? (
+                         // W2: the friend's side draws its chips the full tile width, with no spacer beside them.
+                         <div aria-hidden data-testid="trade-pick-chips" className="relative mt-[6px] flex min-w-0 gap-[4px]">{theirChips}</div>
+diff --git a/src/components/social/trade-tab.tsx b/src/components/social/trade-tab.tsx
+index 3f8241c7..c5d60dac 100644
+--- a/src/components/social/trade-tab.tsx
++++ b/src/components/social/trade-tab.tsx
+@@ -13,11 +13,14 @@ import { DeckBox, DeckBoxBand, DeckBoxFoot } from "../decks/deck-box";
+ import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
+ import { HydratedImg } from "../ui/hydrated-art";
+ import { held as heldMark, waiting } from "../ui/pending-mark";
++import { WarningMark } from "../ui/warning-mark";
+ import { SteadyLabel } from "../ui/steady-label";
+ import { CardDetailActionsContext, CardDetailTrigger, CardSet } from "../cards/card-detail-context";
+ import { CopyLines } from "../copy-lines";
+ import { PersonText, personAttrs, type PersonParts, type ThirdPartyName } from "../../lib/person-name";
+ import { formatCents } from "../../lib/decks/price";
++import { onSegmentKeys } from "../ui/segment-keys";
++import { startUnder } from "../ui/scroll-reset";
+ import { priceCopy } from "../../lib/copy/price";
+ import { storeCopy } from "../../lib/copy/store";
+ import { STORE_INFO } from "../../lib/stores/info";
+@@ -25,6 +28,8 @@ import { tradeCopy as t } from "../../lib/copy/trades";
+ import type { SheetState, TradeStatus } from "../../lib/social/trade-rules";
+ import type { TradeCard, TradePrices } from "../../lib/social/trade-reads";
+ import { AnswerPresses, type Answer } from "./spare-answer";
++import { TilePrice } from "./tile-price";
++import { PrintLine } from "./trade-printing";
+ 
+ /** A card as the box draws it: its counter mark, whether it stopped being spare, and Make it a trade's agreed card. */
+ export type BoxCard = TradeCard & {
+@@ -39,6 +44,10 @@ export type BoxCard = TradeCard & {
+ /** The sheet's states (`sheetState`), and the three a press opens while the reader composes. */
+ export type BoxState = SheetState | "draft" | "askBack" | "counterDraft" | "revise";
+ /** `revise`: Counter on the reader's own offer while a card on it needs a look (lookYours), changing it in place. */
++/** Agreed, and not yet traded: the reader has cards to pull. */
++type Which = "them" | "you";
++
++export const yoursFirst = (state: BoxState) => state === "accepted" || state === "themMarked" || state === "youMarked";
+ const COMPOSING: ReadonlySet<BoxState> = new Set(["draft", "askBack", "counterDraft", "revise"]);
+ 
+ /** Which press is in flight, so it alone reads busy and every other press holds. */
+@@ -47,6 +56,7 @@ export type BoxBusy = "send" | "yes" | "no" | "withdraw" | "rescind" | "mark" |
+ export type TradeBoxProps = {
+   /** Composing: takes a card out of a side (the list's ×). Never offered for the agreed card or a taken-out one. */
+   onRemove?: (side: "them" | "you", oracleId: string) => void;
++  onPrint?: (side: "them" | "you", oracleId: string) => (() => void) | undefined;
+   friend: ThirdPartyName;
+   state: BoxState;
+   /** An ended trade's status, for its band. */
+@@ -74,7 +84,7 @@ export type TradeBoxProps = {
+ 
+ /** A card's width in the row (addendum many-cards C1): 64px, 78px from md. Where two (three from md) cannot fit, the cards narrow to fit them. */
+ export const CARD_W = "w-[min(64px,calc((100%-8px)/2))] md:w-[min(78px,calc((100%-20px)/3))]";
+-const LABEL = "font-mono text-[10px] font-medium uppercase tracking-[.12em] text-[color:var(--fg-faint)]";
++const LABEL = "font-sans text-[14px] font-semibold leading-[1.35] text-[color:var(--fg)]";
+ const NOTE = "m-0 font-mono text-[11px] leading-[1.5]";
+ export const CELL = "flex min-w-0 flex-col gap-[8px] px-[14px] py-[14px] md:px-[16px] [border-left:1px_solid_var(--border)] first:[border-left:0]";
+ const TILE = "relative block w-full overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-sunken)]";
+@@ -89,6 +99,14 @@ const PRESS_ROW = "flex min-h-[44px] flex-wrap items-center gap-x-[14px] gap-y-[
+ /** A card's name in a sentence: the front face's. */
+ export const shortName = (name: string) => name.split(" // ")[0].split(",")[0];
+ 
++/** Needs a look: what is gone and what to press, in the warning ink with its mark. */
++function LookLine({ children }: { children: ReactNode }) {
++  return <p data-testid="trade-look-line" className={`${LINE} flex gap-[7px] text-pretty !text-[color:var(--warning)]`}><WarningMark className="" /><span>{children}</span></p>;
++}
++
++/** A card's name as a tile draws it: the front face's, whole. */
++const shortFace = (name: string) => name.split(" // ")[0];
++
+ /** A side's figures: the cards still on it, how many have a price, and their sum. */
+ export function sideSum(cards: readonly TradeCard[], cents: TradePrices["cents"]) {
+   const priced = cards.map((c) => cents[c.oracleId] ?? null).filter((c): c is number => c !== null);
+@@ -105,20 +123,21 @@ export function TradeCardPress({ card, className, ariaLabel, as = "img", childre
+   return <CardDetailTrigger oracleId={card.oracleId} name={card.name} imageUri={card.imageUri} preview ariaLabel={ariaLabel} className={`cursor-pointer p-0 text-left ${className}`}>{children}</CardDetailTrigger>;
+ }
+ 
+-function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
++function Card({ card, reserve, large = false, cents = null }: { card: BoxCard; reserve: boolean; large?: boolean; cents?: number | null }) {
+   const out = card.change === "removed" || card.gone;
+   // A gone card is marked on the card (grey art, a dashed edge, the ⊘ badge), not by a caption under it.
+   const note = card.gone ? null : card.change === "added" ? t.added : card.change === "removed" ? t.removed : card.agreed ? t.agreed : null;
+   const ink = card.change === "added" ? "text-[color:var(--accent-text)]" : card.agreed ? "text-[color:var(--success)]" : "text-[color:var(--fg-faint)]";
+   const aria = [card.name, card.notLegal ? deckNoticesCopy.card.spoken : null, card.gone ? t.gone : note].filter(Boolean).join(", ");
+   return (
+-    <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${CARD_W} flex-none flex-col gap-[5px]`}>
+-      <span className="relative block">
++    <li data-testid="trade-card" data-change={card.change} data-gone={card.gone ? "" : undefined} className={`flex ${large ? "min-w-0" : `${CARD_W} flex-none`} flex-col gap-[5px]`}>
++      <span className="relative isolate block">
+         <TradeCardPress card={card} ariaLabel={aria} className={`${TILE} ${card.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
+           {/* Out (K8 O1): the art keeps full strength, greyed; the edge goes dashed; a name drawn in place of art is struck. */}
+           {card.imageUri ? <HydratedImg eager src={card.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : (
+             <span aria-hidden className={`absolute inset-0 flex items-center justify-center p-[6px] text-center text-[10px] font-semibold leading-[1.25] [overflow-wrap:anywhere] ${out ? STRUCK : "text-[color:var(--fg-body)]"}`}>{card.name}</span>
+           )}
++          {large ? <TilePrice cents={cents} /> : null}
+         </TradeCardPress>
+         {card.gone ? (
+           <span aria-hidden className="absolute right-[-6px] top-[-6px] grid h-[22px] w-[22px] place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--danger)_16%,var(--bg))] text-[color:var(--critical-fg)] [border:1px_solid_color-mix(in_srgb,var(--danger)_45%,transparent)]">
+@@ -126,6 +145,8 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
+           </span>
+         ) : null}
+       </span>
++      {large ? <span aria-hidden className={`truncate text-[12px] leading-[1.25] md:text-[12.5px] ${out ? STRUCK : "text-[color:var(--fg)]"}`}>{shortFace(card.name)}</span> : null}
++      {large && card.print ? <PrintLine print={card.print} cardName={card.name} className="-mt-[2px]" /> : null}
+       {/* Not legal in Commander (banned mark handoff, C4): under the card, where this art-only tile puts what it says about
+           it; the press's label says it. */}
+       {card.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-inset" /></span> : null}
+@@ -136,6 +157,51 @@ function Card({ card, reserve }: { card: BoxCard; reserve: boolean }) {
+   );
+ }
+ 
++/** The settled sheet's grid (the picker's own columns), so a card reads from arm's length. Shared with its loading shapes. */
++export const SIDE_GRID = "m-0 grid list-none grid-cols-3 gap-x-[8px] gap-y-[14px] p-0 md:grid-cols-4 md:gap-x-[12px] md:gap-y-[16px]";
++export const SIDE_SECTION = "px-[14px] pb-[16px] pt-[14px] md:px-[16px]";
++
++/** The two sides as tabs, on a settled trade: each names its side, its total and its card count, and the chosen one's cards are drawn whole below. */
++export const SIDE_TAB = "flex min-w-0 cursor-pointer flex-col gap-[5px] border-0 border-b-2 border-solid px-[14px] pb-[10px] pt-[12px] text-left md:px-[16px]";
++export const SIDE_TABS = "sticky top-0 z-[4] grid grid-cols-2 bg-[color:var(--surface-inset)] [border-bottom:1px_solid_var(--border)]";
++
++function SideTabs({ value, onChange, idOf, panelId, tabs, bar }: {
++  value: Which; onChange: (side: Which) => void; idOf: (side: Which) => string; panelId: string; bar: RefObject<HTMLDivElement | null>;
++  tabs: readonly { side: Which; label: ReactNode; cards: readonly BoxCard[]; was: number | null | undefined; cents: TradePrices["cents"] }[];
++}) {
++  return (
++    <div ref={bar} role="tablist" aria-label={t.side.aria} data-testid="trade-sides" onKeyDown={(e) => onSegmentKeys(e, tabs.map((x) => x.side), idOf, onChange)} className={SIDE_TABS}>
++      {tabs.map(({ side, label, cards, was, cents }) => {
++        const s = sideSum(cards.filter((c) => c.change !== "removed"), cents);
++        const on = side === value;
++        return (
++          <button key={side} type="button" role="tab" id={idOf(side)} aria-selected={on} aria-controls={on ? panelId : undefined} tabIndex={on ? 0 : -1} data-testid={`trade-side-${side}`} onClick={() => onChange(side)}
++            className={`${SIDE_TAB} ${on ? "border-b-[color:var(--accent)] bg-[color:color-mix(in_oklab,var(--accent)_16%,transparent)]" : "border-b-transparent bg-transparent"}`}>
++            <span className={`w-full truncate font-sans text-[15px] font-semibold leading-[1.3] ${on ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}>{label}</span>
++            <span className="flex items-baseline gap-[8px]">
++              <span data-testid="trade-total" className={`text-[15px] font-semibold tabular-nums ${on ? "text-[color:var(--fg)]" : "text-[color:var(--fg-muted)]"}`}>{s.n === 0 ? formatCents(0) : s.priced ? formatCents(s.cents) : priceCopy.strip.box.unpriced}</span>
++              <span className={`${NOTE} text-[color:var(--fg-muted)]`}>{t.cards(s.n)}</span>
++            </span>
++            {s.priced > 0 && s.priced < s.n ? <span className={`${NOTE} text-[color:var(--fg-muted)]`}>{priceCopy.strip.pricedClause(s.priced, s.n)}</span> : null}
++            {was != null ? <span data-testid="trade-was" className={`${NOTE} text-[color:var(--fg-muted)]`}>{t.was(formatCents(was))}</span> : null}
++          </button>
++        );
++      })}
++    </div>
++  );
++}
++
++/** The chosen side's cards, whole and named. */
++function SideCards({ side, id, labelledBy, cards, cents }: { side: Which; id: string; labelledBy: string; cards: readonly BoxCard[]; cents: TradePrices["cents"] }) {
++  return (
++    <section role="tabpanel" id={id} aria-labelledby={labelledBy} data-testid={`trade-cards-${side}`} className={SIDE_SECTION}>
++      <ul className={SIDE_GRID}>
++        {cards.map((c) => <Card key={`${c.oracleId}${c.change ?? ""}`} card={c} reserve={false} large cents={cents[c.oracleId] ?? null} />)}
++      </ul>
++    </section>
++  );
++}
++
+ /** How many card-wide slots a row holds, at least two: the width measured, never a fixed count. */
+ function slotsIn(width: number) {
+   const md = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 768px)").matches;
+@@ -185,24 +251,28 @@ function CardRow({ cards, reserve, open, listId, spoken, onToggle, tileRef, onOv
+ }
+ 
+ /** One side's whole list (addendum many-cards C4): a row per card, newest first as the box draws them. */
+-function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
+-  id: string; head: ReactNode; cards: readonly BoxCard[]; cents: TradePrices["cents"]; onClose: () => void;
++function SideList({ id, head, cards, cents, onClose, onRemove, onPrint, panel }: {
++  id?: string; head: ReactNode; cards: readonly BoxCard[]; cents: TradePrices["cents"]; onClose?: () => void;
+   /** Present while composing: the × for a card that can still come out. */
+-  onRemove?: (oracleId: string) => void; panel: RefObject<HTMLElement | null>;
++  onRemove?: (oracleId: string) => void; panel?: RefObject<HTMLElement | null>;
++  /** Present while composing: opens the versions of a card there is a choice of, else answers nothing. */
++  onPrint?: (oracleId: string) => (() => void) | undefined;
+ }) {
++  const own = useRef<HTMLElement>(null);
++  const box = panel ?? own;
+   // A card taken out hands focus to the next × in the list, or the previous one when it was the last (keyboard users stay in the list).
+   const takeOut = (button: HTMLButtonElement, oracleId: string) => {
+-    const buttons = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[data-testid="trade-remove"]') ?? []);
++    const buttons = Array.from(box.current?.querySelectorAll<HTMLButtonElement>('[data-testid="trade-remove"]') ?? []);
+     const at = buttons.indexOf(button);
+     const next = buttons[at + 1] ?? buttons[at - 1] ?? null;
+     onRemove?.(oracleId);
+-    requestAnimationFrame(() => (next?.isConnected ? next : panel.current)?.focus({ preventScroll: true }));
++    requestAnimationFrame(() => (next?.isConnected ? next : box.current)?.focus({ preventScroll: true }));
+   };
+   return (
+-    <section ref={panel} id={id} tabIndex={-1} data-testid="trade-list" className="border-t border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] py-[10px] outline-none md:px-[16px]">
++    <section ref={box} id={id} tabIndex={-1} data-testid="trade-list" className="border-t border-[color:var(--border)] bg-[color:var(--surface-sunken)] px-[14px] py-[10px] outline-none md:px-[16px]">
+       <div className="flex min-h-[44px] items-center justify-between gap-[12px] md:min-h-[36px]">
+         <span className={LABEL}>{head}</span>
+-        <button type="button" data-testid="trade-list-close" onClick={onClose} className={`${LINK} text-[color:var(--accent-text)]`}>{t.showFewer}</button>
++        {onClose ? <button type="button" data-testid="trade-list-close" onClick={onClose} className={`${LINK} text-[color:var(--accent-text)]`}>{t.showFewer}</button> : null}
+       </div>
+       <ul className="m-0 flex list-none flex-col p-0">
+         {cards.map((c) => {
+@@ -211,8 +281,9 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
+           const note = c.gone ? t.gone : c.change === "added" ? t.added : c.change === "removed" ? t.removed : c.agreed ? t.agreed : null;
+           return (
+             <li key={`${c.oracleId}${c.change ?? ""}`} data-testid="trade-list-row" className="flex items-center gap-[10px] [border-top:1px_solid_var(--border)] py-[8px] first:border-t-0">
+-              <TradeCardPress card={c} as="plain" ariaLabel={`${c.name}${notLegalSpoken(c.notLegal)}`} className="flex min-w-0 flex-1 items-center gap-[10px]">
+-              <span aria-hidden className={`relative block w-[28px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] md:w-[26px] ${c.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
++              <div className="relative min-w-0 flex-1">
++              <TradeCardPress card={c} as="plain" ariaLabel={`${c.name}${notLegalSpoken(c.notLegal)}`} className="flex w-full min-w-0 items-center gap-[10px]">
++              <span aria-hidden className={`relative block w-[40px] flex-none overflow-hidden [aspect-ratio:63/88] [border-radius:4.5%/3.2%] [border:1px_solid_var(--border)] bg-[color:var(--surface-inset)] ${c.change === "added" ? RING : ""} ${out ? OUT_EDGE : ""}`}>
+                 {c.imageUri ? <HydratedImg src={c.imageUri} alt="" className={`absolute inset-0 block h-full w-full object-cover ${out ? "grayscale" : ""}`} /> : null}
+               </span>
+               {/* Out (K8 O1): the name struck in the muted ink; the type line and the note keep their own. */}
+@@ -222,9 +293,12 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
+                   {/* Not legal in Commander (banned mark handoff, C4), after the name; the press's label says it. */}
+                   {c.notLegal ? <span aria-hidden className="flex"><NotLegalMark ground="--surface-sunken" /></span> : null}
+                 </span>
+-                {c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
++                {/* The version is its own press, laid over this line. */}
++                {c.print ? <span aria-hidden className="h-[18px]" /> : c.typeLine ? <span className="truncate text-[11px] leading-[1.35] text-[color:var(--fg-faint)]">{c.typeLine}</span> : null}
+               </span>
+               </TradeCardPress>
++              {c.print ? <span className="absolute left-[50px] right-0 top-[calc(50%+2px)] flex"><PrintLine print={c.print} cardName={c.name} onPress={onPrint?.(c.oracleId)} /></span> : null}
++              </div>
+               {note ? <span className="flex-none font-mono text-[9.5px] uppercase tracking-[.08em] text-[color:var(--fg-faint)]">{note}</span> : null}
+               {cents1 !== null ? <span className="flex-none font-mono text-[11px] text-[color:var(--fg-muted)]">{formatCents(cents1)}</span> : null}
+               {onRemove && !c.agreed && c.change !== "removed" ? (
+@@ -244,7 +318,8 @@ function SideList({ id, head, cards, cents, onClose, onRemove, panel }: {
+ function Side({ testid, label, cards, was, cents, steady, reserveWas, reserveCaption, open, listId, spoken, onToggle, tileRef, onOverflow }: {
+   testid: string; label: ReactNode; cards: readonly BoxCard[]; was: number | null | undefined; cents: TradePrices["cents"];
+   /** Composing: the four rows are drawn filled or empty, so picking a card moves nothing below the box (addendum B1). */
+-  steady: boolean; reserveWas: boolean; reserveCaption: boolean;
++  steady: boolean;
++  reserveWas: boolean; reserveCaption: boolean;
+   /** The +N tile's list press: open, what its name says, and its ref (focus goes back to it). */
+   open: boolean; listId: string; spoken: string | PersonParts; onToggle: () => void; tileRef: RefObject<HTMLButtonElement | null>; onOverflow: (has: boolean) => void;
+ }) {
+@@ -325,6 +400,14 @@ export function TradeBox(props: TradeBoxProps) {
+   const setYouTiled = useCallback((has: boolean) => setTiled((t0) => (t0.you === has ? t0 : { ...t0, you: has })), []);
+   const listOpen = open && sideCards[open].length > 0 && tiled[open] ? open : null;
+   if (open && !listOpen) setOpen(null);
++  // Settled, one side's cards at a time. It opens on the side to act on: the one with a card that is gone, the reader's own
++  // once agreed (the cards to pull), else what the friend gives.
++  const tabsId = useId();
++  const tabBar = useRef<HTMLDivElement>(null);
++  const panelTop = useRef<HTMLDivElement>(null);
++  const [picked, setPicked] = useState<Which | null>(null);
++  const shown: Which = picked ?? (fromYou.some((c) => c.gone) ? "you" : fromThem.some((c) => c.gone) ? "them" : yoursFirst(state) ? "you" : "them");
++  const showSide = (side: Which) => { setPicked(side); requestAnimationFrame(() => startUnder(panelTop.current, tabBar.current)); };
+   const sides = useRef<HTMLDivElement>(null);
+   const listWas = useRef<"them" | "you" | null>(null);
+   const closedByPress = useRef(false);
+@@ -334,6 +417,8 @@ export function TradeBox(props: TradeBoxProps) {
+     if (!listOpen) closedByPress.current = false;
+     listWas.current = listOpen;
+   }, [listOpen]);
++  const restSide = listOpen ? (listOpen === "them" ? "you" as const : "them" as const) : null;
++  const listHead = (side: "them" | "you") => <PersonText text={side === "them" ? t.listHead.them(fromThem.length, friend) : t.listHead.you(fromYou.length)} />;
+   const toggleList = (side: "them" | "you") => {
+     const next = open === side ? null : side;
+     if (!next) closedByPress.current = true;
+@@ -438,7 +523,7 @@ export function TradeBox(props: TradeBoxProps) {
+       // Their offer with a card gone: Yes is drawn but held; No and Counter in the same row.
+       foot = (
+         <div className="flex flex-col gap-[8px]">
+-          <p className={`${LINE} !text-[color:var(--fg-body)]`}><PersonText text={t.lookLine(shortName(goneCard?.name ?? ""), friend)} /></p>
++          <LookLine><PersonText text={(goneCard?.another ? t.printing.lookLine : t.lookLine)(shortName(goneCard?.name ?? ""), friend)} /></LookLine>
+           {answer(true)}
+         </div>
+       );
+@@ -446,7 +531,7 @@ export function TradeBox(props: TradeBoxProps) {
+     case "lookYours":
+       foot = (
+         <div className="flex flex-col gap-[6px]">
+-          <p className={`${LINE} !text-[color:var(--fg-body)]`}>{t.lookLineYours(shortName(goneCard?.name ?? ""))}</p>
++          <LookLine>{(goneCard?.another ? t.printing.lookLineYours : t.lookLineYours)(shortName(goneCard?.name ?? ""))}</LookLine>
+           <div className={PRESS_ROW}>
+             <PrimaryButton data-testid="trade-counter" {...heldMark(held)} onClick={() => { if (!held) props.onCounter?.(); }} className={`${ACTION_SIZE} font-medium`}>{t.counter}</PrimaryButton>
+             <GhostButton data-testid="trade-withdraw" {...heldMark(held)} {...waiting(busy === "withdraw")} onClick={() => { if (!held) props.onWithdraw?.(); }} className={`${ACTION_SIZE} font-medium`}><SteadyLabel hold={[t.withdraw, t.withdrawing]}>{busy === "withdraw" ? t.withdrawing : t.withdraw}</SteadyLabel></GhostButton>
+@@ -474,19 +559,33 @@ export function TradeBox(props: TradeBoxProps) {
+   return (
+     // Both sides as one set, theirs first: a card opened from either pages through the whole trade, the +N tile's cards too.
+     <CardSet cards={[...fromThem, ...fromYou]}>
+-    <DeckBox className={`!mt-0 md:!mt-0 ${wash}`} data-testid="trade-box" data-trade-state={state}>
++    <DeckBox className={`!mt-0 md:!mt-0 ${steady ? "" : "flex grow flex-col !overflow-clip"} ${wash}`} data-testid="trade-box" data-trade-state={state}>
+       <DeckBoxBand title={<PersonText text={band(state, props.status, friend)} />}
+         aside={aside ? <span className="min-w-0 truncate font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">{aside}</span> : undefined} />
++      {steady ? (
+       <div ref={sides} tabIndex={-1} data-testid="trade-sides" className="grid grid-cols-2 outline-none">
+         <Side testid="trade-side-them" label={<PersonText text={t.side.them(friend)} />} cards={fromThem} was={was?.them} cents={prices.cents} steady={steady} reserveWas={reserveWas} reserveCaption={reserveCaption}
+           open={listOpen === "them"} listId={listId} spoken={t.showAll.them(fromThem.length, friend)} onToggle={() => toggleList("them")} tileRef={themTile} onOverflow={setThemTiled} />
+         <Side testid="trade-side-you" label={t.side.you} cards={fromYou} was={was?.you} cents={prices.cents} steady={steady} reserveWas={reserveWas} reserveCaption={reserveCaption}
+           open={listOpen === "you"} listId={listId} spoken={t.showAll.you(fromYou.length)} onToggle={() => toggleList("you")} tileRef={youTile} onOverflow={setYouTiled} />
+       </div>
+-      {listOpen ? (
++      ) : (
++        <>
++          <SideTabs value={shown} onChange={showSide} idOf={(x) => `${tabsId}-${x}`} panelId={`${tabsId}-cards`} bar={tabBar} tabs={[
++            { side: "them", label: <PersonText text={t.side.them(friend)} />, cards: fromThem, was: was?.them, cents: prices.cents },
++            { side: "you", label: t.side.you, cards: fromYou, was: was?.you, cents: prices.cents },
++          ]} />
++          <div ref={panelTop}><SideCards key={shown} side={shown} id={`${tabsId}-cards`} labelledBy={`${tabsId}-${shown}`} cards={sideCards[shown]} cents={prices.cents} /></div>
++        </>
++      )}
++      {/* Composing: the pressed side's list, then the other's, so one press shows the whole trade. */}
++      {steady && listOpen ? (
+         <SideList id={listId} panel={panel} cards={sideCards[listOpen]} cents={prices.cents} onClose={() => toggleList(listOpen)}
+-          head={<PersonText text={listOpen === "them" ? t.listHead.them(fromThem.length, friend) : t.listHead.you(fromYou.length)} />}
+-          onRemove={steady && props.onRemove ? (id) => props.onRemove?.(listOpen, id) : undefined} />
++          head={listHead(listOpen)} onRemove={props.onRemove ? (id) => props.onRemove?.(listOpen, id) : undefined} onPrint={props.onPrint ? (id) => props.onPrint?.(listOpen, id) : undefined} />
++      ) : null}
++      {steady && restSide && sideCards[restSide].length ? (
++        <SideList cards={sideCards[restSide]} cents={prices.cents}
++          head={listHead(restSide)} onRemove={props.onRemove ? (id) => props.onRemove?.(restSide, id) : undefined} onPrint={props.onPrint ? (id) => props.onPrint?.(restSide, id) : undefined} />
+       ) : null}
+       {state === "askBack" && agreed ? (
+         <p className="m-0 px-[14px] pb-[8px] text-[12.5px] leading-[1.5] text-[color:var(--fg-body)] md:px-[16px]">
+@@ -500,7 +599,8 @@ export function TradeBox(props: TradeBoxProps) {
+           {store ? <CopyLines lines={store} sep=" · " /> : null}
+         </p>
+       ) : null}
+-      {foot ? <DeckBoxFoot className={received ? "!py-[10px]" : ""}>{foot}</DeckBoxFoot> : null}
++      {/* Settled, the presses stay on the sheet's floor however long the trade is. */}
++      {foot ? <DeckBoxFoot className={`${received ? "!py-[10px]" : ""} ${steady ? "" : "sticky bottom-0 z-[5] mt-auto rounded-b-[inherit] bg-[color:var(--surface-inset)]"}`}>{foot}</DeckBoxFoot> : null}
+     </DeckBox>
+     </CardSet>
+   );
+diff --git a/src/components/social/waiting-on-you.tsx b/src/components/social/waiting-on-you.tsx
+index 26593f81..a306b52b 100644
+--- a/src/components/social/waiting-on-you.tsx
++++ b/src/components/social/waiting-on-you.tsx
+@@ -9,6 +9,7 @@
+ //
+ // An answer turns its row into a receipt FOR THE VISIT: the action revalidates `/friends`, so the answered ask leaves
+ // the server's rows at once, and the receipt is held here (`receipts`) in the place the row had, never stored.
++import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { mayHaveEarned } from "../../lib/rewards/signal";
+ import Link from "next/link";
+@@ -192,6 +193,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
+         <BandText text={w.head(waiting.length)} />
+       </h2>
+       <div ref={root} className="flex flex-col">
++      <HoverPreviewProvider>
+       <ul ref={listRef} className="m-0 flex list-none flex-col p-0">
+         {shown.map((item, index) =>
+           item.kind === "receipt" ? (
+@@ -213,6 +215,7 @@ export function WaitingOnYou({ rows, now, bare = false }: { rows: readonly Waiti
+           ),
+         )}
+       </ul>
++      </HoverPreviewProvider>
+       {/* "Show all N" names what the head counts: the rows still waiting, never the visit's receipts. Every hidden row is
+           one (a receipt holds a place its row had among the shown five). */}
+       <ShowAllFooter hidden={placed.length - shown.length} total={waiting.length} onExpand={expand} />
+@@ -235,6 +238,7 @@ function Picture({ imageUri, friend, fan = [], className = "" }: {
+   imageUri: string | null; friend: { displayName: ThirdPartyName; commander: { artCropUri: string | null } | null };
+   fan?: readonly { oracleId: string; imageUri: string | null }[]; className?: string;
+ }) {
++  const hover = usePreviewRow(imageUri);
+   return (
+     <span aria-hidden className={`relative h-[64px] w-[46px] ${className}`}>
+       {fan.filter((b) => b.imageUri).slice(0, 2).map((b, i) => (
+@@ -243,7 +247,7 @@ function Picture({ imageUri, friend, fan = [], className = "" }: {
+       )).reverse()}
+       {/* Positioned, so the first card sits over the fan drawn before it. */}
+       {imageUri ? (
+-        <FadingImg src={imageUri} alt="" className="relative block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
++        <FadingImg src={imageUri} alt="" {...hover} className="relative block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
+       ) : (
+         <span className="relative block h-[64px] w-[46px] rounded-[3px] bg-[color:var(--surface-sunken)]" />
+       )}
+diff --git a/src/components/social/your-requests.tsx b/src/components/social/your-requests.tsx
+index c1d142fb..05195326 100644
+--- a/src/components/social/your-requests.tsx
++++ b/src/components/social/your-requests.tsx
+@@ -9,6 +9,7 @@
+ // A failed ✕ answers with the shared toast and leaves the row as it was (G5); a failed Ask again says why under its row. ✕ revalidates `/friends`, so
+ // its row leaves with the action's redraw; Ask again revalidates nothing (it is Shopping's write), so the list refreshes
+ // itself. Focus follows the press (`useLandFocus`): to the next row's ✕ after a ✕, to the new Requested after Ask again.
++import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
+ import { captureClientError } from "../../lib/sentry/capture-client";
+ import { useRouter } from "next/navigation";
+ import { BAND, PANEL } from "./section-panel";
+@@ -71,10 +72,11 @@ export function requestText(a: YourRequest, now: Date): { kind: string; ink: str
+  * initials). Shared by Your requests and the answer sheet over Home (small items item 3), which draw the same row.
+  */
+ export function RequestPicture({ a, className = "" }: { a: YourRequest; className?: string }) {
++  const hover = usePreviewRow(a.card.imageUri);
+   return (
+     <span aria-hidden className={`relative h-[64px] w-[46px] ${className}`}>
+       {a.card.imageUri ? (
+-        <FadingImg src={a.card.imageUri} alt="" className="block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
++        <FadingImg src={a.card.imageUri} alt="" {...hover} className="block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
+       ) : (
+         <span className="block h-[64px] w-[46px] rounded-[3px] bg-[color:var(--surface-sunken)]" />
+       )}
+@@ -219,6 +221,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
+           <span className="flex items-center gap-[4px]"><span className="font-sans text-[12.5px] font-medium normal-case tracking-normal text-[color:var(--fg-faint)]">{m.order}</span></span>
+         </div>
+       )}
++      <HoverPreviewProvider>
+       <ul className="m-0 flex list-none flex-col p-0">
+         {rows.map((a, index) => {
+           const text = requestText(a, now);
+@@ -263,6 +266,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
+           );
+         })}
+       </ul>
++      </HoverPreviewProvider>
+       {toast.node}
+     </section>
+   );
+diff --git a/src/lib/copy/trades.ts b/src/lib/copy/trades.ts
+index f8467986..9eff559d 100644
+--- a/src/lib/copy/trades.ts
++++ b/src/lib/copy/trades.ts
+@@ -44,7 +44,7 @@ const days = (n: number) => (n === 1 ? "1 day left" : `${n} days left`);
+ 
+ export const tradeCopy = {
+   /** The box's side labels (mono, uppercase by CSS) and the counts under the figure. */
+-  side: { them: (f: Name) => personText`From ${f}`, you: "From you" },
++  side: { them: (f: Name) => personText`From ${f}`, you: "From you", aria: "Whose cards" },
+   cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
+   total: "Total",
+   noneYet: "Nothing yet",
+@@ -131,8 +131,8 @@ export const tradeCopy = {
+   youMarked: (f: Name, updated: boolean) => (updated ? personText`You marked it traded. Your collection is updated. Waiting on ${f}.` : personText`You marked it traded. Your collection hasn’t changed yet.`),
+   /** Traded foot (addendum-trade-confirm C10): the day, and whether the reader's collection has been updated yet. */
+   tradedFoot: (day: string, updated: boolean) => (updated ? `Traded ${day}. Your collection is updated.` : `Traded ${day}. Your collection hasn’t changed yet.`),
+-  lookLine: (card: string, f: Name) => personText`${card} is no longer available from ${f}, so you can’t accept until the trade changes.`,
+-  lookLineYours: (card: string) => `${card} is no longer available on your side. Counter without it, or withdraw.`,
++  lookLine: (card: string, f: Name) => personText`${f} no longer has a spare ${card}. Counter without it, or answer No.`,
++  lookLineYours: (card: string) => `You no longer have a spare ${card}. Counter without it, or withdraw.`,
+   /** The picker. */
+   pick: {
+     loading: "Loading spares to trade",
+@@ -360,6 +360,23 @@ export const tradeCopy = {
+     /** The press on a row and on the Traded foot. */
+     update: "Update collection",
+   },
++  /** Picking which printing is on the trade, and correcting it before the collection is updated. */
++  printing: {
++    title: "Which printing?",
++    /** The choices' spoken name: the title leaves the card out, since a long name would not fit. */
++    titleAria: (card: string) => `Which printing of ${card}?`,
++    add: "Add to the trade",
++    use: "Use this one",
++    cancel: "Cancel",
++    finish: "Finish",
++    inDeck: (deck: string) => `In ${deck}`,
++    changeAria: (card: string, printing: string, finish: string) => `${card}, ${printing}, ${finish.toLowerCase()}. Change the printing`,
++    /** Under a card in the picker with more than one printing to choose from, until one is on the trade. */
++    printings: (n: number) => `${n} printings`,
++    /** Needs a look, when the owner still has the card to spare in another printing. With none left, `lookLine` says so. */
++    lookLine: (card: string, f: Name) => personText`${f} no longer has this printing of ${card}. Counter to choose another printing.`,
++    lookLineYours: (card: string) => `You no longer have this printing of ${card}. Counter to choose another printing, or withdraw.`,
++  },
+   /** Empty states. */
+   empty: {
+     yoursTitle: "You have no spares to offer",
+diff --git a/src/lib/social/spares.ts b/src/lib/social/spares.ts
+index cd0dd1a8..23b878dd 100644
+--- a/src/lib/social/spares.ts
++++ b/src/lib/social/spares.ts
+@@ -16,6 +16,7 @@
+  * Nothing here moves a card or asks for one (no borrowing, no cart change). It is served by
+  * `GET /api/friend-spares`, uncached, so no cached key carries a friend's data.
+  */
++import type { TradePrint } from "./trade-print";
+ import { notLegalFlag } from "../cards/not-legal";
+ import { SPARE_SHARE_ASK_DAYS } from "./client-rules";
+ import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+@@ -537,6 +538,8 @@ export async function friendGeneration(viewerId: string): Promise<string> {
+ }
+ 
+ export type FriendSpareLine = {
++  /** Each version a free copy could be, the one to pick first leading; absent until the read carries them. */
++  prints?: readonly TradePrint[];
+   oracleId: string;
+   name: string;
+   imageUri: string | null;
+diff --git a/src/lib/social/trade-confirm.ts b/src/lib/social/trade-confirm.ts
+index f1598d04..0349df07 100644
+--- a/src/lib/social/trade-confirm.ts
++++ b/src/lib/social/trade-confirm.ts
+@@ -17,6 +17,7 @@
+  * there is no cross-user read to join a grant on. The snapshot is the one cross-user read (the giver's holdings) and it
+  * runs inside the Yes, where the live friendship is already locked and joined.
+  */
++import type { TradePrint } from "./trade-print";
+ import { randomUUID } from "node:crypto";
+ import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+ import { db } from "../../db";
+@@ -217,7 +218,7 @@ async function loadPlanInputs(tradeId: string, facts: TradeFacts): Promise<PlanI
+   return { snaps, oracleIds, names, defaults };
+ }
+ 
+-export type PreviewLine = PlanLine & { name: string; setName: string; image: string | null };
++export type PreviewLine = PlanLine & { name: string; setName: string; image: string | null; prints?: readonly TradePrint[] };
+ export type ConfirmPreview =
+   | { ok: true; add: PreviewLine[]; remove: PreviewLine[]; skipped: ConfirmSkipped[] }
+   | { ok: false; reason: "gone" | "already" };
+diff --git a/src/lib/social/trade-order.ts b/src/lib/social/trade-order.ts
+new file mode 100644
+index 00000000..170e6d56
+--- /dev/null
++++ b/src/lib/social/trade-order.ts
+@@ -0,0 +1,16 @@
++// The order a settled trade lists its cards in: the order a sorted collection is kept in, so a reader pulling the cards
++// goes through theirs once. White, blue, black, red, green, then multicolor, colorless and lands, each by mana value.
++import { WUBRG } from "../cards/colors";
++
++type Ordered = { name: string; typeLine: string; colorIdentity?: readonly string[]; cmc?: number };
++
++function pile(c: Ordered): number {
++  if (/\bLand\b/.test(c.typeLine.split(" // ")[0])) return 7;
++  const id = c.colorIdentity ?? [];
++  if (id.length === 0) return 6;
++  return id.length > 1 ? 5 : (WUBRG as readonly string[]).indexOf(id[0]);
++}
++
++export function pullOrder<T extends Ordered>(cards: readonly T[]): T[] {
++  return [...cards].sort((a, b) => pile(a) - pile(b) || (a.cmc ?? 0) - (b.cmc ?? 0) || a.name.localeCompare(b.name, "en"));
++}
+diff --git a/src/lib/social/trade-print.ts b/src/lib/social/trade-print.ts
+new file mode 100644
+index 00000000..19785eef
+--- /dev/null
++++ b/src/lib/social/trade-print.ts
+@@ -0,0 +1,10 @@
++import type { Finish } from "../collection/key";
++
++/** One version of a card, a printing in a finish, as a side of a trade holds it. */
++export type TradePrint = {
++  key: string; setCode: string; setName: string; number: string; finish: Finish; imageUri: string | null; cents: number | null;
++  /** The reader's own deck this copy is set aside for. Never sent for a friend's card. */
++  deck?: string;
++  /** Any printing at all (a card coming in): the finishes it is made in. Absent for a copy someone holds, whose finish is known. */
++  finishes?: readonly Finish[];
++};
+diff --git a/src/lib/social/trade-reads.ts b/src/lib/social/trade-reads.ts
+index eac58300..f9b6de9c 100644
+--- a/src/lib/social/trade-reads.ts
++++ b/src/lib/social/trade-reads.ts
+@@ -12,6 +12,7 @@
+  * claim model per friend): it counts what waits on the reader by the trade's row, so a Needs a look on the reader's
+  * OWN offer dots only once the sheet or the list has read it.
+  */
++import type { TradePrint } from "./trade-print";
+ import { notLegalFlag } from "../cards/not-legal";
+ import { sql, type SQL } from "drizzle-orm";
+ import { db } from "../../db";
+@@ -40,9 +41,15 @@ import { reportSurvived } from "../sentry/survived";
+ 
+ /** A card on a trade, as the sheet draws it. */
+ export type TradeCard = {
++/** On a gone card: its owner still has it to spare in another printing. */
++  another?: true;
++  /** The printing on the trade, once one is picked. */
++  print?: Pick<TradePrint, "setCode" | "setName" | "number" | "finish">;
+   oracleId: string; name: string; imageUri: string | null; typeLine: string;
+   /** Not legal in Commander (banned mark handoff, C4): a catalog fact about the card. Absent when legal. */
+   notLegal?: true;
++  /** What the settled sheet orders by (`pullOrder`). Absent on a card only the picker knows. */
++  colorIdentity?: string[]; cmc?: number;
+ };
+ 
+ /** The card a Yes carried into Make it a trade: the feed's row has no type line, and the sheet reads it from the reader's spares. */
+@@ -179,7 +186,7 @@ export function tradeViewQuery(viewerId: string, tradeId: string): SQL {
+ 
+ /** The current and previous round's cards with name and art, read again through the party and the live friendship. */
+ export function tradeViewCardsQuery(viewerId: string, tradeId: string): SQL {
+-  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line, cc.layout, cc.commander_legal, cc.unreleased
++  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line, cc.color_identity, cc.cmc, cc.layout, cc.commander_legal, cc.unreleased
+     from ${tradeCards} ctc
+     join ${trades} ctr on ctr.id = ctc.trade_id
+     join ${cards} cc on cc.oracle_id = ctc.oracle_id
+@@ -227,12 +234,12 @@ export async function loadTrade(
+   const facts = factsOf(head);
+   const role = sideOf(head, viewerId);
+   const rows = (await db.execute<{
+-    round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string; layout: string; commander_legal: boolean; unreleased: boolean;
++    round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string; color_identity: string[]; cmc: number; layout: string; commander_legal: boolean; unreleased: boolean;
+   }>(
+     tradeViewCardsQuery(viewerId, tradeId),
+   )).rows;
+   const card = (r: (typeof rows)[number]): TradeCard => ({
+-    oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line,
++    oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line, colorIdentity: r.color_identity, cmc: Number(r.cmc),
+     ...notLegalFlag({ commanderLegal: r.commander_legal, unreleased: r.unreleased, layout: r.layout, typeLine: r.type_line }),
+   });
+   const inRound = (round: number) => rows.filter((r) => Number(r.round) === round);

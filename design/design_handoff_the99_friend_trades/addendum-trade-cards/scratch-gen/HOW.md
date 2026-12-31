@@ -1,0 +1,1 @@
+proposal.diff on main dffdb487: a sketch, not the build (see READINESS.md). Work dir /home/user/work: build/css/page/shot.mjs, entry.tsx, stubs from scan-finish-picker; art via Scryfall (cards.json, prints.py). Run `node build.mjs && node css.mjs && S=2 J=<job> node shot.mjs`; gen.py writes the canvas boards.
