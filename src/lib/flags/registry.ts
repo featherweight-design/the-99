@@ -59,6 +59,8 @@ export const FLAGS = [
   { name: "MODEL_CALLS_ENABLED", kind: "plumbing", defaultOn: true },
   // Open sign-up: anyone makes an account at /sign-up with no invitation. Plumbing, so app-wide only: the visitor has no
   // account to decide it by. Clerk's own restricted mode has to be off as well (`src/lib/sign-up/flag.ts`).
+  // Decks for your new cards: the page at /collection/new-cards and its two ways in (`lib/new-cards/flag.ts`).
+  { name: "NEW_CARDS_ENABLED", kind: "feature" },
   { name: "OPEN_SIGN_UP_ENABLED", kind: "plumbing" },
   { name: "PAYMENTS_ENABLED", kind: "feature" },
   { name: "PRECON_UPGRADE_ENABLED", kind: "model" },
@@ -170,6 +172,8 @@ export const ALL_FEATURES_EXCLUDED: Readonly<Partial<Record<SwitchName, string>>
   GUIDED_V2_ENABLED: "charges 3 credits before the copy and the wait that go with it ship",
   // How this deck wins joined 2026-12-24 (Hugh: hidden for a while, on for his account only).
   HOW_DECK_WINS_ENABLED: "Hugh is testing it on his own account before anyone else sees it",
+  // Decks for your new cards joined 2026-12-31 (Hugh: features are built hidden, tried on his account, and released on a Wednesday).
+  NEW_CARDS_ENABLED: "is on Hugh's account alone until it is released to everyone on 2027-02-10",
   // Reward credits joined 2026-12-25: a launch-day change (about January 28), turned on app-wide that day.
   REWARD_CREDITS_ENABLED: "changes the account's free credits from daily to weekly, which starts for everyone on launch day",
   // Archidekt links joined 2026-12-31, built hidden like the scanner below.

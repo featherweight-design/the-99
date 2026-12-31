@@ -343,6 +343,24 @@ export function ShelfMark({ size = 100 }: { size?: number }) {
   );
 }
 
+/** A hand of cards fanned out, the middle one missing: a dashed accent gap. New cards with nothing to place. */
+export function FanMark({ size = 100 }: { size?: number }) {
+  const at = (deg: number) => `rotate(${deg} 60 118)`;
+  return (
+    <Frame size={size} name="fan">
+      {[-26, -13, 26, 13].map((deg) => (
+        <g key={deg} transform={at(deg)}>
+          <rect x={43} y={23} width={34} height={49} rx={3.5} {...BACK} />
+          <rect x={47.5} y={28} width={25} height={18} rx={1.5} fill={RULE} opacity={0.45} />
+          <rect x={47.5} y={52} width={25} height={2.5} rx={1.25} fill={RULE} opacity={0.7} />
+          <rect x={47.5} y={59} width={17} height={2.5} rx={1.25} fill={RULE} opacity={0.7} />
+        </g>
+      ))}
+      <rect x={43} y={12} width={34} height={49} rx={3.5} fill="var(--bg)" stroke="var(--accent)" strokeWidth={2} strokeLinecap="round" strokeDasharray="4 3.5" />
+    </Frame>
+  );
+}
+
 /** Two empty card slots, dashed and hatched: Wishlist's ghost cards, for a list that holds decks or cards to come. */
 export function GhostCards() {
   const ghost =

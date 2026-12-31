@@ -227,6 +227,17 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   line the friend's collection already reaches (Social R2 PR 6), so a friend's tile reads `wants N` only.
   `pnpm probe:wishlist` proves it on a scratch branch.
 
+- **Decks for your new cards** (`design/design_handoff_the99_new_cards/`), behind `NEW_CARDS_ENABLED` until 2027-02-10
+  (Hugh's account first). `/collection/new-cards` puts each new card no deck has taken under the one deck it stands out for;
+  no model call, and it never proposes a cut. Ways in: the line above the Collection list (`new-cards-strip.tsx`; always
+  there under In no deck) and a button on the Add cards receipt (`NewCardsScope`, set by the shell).
+  **New** (`lib/new-cards/arrivals.ts`): a rise in the `collection_history` ledger or an exact `added_at`, because a second
+  copy keeps its holding's first date and the ledger holds 90 days. The first file, basics, and any card a deck lists, its
+  draft included, are out. **Free** is the In no deck filter's own rule. **A match** (`shape.ts`) is a two-card combo with a
+  card in the deck, or `SYNERGY_MIN` (0.15) with its commander. Labels only word the reason: matched on alone, 1 to 3% of
+  what they picked was a card those decks really play (25 staging decks, 2026-12-31).
+  When it goes to everyone: delete `lib/new-cards/flag.ts` and `new-cards-scope.tsx`, and retire the switch.
+
 ## From AGENTS.md (moved 2026-10-28)
 
 The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbatim. Where they and the text above differ in wording, both are current.

@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   ComboLoopMark,
+  FanMark,
   LoreMark,
   MatchupsMark,
   PageMark,
@@ -26,6 +27,7 @@ const MARKS = [
   ["matchups", MatchupsMark],
   ["lore", LoreMark],
   ["shelf", ShelfMark],
+  ["fan", FanMark],
 ] as const;
 
 describe("empty-state marks", () => {

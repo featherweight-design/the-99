@@ -15,6 +15,7 @@ describe("pendingRouteFor: the screen each route shows while it loads", () => {
     expect(key("/ai")).toBe("about");
     expect(key("/new/life-tracker")).toBe("about");
     expect(key("/collection")).toBe("collection");
+    expect(key("/collection/new-cards?added=7")).toBe("kept:collection");
     expect(key("/collection/replace")).toBe("collection");
     expect(key("/collection/replace/summary/abc")).toBe("collection");
     expect(key("/collection/proxies")).toBe("proxies");

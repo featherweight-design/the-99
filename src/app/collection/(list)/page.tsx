@@ -25,6 +25,10 @@ import { parseSortCookie, withStoredSort } from "../../../lib/collection/sort-op
 import { searchParamsToQuery } from "../../../lib/commanders/search-params";
 import { loadAvailability } from "../../../lib/decks/availability-query";
 import { loadFindADeckState } from "../../../lib/collection/find-a-deck";
+import { loadNewArrivals } from "../../../lib/new-cards/arrivals";
+import { newCardsEnabled } from "../../../lib/new-cards/flag";
+import { newCardsLine } from "../../../lib/new-cards/line";
+import { DEFAULT_RANGE } from "../../../lib/new-cards/range";
 import { CollectionZero } from "../../../components/collection/collection-zero";
 import { requestFlags } from "../../../lib/flags/request";
 import { readerStoreForPage } from "../../../lib/stores/preference";
@@ -58,7 +62,7 @@ export default async function CollectionPage({
   };
   // The reader's store (store preference): Mana Pool when they chose none or the read fails.
   const storeRead = readerStoreForPage(userId);
-  const [{ cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck] = await Promise.all([
+  const [{ cards, pricesFailed, comboPairCount }, ownedSets, availability, savedToken, store, findADeck, arrivals] = await Promise.all([
     // The heaviest read on this page by an order of magnitude, which is why it
     // is the one cached across visits.
     // THE DECK-DEPENDENT HALF IS NOT SAVED. `comboPartner` means "both halves owned AND no single
@@ -87,7 +91,16 @@ export default async function CollectionPage({
       reportSurvived("collection.find-a-deck", error);
       return null;
     }),
+    // The cards that arrived in the last 30 days, for the line that opens Decks for your new cards. Quiet failure: no line.
+    newCardsEnabled(env)
+      ? perf.timed("newCards", () => loadNewArrivals(userId, DEFAULT_RANGE)).catch((error) => {
+          reportSurvived("collection.new-cards", error);
+          return [];
+        })
+      : [],
   ]);
+  // Counted free by the availability the list draws, so the line and the In no deck filter agree. No deck, no line.
+  const newCards = availability && findADeck?.hasDeck ? newCardsLine(arrivals, availability) : null;
 
   // Flattened onto the cards here: a Map cannot cross the server/client
   // boundary as a prop, and every consumer below wants one card's entry. Encoded
@@ -158,6 +171,7 @@ export default async function CollectionPage({
           savedToken={savedToken}
           findADeck={findADeck}
           comboPairCount={comboPairCount}
+          newCards={newCards}
         />
       </StoreProvider>
     </section>
