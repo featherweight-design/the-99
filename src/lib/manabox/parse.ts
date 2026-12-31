@@ -33,6 +33,12 @@ const COLLECTOR_NUMBER_HEADERS = ["collector number", "collector no", "number", 
 const FOIL_HEADERS = ["foil", "finish", "printing"];
 const CONDITION_HEADERS = ["condition"];
 const SCRYFALL_HEADERS = ["scryfall id"];
+/**
+ * What ManaBox calls the place a row sits in: `binder`, `deck` or `list`. Only its whole-collection export carries the
+ * column; one binder's or one list's own export does not. ManaBox files owned cards in binders and decks, and a list
+ * tracks cards the player may not own (a wishlist), often the same copies a binder already holds.
+ */
+const PLACE_TYPE_HEADERS = ["binder type"];
 
 /**
  * Foil/Finish column values → Scryfall's finish vocabulary. ManaBox emits normal/foil/etched;
@@ -244,18 +250,27 @@ export function missingRequiredColumn(csvText: string): "Name" | "Quantity" | nu
   return qtyIdx === -1 ? "Quantity" : null;
 }
 
-export function parseCollectionCsv(csvText: string): { rows: CollectionRow[]; errors: ParseError[] } {
+/**
+ * Reads a collection export. ManaBox `list` rows, readable or not, are left out and counted in `listRows`: counting them
+ * as cards would call a wishlist owned. When no other row can be read, the lists are read instead: that player keeps
+ * their cards in lists, and an upload with no cards would only fail. A deck import passes `keepLists`, because what a
+ * player pastes as a deck is the deck, owned or not.
+ */
+export function parseCollectionCsv(
+  csvText: string,
+  { keepLists = false }: { keepLists?: boolean } = {},
+): { rows: CollectionRow[]; errors: ParseError[]; listRows: number } {
   const lines = linesOf(csvText);
   if (lines.every((l) => l.trim() === "")) {
-    return { rows: [], errors: [{ line: 1, raw: "", reason: "empty file" }] };
+    return { rows: [], errors: [{ line: 1, raw: "", reason: "empty file" }], listRows: 0 };
   }
 
   const { headerAt, separator, header, nameIdx, qtyIdx } = readHeader(lines);
   if (nameIdx === -1) {
-    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Name column" }] };
+    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Name column" }], listRows: 0 };
   }
   if (qtyIdx === -1) {
-    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Quantity column" }] };
+    return { rows: [], errors: [{ line: headerAt + 1, raw: lines[headerAt], reason: "header missing Quantity column" }], listRows: 0 };
   }
   const setIdx = findHeaderIndex(header, SET_HEADERS);
   // Dragon Shield and TCGplayer call it "Card Number", beside a Set CODE column. Deckbox uses the same header beside an
@@ -265,14 +280,17 @@ export function parseCollectionCsv(csvText: string): { rows: CollectionRow[]; er
   const foilIdx = findHeaderIndex(header, FOIL_HEADERS);
   const conditionIdx = findHeaderIndex(header, CONDITION_HEADERS);
   const scryfallIdx = findHeaderIndex(header, SCRYFALL_HEADERS);
+  const placeTypeIdx = findHeaderIndex(header, PLACE_TYPE_HEADERS);
 
-  const rows: CollectionRow[] = [];
-  const errors: ParseError[] = [];
+  const held = { rows: [] as CollectionRow[], errors: [] as ParseError[] };
+  const listed = { rows: [] as CollectionRow[], errors: [] as ParseError[] };
   for (let i = headerAt + 1, next = i; i < lines.length; i = next) {
     const record = recordAt(lines, i, separator);
     next = record.next;
     if (record.text.trim() === "") continue;
     const cols = splitCsvLine(record.text, separator);
+    const isList = !keepLists && placeTypeIdx !== -1 && (cols[placeTypeIdx] ?? "").trim().toLowerCase() === "list";
+    const { rows, errors } = isList ? listed : held;
     // A row is only fatal if it can't reach the required columns.
     const requiredMax = Math.max(nameIdx, qtyIdx);
     if (cols.length <= requiredMax) {
@@ -303,6 +321,9 @@ export function parseCollectionCsv(csvText: string): { rows: CollectionRow[]; er
       line: i + 1,
     });
   }
-  return { rows, errors };
+  if (held.rows.length === 0) {
+    return { rows: listed.rows, errors: [...held.errors, ...listed.errors].sort((a, b) => a.line - b.line), listRows: 0 };
+  }
+  return { ...held, listRows: listed.rows.length + listed.errors.length };
 }
 

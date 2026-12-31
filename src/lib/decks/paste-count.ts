@@ -15,7 +15,7 @@ import { sectionHeaderOf, type SectionKind } from "../manabox/section-headers";
 export function deckPasteCardCount(text: string): number {
   if (!text.trim()) return 0;
   if (looksLikeCsv(text)) {
-    const { rows, errors } = parseCollectionCsv(text);
+    const { rows, errors } = parseCollectionCsv(text, { keepLists: true });
     return errors.length > 0 ? 0 : rows.reduce((n, r) => n + r.quantity, 0);
   }
   let excluded: SectionKind = null;

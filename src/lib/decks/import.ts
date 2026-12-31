@@ -168,7 +168,7 @@ function describeCsvErrors(errors: ParseError[]): string {
  */
 export function resolveDeckListInput(text: string): ResolvedDeckListInput {
   if (!looksLikeCsv(text)) return { kind: "text", text };
-  const { rows, errors } = parseCollectionCsv(text);
+  const { rows, errors } = parseCollectionCsv(text, { keepLists: true });
   if (errors.length > 0) return { kind: "rejected", detail: describeCsvErrors(errors) };
   return { kind: "rows", rows };
 }
