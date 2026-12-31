@@ -200,7 +200,7 @@ describe("ArrivalsSummary — decks left short", () => {
     render(view(withShort([
       { deckId: "d1", short: 4 }, { deckId: "d2", short: 3 }, { deckId: "d3", short: 2 }, { deckId: "d4", short: 1 },
     ])));
-    expect(screen.getByText(/Replacing left 4 decks short: Gishath, Brago, Tovolar and 1 more\./)).toBeTruthy();
+    expect(screen.getByText(/Replacing left 4 decks short: Gishath, Brago, Tovolar, and 1 more\./)).toBeTruthy();
   });
 
   it("never pairs a short deck with the nothing-to-decide lede", () => {

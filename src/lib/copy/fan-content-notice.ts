@@ -8,7 +8,7 @@
 
 /** Passage two for a price store, by the store's display name (`STORE_INFO[store].name`). */
 export function passageTwoFor(storeName: string): string {
-  return `Card images and mana symbols are copyright Wizards of the Coast, LLC. Card data and images from Scryfall; prices from ${storeName}. Not affiliated with Wizards of the Coast, Scryfall, or ${storeName}.`;
+  return `Card images and mana symbols are copyright Wizards of the Coast, LLC. Card data and images from Scryfall; prices from ${storeName}. Not affiliated with Wizards of the Coast, Scryfall or ${storeName}.`;
 }
 
 export const fanContentNotice = {

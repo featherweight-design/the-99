@@ -156,7 +156,7 @@ describe("themes asked as any of", () => {
     const [widen] = narrowOptions({ without: [], widen: null, anyOf: { count: 98, most: 2 }, cardOverBracket: null }, four, tribal);
     expect(widen).toMatchObject({
       label: "Any of the four themes, not all",
-      reason: "No commander fits more than two of Orcs, Elves, Dwarves and Wizards at once.",
+      reason: "No commander fits more than two of Orcs, Elves, Dwarves, and Wizards at once.",
       count: "98 commanders",
     });
     expect(widen.params.themeJoin).toBe("any");

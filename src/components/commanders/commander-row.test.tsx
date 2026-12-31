@@ -62,7 +62,7 @@ describe("CommanderRow · state 1, full", () => {
 
     expect(screen.getByText("Atraxa decks grind value out of counters.")).toBeInTheDocument();
     expect(gapText(container)).toBe(
-      "None of your decks play Counters Matter, Proliferate or Infect.",
+      "None of your decks play Counters Matter, Proliferate, or Infect.",
     );
     expect(screen.getByText("58")).toBeInTheDocument();
     expect(screen.getByText(discoverCopy.row.popularity(24_012))).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("CommanderRow · state 2, no sentence", () => {
     // The gap line is untouched by the sentence's absence: the slots are
     // independent, which is what makes these five states and not a matrix.
     expect(gapText(container)).toBe(
-      "None of your decks play Counters Matter, Proliferate or Infect.",
+      "None of your decks play Counters Matter, Proliferate, or Infect.",
     );
     expect(container.querySelectorAll("p")).toHaveLength(1);
   });
@@ -134,7 +134,7 @@ describe("CommanderRow · the gap slot is never empty", () => {
     { labels: ["Aristocrats", "Blink"], text: "None of your decks play Aristocrats or Blink." },
     {
       labels: ["Aristocrats", "Blink", "Landfall"],
-      text: "None of your decks play Aristocrats, Blink or Landfall.",
+      text: "None of your decks play Aristocrats, Blink, or Landfall.",
     },
   ])("prints $labels.length name(s) in the right form", ({ labels, text }) => {
     const { container } = row({ gapSlot: { kind: "unplayed", labels } });

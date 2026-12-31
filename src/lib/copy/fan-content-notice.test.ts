@@ -45,7 +45,7 @@ describe("passage two follows the reader's store", () => {
     expect(passageTwoFor(STORE_INFO.manapool.name)).toBe(fanContentNotice.passageTwo);
     for (const [name, store] of [["TCGplayer", "tcgplayer"], ["Card Kingdom", "cardkingdom"]] as const) {
       expect(passageTwoFor(STORE_INFO[store].name)).toBe(fanContentNotice.passageTwo.replaceAll("Mana Pool", name));
-      expect(passageTwoFor(STORE_INFO[store].name)).toContain(`prices from ${name}. Not affiliated with Wizards of the Coast, Scryfall, or ${name}.`);
+      expect(passageTwoFor(STORE_INFO[store].name)).toContain(`prices from ${name}. Not affiliated with Wizards of the Coast, Scryfall or ${name}.`);
     }
     for (const info of Object.values(STORE_INFO)) expect(passageTwoFor(info.name)).not.toContain("—");
   });

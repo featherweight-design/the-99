@@ -107,7 +107,7 @@ describe("CreatePreFilled", () => {
     expect(block.textContent).toContain(guidedBuildCopy.choice.picks.buy);
     expect(block.textContent).toContain(guidedBuildCopy.choice.picks.kept);
     expect(screen.getByRole("link", { name: "Change on Gishath’s page" }).getAttribute("href")).toBe("/commanders/gishath");
-    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("your 2 picks and 97 empty slots");
+    expect(screen.getByRole("radio", { name: /Just the commander/ }).closest("label")!.textContent).toContain("your 2 picks, and 97 empty slots");
   });
 
   it("draws a held pick's capacity chip without naming the deck (commander page R2, C4)", () => {
