@@ -79,7 +79,7 @@ describe("the hand-off's Bracket row, read", () => {
       { ...chip("a", "Dramatic Reversal", true), gameChanger: false },
       { ...chip("b", "Isochron Scepter", true), gameChanger: false },
     ], buy: null });
-    expect(rowText("Bracket")).toBe("Bracket3 · ClashThe fill places Dramatic Reversal and Isochron Scepter from your cards, so the deck is bracket 3.");
+    expect(rowText("Bracket")).toBe("Bracket3 · ClashWe’re adding Dramatic Reversal and Isochron Scepter from your cards, so the deck is bracket 3.");
   });
 
   it("short: one statement and no choice; Create is live and builds to the bracket stated, buying nothing", async () => {
