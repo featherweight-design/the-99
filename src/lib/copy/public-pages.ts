@@ -101,8 +101,8 @@ export const publicPagesCopy = {
     /** A personal invite's link (`/join/<token>`), pasted in a chat. It never names the sender. */
     inviteTitle: "You’re invited to The 99",
     /** What the two fixed pictures show, for a reader who cannot see them (`lib/og/link-preview.ts`). */
-    homeAlt: "The 99 on a phone, listing commanders a collection could build. I got 99 problems, but a commander ain’t one.",
-    recruitAlt: "The 99 on a phone, listing commanders a collection could build. Commander players wanted for early testing.",
+    homeAlt: "I got 99 problems, but a commander ain’t one. Build decks from your cards, and trade and play with friends. Coming soon: weekly lore and set releases.",
+    recruitAlt: "I got 99 problems, but a commander ain’t one. Commander players wanted for early testing. Build decks from your cards, and trade and play with friends. Coming soon: weekly lore and set releases.",
     cardTitle: (name: string) => `${name} · The 99`,
     commanderTitle: (name: string) => `${name} · Commander · The 99`,
     /** The commander's description with no prose sentence. The handoff's form, its themes part left off when there are none. */

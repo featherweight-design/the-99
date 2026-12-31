@@ -35,7 +35,7 @@ export const landingCopy = {
     /** Headline A, chosen. */
     title: "Your next commander is already in your binder.",
     /** READINESS-audit: the tricolon tightened. */
-    line: "The 99 looks for every commander in your collection and helps you build a deck around them. Anything left is up to you.",
+    line: "Find every commander in your collection, build decks around them, and trade and play with your friends.",
   },
   /** The hero phone is drawn with a made-up collection; the fit figures belong to the example, not to anyone. */
   phone: {
@@ -107,6 +107,67 @@ export const landingCopy = {
     /** The picture's accessible name. */
     frameLabel: (deck: string) => `An example of a finished Guided build, ${deck}`,
     open: "See the whole build in the demo ›",
+    /** The three tools under the build, by `tools` id: their names, tips and examples are that list's own. */
+    more: { title: "Tools for the decks you already have", ids: ["suggested", "deeper", "which"] },
+  },
+  /** What players do together (Hugh, 2026-12-30): trading, then the life tracker, each beside its picture. */
+  friends: {
+    eyebrow: "Friends",
+    title: "Trade cards and play together",
+    lead: "Add your friends to share decks, wishlists, and spares.",
+    free: "Free",
+    trade: {
+      title: "Trade with your friends",
+      line: "Find out who has the card you need and offer something from your collection’s spares.",
+      points: ["See what each side of the trade is worth", "Update your collection once you’ve finalized the trade"],
+      /** The picture's accessible name. */
+      frameLabel: "An example of a trade with a friend",
+      /** The words in the picture, as the trade itself writes them (`tradesCopy`), with a made-up friend. */
+      shot: { title: "Jace’s offer", them: "From Jace", you: "From you", cards: (cardCount: number) => (cardCount === 1 ? "1 card" : `${cardCount} cards`), yes: "Yes", no: "No", counter: "Counter" },
+    },
+    tracker: {
+      title: "Play with the life tracker",
+      line: "Track life totals, commander damage, counters, and turns for the whole table on one phone or tablet.",
+      points: ["Compare everyone’s decks to have a more informed Rule\u00a00 before you start the game", "Log the outcome of every game with each deck to know where it’s doing well and where it needs to improve"],
+      frameLabel: "An example of the life tracker with four players",
+      open: "Try the life tracker in the demo ›",
+    },
+  },
+  /** The page's own navigation: a link to each main section, by the section's key. */
+  nav: {
+    label: "On this page",
+    soon: "Soon",
+    items: {
+      guided: { name: "Deck building" },
+      friends: { name: "Friends" },
+      lore: { name: "Lore", soon: true },
+      releases: { name: "Set releases", soon: true },
+      demo: { name: "Demo" },
+      credits: { name: "Credits" },
+    },
+  },
+  /** The tag on Lore and Set releases. Reword each section as it opens: Set releases on February 5, 2027, Lore on February 15. */
+  soon: "Coming soon",
+  lore: {
+    name: "Lore",
+    title: "A new story every Monday",
+    line: "Each week we pick one card and tell the story behind it, from the character on the card to the artist that painted it.",
+    first: (date: string) => `The first story is out ${date}`,
+    from: (date: string) => `From ${date}`,
+    /** Salinae's printed flavor text and credit, as Scryfall has them. */
+    quote: { text: "When the ancient world was drowning, the Ocean Mother answered a plea\u00a0.\u00a0.\u00a0.", art: "Art by Svetlin Velinov" },
+    /** One line for each arc the section shows, by its id (`lib/lore/arcs.ts`). An arc with no line here draws its name and date alone. */
+    arcs: {
+      "into-nauctis": "The new plane and the legends who live there",
+      "back-to-strixhaven": "Five students from the first Strixhaven, one college a week",
+      "kamigawa-titanbreach": "A look back at Neon Dynasty, then the new set’s legends",
+    } as Readonly<Record<string, string>>,
+  },
+  releases: {
+    name: "Set releases",
+    title: "See what each new set brings to your decks",
+    line: "Find the cards that fit, meet the new commanders, and check how much of each Commander deck you already own.",
+    first: (set: string, date: string) => `First up is ${set} on ${date}`,
   },
   /** Bring your collection (public landing PR 7a). The export guides are `collection-sources.ts`, shared with the first run. */
   bring: {
@@ -298,12 +359,12 @@ export const landingCopy = {
     },
     {
       id: "suggested", short: "Changes", name: "Suggested changes", icon: "changes",
-      tip: "Tweak the deck in your own words and give certain restrictions. This picks cards to add and cut, sorted by impact, with reasoning to back it.",
+      tip: "Tweak the deck in your own words and give certain restrictions. This will pick cards to add and cut, sorted by impact, with reasoning to back the decision.",
       example: { ask: "“More interaction.”", rows: [["+", "Chaos Warp", "removes anything"], ["+", "Abrade", "an instant answer"], ["−", "Smokebraider", "the curve is low without it"]] },
     },
     {
       id: "deeper", short: "Cuts", name: "Proposed cuts", icon: "deeper",
-      tip: "When a deck runs over 99, it names cards to cut by impact and why each one should go.",
+      tip: "When a deck runs over 99, this names cards to cut by impact and why each one should go.",
       example: { ask: "3 over 99", rows: [["−", "Inferno Titan", "weakest six-drop"], ["−", "Mind Stone", "a rock too many"], ["−", "Rolling Thunder", "slow removal"]] },
     },
     {
@@ -315,7 +376,7 @@ export const landingCopy = {
     },
     {
       id: "which", short: "Which deck", name: "Which deck needs it most?", icon: "which",
-      tip: "Got a new card? It reads it against every deck you have and tells you where it would fit best.",
+      tip: "Got a new card? This will check it against every deck you own and tell you where it would fit best.",
       example: { ask: null, rows: [["", "Through the Breach → Ashling", "Drops in an Elemental for a turn, and Ashling copies it."]] },
     },
   ] as const,

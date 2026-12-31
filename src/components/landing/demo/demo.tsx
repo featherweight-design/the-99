@@ -356,7 +356,7 @@ export function Demo({ art, publicPages, upgrade, guided = null }: { art: readon
       });
   };
 
-  // The Guided build section's link into a step (`a[data-demo-step]`): opened in place, with the section behind it so a slow or failed load
+  // The Guided build and Friends sections' links into a step (`a[data-demo-step]`): opened in place, with the section behind it so a slow or failed load
   // shows on Start. The link's own address opens the same step when the press comes before this page is ready.
   const openLinked = useEffectEvent((e: MouseEvent) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

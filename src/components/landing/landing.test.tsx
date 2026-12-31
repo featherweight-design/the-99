@@ -8,7 +8,7 @@ import type { LandingStats } from "../../lib/public/landing-stats";
 import { numbersOf, Landing } from "./landing";
 
 // The demo's data and section are stood in for: this file is about the landing's order, and the demo's own test draws the section.
-const fixture = vi.hoisted(() => ({ data: null as null | { collection: { cards: unknown[] } } }));
+const fixture = vi.hoisted(() => ({ data: null as null | { collection: { cards: unknown[] }; decks: { played: unknown } } }));
 vi.mock("../../lib/demo/projected", () => ({ projected: () => fixture.data }));
 vi.mock("./demo/demo", () => ({ Demo: ({ art }: { art: unknown[] }) => <section data-testid="landing-demo-stub" data-art={art.length} /> }));
 
@@ -41,11 +41,11 @@ describe("Landing", () => {
     expect(screen.queryByLabelText(landingCopy.launch.emailLabel)).toBeNull();
   });
 
-  it("draws the sections in order: top bar, hero, numbers, how it works, bring your collection, free and credits, close", () => {
+  it("draws the sections in order: top bar, section links, hero, numbers, how it works, friends, lore, set releases, bring your collection, free and credits, close", () => {
     draw();
     const main = screen.getByTestId("landing");
     const order = [...main.children].map((e) => e.tagName.toLowerCase() + (e.getAttribute("data-testid") ? `:${e.getAttribute("data-testid")}` : ""));
-    expect(order).toEqual(["header", "section", "section:landing-numbers", "section:landing-loop", "section:landing-bring", "section:landing-credits", "section"]);
+    expect(order).toEqual(["header", "nav:landing-nav", "section", "section:landing-numbers", "section:landing-loop", "section:landing-friends", "section:landing-lore", "section:landing-releases", "section:landing-bring", "section:landing-credits", "section"]);
     expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe(landingCopy.hero.title);
     expect(within(main).getByRole("heading", { level: 2, name: landingCopy.close.title })).toBeInTheDocument();
     // The credit line is the Fan Content notice's first line now (`landing-credit.test.tsx`, `shell.test.tsx`), not the landing's.
@@ -54,13 +54,20 @@ describe("Landing", () => {
 
   it("draws Try it between Bring your collection and Written for real, handing it only the art, and draws nothing without the fixture", () => {
     const cards = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ oracleId: `o${n}`, name: `Card ${n}`, imageUri: `https://cards.example/${n}.jpg` }));
-    fixture.data = { collection: { cards } };
+    fixture.data = { collection: { cards }, decks: { played: { deckName: "Ashling", commander: { name: "Ashling, the Limitless", artCropUri: "https://cards.example/a.jpg" } } } };
     const read = (name: string) => ({ name, slug: "x-0123456789ab", colorIdentity: ["U"], artCropUri: null, imageUri: null, prose: `${name} read.` });
     const { unmount } = draw(FULL, [read("Y'shtola, Night's Blessed")], { precon: { name: "Mutant Menace", overview: "An Overview.", commander: null, content: {} as never, contractVersion: 13, art: {}, evidenceNames: {} } });
     const order = [...screen.getByTestId("landing").children].map((e) => e.getAttribute("data-testid") ?? e.tagName.toLowerCase());
     expect(order.slice(order.indexOf("landing-bring"), order.indexOf("landing-written") + 1)).toEqual(["landing-bring", "landing-demo-stub", "landing-written"]);
     expect(screen.getByTestId("landing-demo-stub")).toHaveAttribute("data-art", "6");
+    // The life tracker is the demo's last step.
+    expect(screen.getByRole("link", { name: landingCopy.friends.tracker.open })).toHaveAttribute("href", `?demo=step-${landingCopy.demo.steps.length - 1}#landing-demo`);
     unmount();
+    // Still the last with the Precon Upgrade and Guided build steps in, which only their switches add.
+    fixture.data = { ...fixture.data!, upgrade: {} } as typeof fixture.data;
+    const both = draw(FULL, [], { claims: { ...CLAIMS, upgrade: { units: 2 } } });
+    expect(screen.getByRole("link", { name: landingCopy.friends.tracker.open })).toHaveAttribute("href", `?demo=step-${landingCopy.demo.steps.length + 1}#landing-demo`);
+    both.unmount();
     fixture.data = null;
     draw();
     expect(screen.queryByTestId("landing-demo-stub")).toBeNull();
@@ -69,7 +76,7 @@ describe("Landing", () => {
   it("shows a finished Guided build right after How it works while it is on, opening the demo's step, and nothing while it is off", () => {
     const { unmount } = draw(FULL, [], { claims: { ...CLAIMS, upgrade: { units: 2 } } });
     const order = [...screen.getByTestId("landing").children].map((e) => e.getAttribute("data-testid") ?? e.tagName.toLowerCase());
-    expect(order.slice(order.indexOf("landing-loop"), order.indexOf("landing-bring") + 1)).toEqual(["landing-loop", "landing-guided", "landing-bring"]);
+    expect(order.slice(order.indexOf("landing-loop"), order.indexOf("landing-bring") + 1)).toEqual(["landing-loop", "landing-guided", "landing-friends", "landing-lore", "landing-releases", "landing-bring"]);
     const section = within(screen.getByTestId("landing-guided"));
     expect(section.getByRole("img", { name: landingCopy.guided.frameLabel(exampleBuild.deckName) })).toBeInTheDocument();
     expect(section.getByRole("link", { name: landingCopy.guided.open })).toHaveAttribute("href", "?demo=step-4#landing-demo");
@@ -82,7 +89,34 @@ describe("Landing", () => {
     const read = (name: string) => ({ name, slug: "x-0123456789ab", colorIdentity: ["U"], artCropUri: null, imageUri: null, prose: `${name} read.` });
     draw(FULL, [read("Y'shtola, Night's Blessed"), read("Tam, the Possibility")], { precon: { name: "Mutant Menace", overview: "An Overview.", commander: null, content: {} as never, contractVersion: 13, art: {}, evidenceNames: {} } });
     const order = [...screen.getByTestId("landing").children].map((e) => e.getAttribute("data-testid") ?? e.tagName.toLowerCase());
-    expect(order).toEqual(["header", "section", "landing-numbers", "landing-loop", "landing-bring", "landing-written", "landing-credits", "section"]);
+    expect(order).toEqual(["header", "landing-nav", "section", "landing-numbers", "landing-loop", "landing-friends", "landing-lore", "landing-releases", "landing-bring", "landing-written", "landing-credits", "section"]);
+  });
+
+  it("links only the sections that are drawn, each to its own section, with Soon on the two that are not out", () => {
+    draw();
+    const nav = within(screen.getAllByRole("navigation", { name: landingCopy.nav.label })[0]);
+    const { friends, lore, releases, credits } = landingCopy.nav.items;
+    const links = nav.getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual([friends.name, lore.name + landingCopy.nav.soon, releases.name + landingCopy.nav.soon, credits.name]);
+    for (const a of links) expect(document.querySelector(a.getAttribute("href")!)?.tagName).toBe("SECTION");
+  });
+
+  it("shows a trade and the tracker under Friends, and the demo's last step only when there is a demo", () => {
+    draw();
+    const friends = within(screen.getByTestId("landing-friends"));
+    expect(friends.getByRole("img", { name: landingCopy.friends.trade.frameLabel })).toBeInTheDocument();
+    expect(friends.getByRole("img", { name: landingCopy.friends.tracker.frameLabel })).toBeInTheDocument();
+    expect(friends.queryByRole("link")).toBeNull();
+  });
+
+  it("tags Lore and Set releases Coming soon and links neither", () => {
+    draw();
+    for (const id of ["landing-lore", "landing-releases"]) {
+      const section = within(screen.getByTestId(id));
+      expect(section.getByText(landingCopy.soon)).toBeInTheDocument();
+      expect(section.queryByRole("link")).toBeNull();
+      expect(section.queryByRole("button")).toBeNull();
+    }
   });
 
   it("leaves the strip out when a count failed, and draws everything else", () => {

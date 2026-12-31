@@ -13,13 +13,20 @@ import { HeroShot, HeroSideCards } from "./hero-phone";
 import { Credits } from "./credits";
 import { Demo } from "./demo/demo";
 import { LaunchListProvider, LaunchPanel, type LaunchAction, type OpenOffer } from "./launch-panel";
+import { Friends } from "./friends";
 import { Guided } from "./guided";
 import { Loop } from "./loop";
+import { Lore } from "./lore";
+import { Releases } from "./releases";
 import { rise } from "./section";
+import { SectionNav, type NavId } from "./section-nav";
 import { ThemeSwitch } from "./theme-switch";
 import { Written } from "./written";
 
 const c = landingCopy;
+
+/** The tracker picture's deck when the demo's fixture is not there. */
+const PLAYED = { deckName: "Ashling, the Limitless", commander: { name: "Ashling, the Limitless", artCropUri: "https://cards.scryfall.io/art_crop/front/5/9/5924c01f-2815-4e37-b700-3ba6cc81e0e4.jpg" } };
 
 const NUMBER_KEYS = ["commanders", "commandersWithProse", "precons", "combos", "cards"] as const;
 
@@ -37,9 +44,10 @@ export function numbersOf(stats: LandingStats): { key: (typeof NUMBER_KEYS)[numb
   return out;
 }
 
-function TopBar() {
+function TopBar({ nav }: { nav: readonly NavId[] }) {
   return (
-    <header className="flex flex-none items-center justify-between border-b border-solid border-b-[color:var(--border)] px-[16px] py-[16px] md:px-[40px]">
+    <>
+    <header className="flex flex-none items-center justify-between border-b border-solid border-b-[color:var(--border)] px-[16px] py-[16px] md:px-[40px] lg:sticky lg:top-0 lg:z-30 lg:h-[69px] lg:bg-[color:var(--bg)] lg:py-0">
       <span className="flex items-center gap-[10px] md:gap-[12px]">
         <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center">
           <Crowned99 variant="rail-62" className="max-h-[34px] w-auto" />
@@ -49,6 +57,7 @@ function TopBar() {
           <span className="max-md:hidden">{c.topBar.wordmark}</span>
         </span>
       </span>
+      <SectionNav ids={nav} className="max-lg:hidden" />
       <a
         href={SIGN_IN_PATH}
         className="inline-flex min-h-[44px] items-center rounded-[8px] border border-solid border-[color:var(--border-strong)] bg-[color:var(--surface-raised)] px-[16px] font-sans text-[14px] font-semibold text-[color:var(--fg)] no-underline hover:bg-[color:var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)] md:min-h-[36px]"
@@ -56,6 +65,8 @@ function TopBar() {
         {c.topBar.signIn}
       </a>
     </header>
+    <SectionNav ids={nav} className="sticky top-0 z-30 border-b border-solid border-b-[color:var(--border)] bg-[color:var(--bg)] lg:hidden" />
+    </>
   );
 }
 
@@ -129,9 +140,9 @@ function Close() {
 }
 
 /**
- * The signed-out landing (public landing PRs 4a and 4b): top bar, hero with the launch panel, theme switch and the hero
- * phone, the numbers strip, how it works, Bring your collection, Written for real, free versus credits (with What credits cost and the tooltips), the
- * close. The data credit follows in the Fan Content notice (`landing-credit.tsx`). Bring your collection follows the loop; Try it follows that (drawn only when the exported fixture is there) and leaves no gap when it is not. The shipped Fan Content notice follows from the shell, so none is
+ * The signed-out landing (public landing PRs 4a and 4b): top bar with the section links, hero with the launch panel, theme switch and the hero
+ * phone, the numbers strip, how it works, the Guided build, Friends, Lore, Set releases, Bring your collection, Written for real, free versus credits (with What credits cost and the tooltips), the
+ * close. The data credit follows in the Fan Content notice (`landing-credit.tsx`). Lore and Set releases stand before they are out, tagged Coming soon. Try it follows Bring your collection (drawn only when the exported fixture is there) and leaves no gap when it is not. The shipped Fan Content notice follows from the shell, so none is
  * drawn here. Every part is one component at both widths; the phone and the desktop differ in layout only, never in content or
  * order. All data comes in as props, read by `app/landing-entry.tsx`.
  */
@@ -141,14 +152,20 @@ export function Landing({ stats, commanders, launchAction, precon, claims, open 
   const demo = projected();
   // The Guided build rides Upgrade this precon's switch, as its credits row does.
   const guided = claims.upgrade !== null ? exampleBuild : null;
+  // The life tracker is the demo's last step, however many the switches leave in.
+  const demoSteps = landingCopy.demo.steps.length + (guided ? 1 : 0) + (demo?.upgrade && claims.upgrade ? 1 : 0);
+  const nav: NavId[] = [...(guided ? ["guided" as const] : []), "friends", "lore", "releases", ...(demo ? ["demo" as const] : []), "credits"];
   return (
     <LaunchListProvider action={launchAction} open={open}>
       <main data-testid="landing" className="flex flex-1 flex-col bg-[color:var(--bg)] text-[color:var(--fg)]">
-        <TopBar />
+        <TopBar nav={nav} />
         <Hero commanders={commanders} />
         {figures && <Numbers figures={figures} />}
         <Loop />
-        {guided && <Guided run={guided.run} deckName={guided.deckName} welcome={claims.welcome} />}
+        {guided && <Guided run={guided.run} deckName={guided.deckName} welcome={claims.welcome} suggestedTwo={claims.suggestedTwo} />}
+        <Friends demoStep={demo ? demoSteps - 1 : null} played={demo?.decks.played ?? PLAYED} />
+        <Lore />
+        <Releases />
         <Bring />
         {demo && <Demo art={demoArt(demo)} publicPages={claims.publicPages} upgrade={demo.upgrade ? claims.upgrade : null} guided={guided && { deckName: guided.deckName, budgetCents: guided.run.budgetCents }} />}
         <Written commanders={commanders} precon={precon} wordCount={stats.commandersWithProse} publicPages={claims.publicPages} />

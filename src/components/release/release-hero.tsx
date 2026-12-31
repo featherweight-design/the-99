@@ -54,25 +54,33 @@ export function ReleaseHero({ code, theme, name, iconSvgUri, stage, line, date, 
         <p className="m-0 font-mono text-[11px] text-[color:var(--fg-muted)]">{date}</p>
       </div>
       {cards ? (
-        <div aria-hidden data-release-fan="" className="relative mx-auto h-[214px] w-[260px] flex-none md:mx-0 md:mr-[30px] md:h-[262px] md:w-[300px]">
-          {PAINT_ORDER.map((i) => {
-            const p = REST[i];
-            const style = { "--x": `${p.x}px`, "--y": `${p.y}px`, "--r": `${p.r}deg`, "--rfx-i": i } as CSSProperties;
-            return (
-              <span
-                key={`${i}-${cards[i].oracleId}`}
-                data-hero-card={i}
-                style={style}
-                className="absolute top-[8px] left-1/2 -ml-[70px] h-[196px] w-[140px] translate-x-[var(--x)] translate-y-[var(--y)] rotate-[var(--r)] overflow-hidden rounded-[7px] shadow-[0_14px_30px_rgba(0,0,0,.6)] md:top-[10px] md:-ml-[86px] md:h-[240px] md:w-[172px] md:translate-x-[calc(var(--x)*1.25)]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- a card image at card size; the fan never crops it */}
-                <img src={cards[i].image} alt="" className="block h-full w-full object-cover" />
-              </span>
-            );
-          })}
-        </div>
+        <ReleaseFan cards={cards} />
       ) : null}
       <ReleaseFxRing theme={theme} />
     </section>
+  );
+}
+
+type FanCard = Pick<HeroCard, "oracleId" | "image">;
+/** The hero's fan, floating with the look's motion. The landing page's Set releases section draws the same one. */
+export function ReleaseFan({ cards }: { cards: readonly [FanCard, FanCard, FanCard] }) {
+  return (
+    <div aria-hidden data-release-fan="" className="relative mx-auto h-[214px] w-[260px] flex-none md:mx-0 md:mr-[30px] md:h-[262px] md:w-[300px]">
+      {PAINT_ORDER.map((i) => {
+        const p = REST[i];
+        const style = { "--x": `${p.x}px`, "--y": `${p.y}px`, "--r": `${p.r}deg`, "--rfx-i": i } as CSSProperties;
+        return (
+          <span
+            key={`${i}-${cards[i].oracleId}`}
+            data-hero-card={i}
+            style={style}
+            className="absolute top-[8px] left-1/2 -ml-[70px] h-[196px] w-[140px] translate-x-[var(--x)] translate-y-[var(--y)] rotate-[var(--r)] overflow-hidden rounded-[7px] shadow-[0_14px_30px_rgba(0,0,0,.6)] md:top-[10px] md:-ml-[86px] md:h-[240px] md:w-[172px] md:translate-x-[calc(var(--x)*1.25)]"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- a card image at card size; the fan never crops it */}
+            <img src={cards[i].image} alt="" className="block h-full w-full object-cover" />
+          </span>
+        );
+      })}
+    </div>
   );
 }
