@@ -62,12 +62,14 @@ describe("PlaySurface result", () => {
   });
 });
 
-/** Both players tap down to 0 together, so the game ends and the result opens. */
-async function endTheGame() {
+/** Both players tap down to 0 together, so the game ends and the result opens. The held game stands at 1 life each; a new one needs its whole life in taps. */
+async function endTheGame(taps = 1) {
   await act(async () => {});
   for (const b of screen.getAllByRole("button", { name: /^(You lose|.+ loses) 1 life$/ })) {
-    fireEvent.pointerDown(b);
-    fireEvent.pointerUp(b);
+    for (let i = 0; i < taps; i++) {
+      fireEvent.pointerDown(b);
+      fireEvent.pointerUp(b);
+    }
   }
   await act(async () => {
     vi.advanceTimersByTime(2000);
@@ -117,7 +119,8 @@ describe("PlaySurface rematch at a friends table", () => {
     await act(async () => {
       vi.advanceTimersByTime(10_000);
     });
-    await endTheGame();
+    await endTheGame(40);
+    await act(async () => {});
   };
 
   it("saves the second game under its own roster, so the first game's result stays", async () => {
