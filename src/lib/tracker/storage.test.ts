@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "./engine";
-import { discardGame, guideSeen, heldGame, loadGame, loadKept, playTableId, markGuideSeen, rememberTurns, saveGame, sweepGames, turnsTracked } from "./storage";
+import { discardGame, guideSeen, heldAnyGame, heldGame, loadGame, loadKept, playTableId, markGuideSeen, rememberTurns, saveGame, sweepGames, turnsTracked } from "./storage";
 
 class Mem {
   m = new Map<string, string>();
@@ -48,6 +48,21 @@ describe("device storage", () => {
     const boom = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); }, removeItem: () => { throw new Error("x"); }, key: () => { throw new Error("x"); }, length: 1 };
     expect(() => { saveGame(boom, game("a"), 1); discardGame(boom, "a"); sweepGames(boom, 1); }).not.toThrow();
     expect(loadGame(boom, "a", 0)).toBeNull();
+  });
+});
+
+describe("heldAnyGame", () => {
+  const seated = (tableId: string, over: boolean): Game => ({
+    config: { tableId, startingLife: 40, seats: [{ seat: 1, commanders: 1 }, { seat: 2, commanders: 1 }], first: 1, layout: "phone-2", snapshot: { players: [], roster: "" } },
+    log: over ? [{ t: "life", seat: 2, delta: -40 }] : [],
+  });
+  it("finds the running game past the finished ones of the same night", () => {
+    const s = new Mem();
+    saveGame(s, seated(playTableId("m"), true), 1000);
+    saveGame(s, seated("t1", true), 1000);
+    expect(heldAnyGame(s, "m", 0)?.own).toBe(true);
+    saveGame(s, seated("t2", false), 1000);
+    expect(heldAnyGame(s, "m", 0)?.tableId).toBe("t2");
   });
 });
 

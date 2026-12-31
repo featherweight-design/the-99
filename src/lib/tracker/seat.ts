@@ -41,6 +41,8 @@ export type TableSnapshot = {
   roster: string;
   /** A /play game seated with friends (entry B2): the friends table its result saves to. Absent at a Rule 0 table, whose page names it. */
   table?: string;
+  /** A rematch still on the roster of the game before it: it takes its own before its result is saved. */
+  rosterDue?: true;
 };
 
 /**

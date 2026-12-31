@@ -63,7 +63,7 @@ export async function resolvePushItems(
   const tableIds = seats.flatMap((r) => { const id = tableIdOfSeatKey(r.key); return isUuid(id) ? [id] : []; });
   const notices = new Map((await unseenSeatNotices(userId, tableIds, q)).map((n) => [n.tableId, n]));
   // The games to log: one read of the reader's own, under their grant (a game logged, hidden, undone, left behind with the pod or with no deck is not in it).
-  const logGames = logs.length === 0 ? [] : await loadLogGames(userId, false);
+  const logGames = logs.length === 0 ? [] : await loadLogGames(userId);
   const logById = new Map(logGames.map((g) => [logItemKey(g.tableId, g.gameMs), g]));
   const saleIds = sales.flatMap((r) => { const id = parseSaleKey(r.key); return id === null ? [] : [id]; });
   const saleRows = saleIds.length === 0 ? [] : ((await q.execute<SaleRow>(saleItemsQuery(saleIds, now))).rows as SaleRow[]);
