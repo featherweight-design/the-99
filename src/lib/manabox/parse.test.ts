@@ -296,23 +296,24 @@ describe("ManaBox lists (Binder Type)", () => {
 
   it("counts binder and deck rows as owned and leaves list rows out", () => {
     const result = read(
-      row("Wishlist", "list", "Mana Crypt", "1"),
+      row("Wishlist", "list", "Mana Crypt", "3"),
       row("Main", "binder", "Sol Ring", "2"),
       row("Elves", "deck", "Llanowar Elves", "1"),
       row("Wishlist", "List", "Sol Ring", "1"),
     );
     expect(names(result)).toEqual([["Sol Ring", 2, 3], ["Llanowar Elves", 1, 4]]);
     expect(result.errors).toEqual([]);
-    expect(result.listRows).toBe(2);
+    expect(result.listCards).toBe(4);
   });
 
   it("does not report an unreadable list row, and still reports a binder's", () => {
-    const { errors } = read(
+    const { errors, listCards } = read(
       row("Wishlist", "list", "Mana Crypt", "abc"),
       row("Main", "binder", "Sol Ring", "abc"),
       row("Main", "binder", "Opt", "1"),
     );
     expect(errors.map((e) => e.line)).toEqual([3]);
+    expect(listCards).toBe(1);
   });
 
   it("keeps a row whose type is blank or unknown", () => {
@@ -329,7 +330,7 @@ describe("ManaBox lists (Binder Type)", () => {
     const result = read(row("Shoebox", "list", "Sol Ring", "1"), row("Main", "binder", "Opt", "abc"));
     expect(names(result)).toEqual([["Sol Ring", 1, 2]]);
     expect(result.errors.map((e) => e.line)).toEqual([3]);
-    expect(result.listRows).toBe(0);
+    expect(result.listCards).toBe(0);
   });
 
   it("keeps list rows for a deck import", () => {
