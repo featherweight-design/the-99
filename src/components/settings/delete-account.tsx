@@ -30,6 +30,7 @@ import { creditsPageCopy } from "../../lib/copy/credits-page";
 import { joinCopy, signInCopy } from "../../lib/copy/join";
 import { warnsBeforeDelete, type HeldPaid } from "../../lib/payments/held-rule";
 import { clearRecent } from "../../lib/card-search/recent";
+import { clearUnsavedCards } from "../../lib/collection/unsaved-cards";
 import { held as heldMark, waiting as waitingMark } from "../ui/pending-mark";
 import { clearSavedFields } from "../ui/saved-fields";
 import { forgetThisDevice } from "../../lib/push/forget-device";
@@ -104,6 +105,7 @@ export function DeleteAccount({ facts, onClose, returnFocusRef, preview }: { fac
     if (cleared.current) return;
     cleared.current = true;
     if (user) clearRecent(user.id);
+    if (user) clearUnsavedCards(user.id);
     // The sign-out evidence keeps the session's end from reading as a ghost (GhostSession, #2926).
     noteSignOutPressed();
     await forgetThisDevice().catch((e) => captureClientError("settings.delete-forget", e));

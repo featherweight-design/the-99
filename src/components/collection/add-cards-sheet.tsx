@@ -11,7 +11,7 @@
 
 import { captureClientError } from "../../lib/sentry/capture-client";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { addToCollection, loadPrintingChoices, searchCollectionCards, searchCollectionTokenNames } from "../../app/collection/edit-actions";
 import { useInertPage } from "../../lib/a11y/inert-page";
@@ -43,9 +43,12 @@ import { useVisualViewportFrame } from "../ui/visual-viewport";
 import { SHEET_PANEL_CLASS } from "./sheet-frame";
 import { CardScanner } from "./scan/card-scanner";
 import { useScanReader } from "./scan/frame-reader";
+import { useUnsavedCardsReader } from "./unsaved-cards-scope";
 import type { AddOutcome, ScanCapture, ScanPicked } from "./scan/use-card-scan";
 import type { ScanGuess, ScanMode } from "./scan/scan-view";
 import { matchedPrinting } from "../../lib/scan/printing-order";
+import type { ScoredPrinting } from "../../lib/card-scan/match";
+import { clearUnsavedCards, holdUnsavedCards, readUnsavedCards, writeUnsavedCards, type SaveAttempt } from "../../lib/collection/unsaved-cards";
 import type { EditCard } from "../../lib/collection/edit-lines";
 import { ArtLayer } from "../ui/art-layer";
 import { ArrivalOrder } from "../ui/arrival-queue";
@@ -69,6 +72,11 @@ function BoxIcon() {
   );
 }
 const SEARCH_DEBOUNCE_MS = 150;
+/** Between two reads of a kept scan's printings, while they fail. */
+const RESTORED_RETRY_MS = 4000;
+
+/** What a save of these lines sends, as one string: a retry is the same save only while this is the same. */
+const payloadOf = (lines: AddLineState[]) => JSON.stringify([toPayload(lines), tokenPayload(lines)]);
 
 type Phase = "editing" | "saving" | "failed" | "saved";
 
@@ -153,7 +161,7 @@ function AddMode({
   // The id belongs to ONE payload. A retry of the same list reuses it (the first try may have
   // committed with its response lost); an edited list gets a fresh id, or the server would answer
   // `alreadyApplied` for a write that never carried the edit.
-  const attempt = useRef<{ id: string; payload: string } | null>(null);
+  const attempt = useRef<SaveAttempt | null>(null);
   const [lines, setLines] = useState<AddLineState[]>([]);
   // Every write to the list goes through `writeLines`, which applies it to the newest list, not the one a render or an
   // await began with: a search pick and a scanned add each finish after a network read, and a write built on the list
@@ -314,14 +322,41 @@ function AddMode({
     wasBlocked.current = blocked;
   }, [blocked]);
 
+  // The list is kept in this browser until it is saved or discarded (`unsaved-cards.ts`): a phone that closes the app,
+  // a reload or a navigation brings it back at the next open. Nothing is written before the kept list has been read.
+  const userId = useUnsavedCardsReader();
+  const [keeping, setKeeping] = useState(false);
+  /** Whether the list as it stands is kept, so leaving loses nothing. */
+  const keptRef = useRef(false);
+  const openRef = useRef(false);
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (userId === null || !keeping) return;
+    if (phase === "saved" || lines.length === 0) {
+      clearUnsavedCards(userId);
+      keptRef.current = false;
+    } else {
+      keptRef.current = writeUnsavedCards(userId, { lines, scanned: scannedRef.current, attempt: attempt.current });
+    }
+  }, [userId, keeping, lines, phase]);
+
   // A scanned card still loading its printings is on its way to the list: closing now would lose it unasked.
   const dirty = (lines.length > 0 || scanPending > 0) && phase !== "saved";
+  const unlisted = scanPending > lines.filter((l) => l.pending).length;
   useEffect(() => {
     if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    // A kept list comes back, so there is nothing to warn about; a scan with no line yet is not on it.
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!keptRef.current || unlisted) e.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, unlisted]);
   useEffect(() => {
     if (discarding) keepRef.current?.focus();
   }, [discarding]);
@@ -507,16 +542,29 @@ function AddMode({
     setQuery("");
     setResults([]);
     setSearched(null);
-    setScanPending((n) => n + 1);
     writeLines((ls) => openLine(ls, { id, oracleId: guess.oracleId, name: guess.name, imageUri: guess.imageUri, choices: [], scan, pending: true }));
+    return settlePending(id, guess.oracleId, guess.printings ?? []);
+  }
+
+  /** A pending line's printings read, then its printing taken. A kept list's pending line is read again from here. */
+  function settlePending(id: string, oracleId: string, matched: readonly ScoredPrinting[], restored = false): Promise<boolean> {
+    setScanPending((n) => n + 1);
     return (async () => {
       let choices: PrintingChoice[] = [];
-      try {
-        choices = await loadPrintingChoices(guess.oracleId);
-      } catch (e) {
-        captureClientError("collection.printings-scan-fast", e);
-        choices = [];
+      for (let read = false; !read; ) {
+        try {
+          choices = await loadPrintingChoices(oracleId);
+          read = true;
+        } catch (e) {
+          captureClientError("collection.printings-scan-fast", e);
+          // A scan just made is held up again; a kept one is long gone from the camera, so its line stays and is read
+          // again, until it is answered, taken off or the sheet closes.
+          if (!restored) break;
+          await new Promise((r) => setTimeout(r, RESTORED_RETRY_MS));
+          read = !openRef.current || !linesRef.current.some((l) => l.id === id);
+        }
       }
+      if (!openRef.current) return true;
       try {
         // The player took the line off meanwhile: nothing is left to fill or to take back.
         if (!linesRef.current.some((l) => l.id === id)) return true;
@@ -526,7 +574,7 @@ function AddMode({
           if (!scanningRef.current) setNotice({ text: copy.printingsFailed, kind: "error" });
           return false;
         }
-        writeLines((ls) => choosePrinting(ls.map((l) => (l.id === id ? { ...l, choices, pending: undefined } : l)), id, matchedPrinting(choices, guess.printings ?? [])!).lines);
+        writeLines((ls) => choosePrinting(ls.map((l) => (l.id === id ? { ...l, choices, pending: undefined } : l)), id, matchedPrinting(choices, matched)!).lines);
         captureEngagement("card_scan_added", { mode: "fast" });
         return true;
       } finally {
@@ -534,6 +582,31 @@ function AddMode({
       }
     })();
   }
+
+  // The kept list back on this sheet, once no other sheet holds it.
+  const restore = useEffectEvent((userId: string) => {
+    const kept = readUnsavedCards(userId);
+    if (kept) {
+      // Under anything this sheet already put on its list: the kept cards are the older ones.
+      const alone = linesRef.current.length === 0;
+      writeLines((ls) => [...ls, ...kept.lines]);
+      if (kept.scanned) scannedRef.current = true;
+      // A save whose answer never came may have landed. The list comes back as a failed save does, asking the player to
+      // check first, and the same list sent again carries the same id, so it cannot be added twice.
+      if (alone && kept.attempt?.payload === payloadOf(kept.lines)) {
+        attempt.current = kept.attempt;
+        setPhase("failed");
+      }
+      for (const l of kept.lines) {
+        if (l.pending) void settlePending(l.id, l.oracleId, l.scan?.guesses.find((g) => g.oracleId === l.oracleId)?.printings ?? [], true);
+      }
+    }
+    setKeeping(true);
+  });
+  useEffect(() => {
+    if (userId === null) return;
+    return holdUnsavedCards(userId, () => restore(userId));
+  }, [userId]);
 
   /** L2: the scanned line becomes another of the cards its scan named, at the printing its scan matched for that card. */
   async function swapCard(lineId: string, oracleId: string, name: string) {
@@ -625,8 +698,10 @@ function AddMode({
     setNotice(null);
     const payload = toPayload(lines);
     const tokenLines = tokenPayload(lines);
-    const json = JSON.stringify([payload, tokenLines]);
+    const json = payloadOf(lines);
     if (attempt.current?.payload !== json) attempt.current = { id: crypto.randomUUID(), payload: json };
+    // The id is kept before the save is sent: an app closed before the answer comes back knows what it sent.
+    if (userId !== null && keeping) writeUnsavedCards(userId, { lines, scanned: scannedRef.current, attempt: attempt.current });
     try {
       // Cards and tokens ride one save and one History entry (P4: Save stays Waits). No tokens: the call is the old one.
       const id = attempt.current.id;
@@ -960,7 +1035,10 @@ function AddMode({
             <div className="mt-auto flex gap-[10px] pt-[16px]">
               <button
                 type="button"
-                onClick={() => onClose()}
+                onClick={() => {
+                  if (userId !== null && keeping) clearUnsavedCards(userId);
+                  onClose();
+                }}
                 className="min-h-[44px] flex-1 cursor-pointer rounded-[8px] border border-solid border-[color:var(--border-strong)] text-[14px]"
               >
                 {copy.discard}

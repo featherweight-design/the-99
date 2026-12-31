@@ -18,6 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { clearRecent } from "../../lib/card-search/recent";
+import { clearUnsavedCards } from "../../lib/collection/unsaved-cards";
 import { leaveDialogsForNavigation, useDialogA11y } from "../../lib/a11y/dialog";
 import { useMomentHold } from "../../lib/moments/hold";
 import { TargetBox } from "../discovery/targets-provider";
@@ -567,6 +568,8 @@ export function AccountMenu({
     setBusy(true);
     // Card search's recent cards go with the account on this device (README call 7), before the session does.
     if (user) clearRecent(user.id);
+    // And a list of cards not saved yet.
+    if (user) clearUnsavedCards(user.id);
     // So does the saved copy of the collection's fields (`ui/saved-fields`): the next reader of this browser starts clean.
     void clearSavedFields();
     // Tells the sign-out evidence this one was pressed, not lost.
