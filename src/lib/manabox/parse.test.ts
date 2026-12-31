@@ -321,12 +321,12 @@ describe("ManaBox lists (Binder Type)", () => {
   });
 
   it("reads a file that holds only lists whole", () => {
-    expect(names(read(row("My cards", "list", "Sol Ring", "1"), row("Other", "list", "Opt", "3"))))
+    expect(names(read(row("Shoebox", "list", "Sol Ring", "1"), row("Other", "list", "Opt", "3"))))
       .toEqual([["Sol Ring", 1, 2], ["Opt", 3, 3]]);
   });
 
   it("reads the lists when the only other row is unreadable, and reports that row", () => {
-    const result = read(row("My cards", "list", "Sol Ring", "1"), row("Main", "binder", "Opt", "abc"));
+    const result = read(row("Shoebox", "list", "Sol Ring", "1"), row("Main", "binder", "Opt", "abc"));
     expect(names(result)).toEqual([["Sol Ring", 1, 2]]);
     expect(result.errors.map((e) => e.line)).toEqual([3]);
     expect(result.listRows).toBe(0);
