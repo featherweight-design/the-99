@@ -520,7 +520,7 @@ export default async function HomePage({ searchParams }: { searchParams?: Promis
             {homeLogGames.length > 0 ? <HomeLogCard games={homeLogGames} now={now} /> : null}
           </>
         }
-        tracker={<HomeTrackerCard marker={playMarker(userId)} show="idle" hideIdle={homeTables.length > 0} />}
+        tracker={<HomeTrackerCard marker={playMarker(userId)} show="idle" hideIdle={homeTables.some((t) => t.podId !== null)} />}
         tour={data.tourDue}
         tourCredits={tourCredits}
         news

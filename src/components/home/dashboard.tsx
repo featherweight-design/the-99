@@ -145,12 +145,13 @@ export function Dashboard(props: DashboardProps) {
   const feed = props.feed ?? null;
   const lead = feed?.chosen ? feed.lead : null;
   // The table's two tools: the idle tracker and Rules (rules R3), one row, two thirds and one third. The tracker's part goes
-  // when a game or a table is open; Rules stays, as one slim line.
+  // when a game or a pod's table is open; Rules stays, as one slim line. A friends table keeps it: only its setter can close
+  // that table, so a seated friend would otherwise have no way from Home into another game until the morning.
   const tools = (
     <div className={`${lead ? "order-1 " : ""}group/tools flex flex-row gap-[10px] min-[1180px]:order-none sm:max-w-[392px] xl:max-w-none xl:gap-[11px]`}>
       {props.trackerMarker ? (
         <div className="min-w-0 flex-[2] empty:hidden">
-          <HomeTrackerCard marker={props.trackerMarker} show="idle" hideIdle={tables.length > 0} />
+          <HomeTrackerCard marker={props.trackerMarker} show="idle" hideIdle={tables.some((t) => t.podId !== null)} />
         </div>
       ) : null}
       <div className="min-w-0 flex-1"><HomeRulesCard /></div>

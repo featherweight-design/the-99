@@ -29,8 +29,8 @@ describe("openTablesQuery", () => {
     expect(q.params).toEqual([VIEWER, VIEWER, VIEWER, VIEWER]);
   });
 
-  it("inner-joins the table's pod, so Home's table card never lists a pod-less (friends) table (readiness F3)", () => {
-    expect(q.sql).toContain(`inner join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
+  it("left-joins the table's pod, so a pod-less (friends) table is on Home's table card too", () => {
+    expect(q.sql).toContain(`left join "pods" on "pods"."id" = "rule_zero_tables"."pod_id"`);
   });
 });
 

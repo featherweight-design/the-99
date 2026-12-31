@@ -155,6 +155,18 @@ describe("Home's table card (E3, F3)", () => {
     expect(open.getAttribute("href")).toBe("/friends/table/t1");
   });
 
+  it("heads a friends table (no pod) with the other players' names, and its page's back row goes Home", () => {
+    const friends: OpenTable = { ...TABLE, podId: null, podName: null, seats: [face("Hugh", true, "a.jpg"), face("Colin", false, "b.jpg"), face("Peter")] };
+    render(<HomeTableCard table={friends} now={NOW} />);
+    const heading = screen.getByRole("heading", { name: "Colin and Peter" });
+    expect(heading.querySelector(".ph-no-capture")).not.toBeNull();
+    expect(screen.getByRole("link", { name: e.homeOpen }).getAttribute("href")).toBe("/friends/table/t1?from=home");
+    cleanup();
+    // Everyone else has left the setter's friends: no empty heading.
+    render(<HomeTableCard table={{ ...friends, seats: [friends.seats[0]] }} now={NOW} />);
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
   it("says you're seated when you set it, and where to pick when your seat waits", () => {
     render(<HomeTableCard table={{ ...TABLE, setByYou: true }} now={NOW} />);
     expect(screen.getByRole("region").querySelector("p")?.textContent).toBe(plain(e.homeBodyOwn("Ghalta Stompy", 6, CLOSES)));

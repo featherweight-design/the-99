@@ -314,6 +314,10 @@ writes nothing (an offer's answer has no seen stamp), so the diamond goes throug
 push-opened sheet and the From-you default tab follow the nearest drawn pattern (the ask-side sheet; `/friends/requests` opens on the
 tab for the rows the reader started). Probe: `probe:you-have-it-r2c`.
 
+## Tonight's table on Home
+
+`loadHomeTables` lists every open table the viewer sits at, a pod's or a friends table (Play a game, no pod: `podId` and `podName` null). The card heads a friends table with the other players' names, and Play a game stays under it, because only the setter can close one. The pod rows on `/friends` match by pod id, so a friends table never draws there. Design: `design/design_handoff_the99_game_start/addendum-home-friends-table/`.
+
 ## Log reminder (Home's Game to log card)
 
 A game the viewer played at a table and has not logged is listed as soon as its result is saved, while the table is still open (game start, decision 3), and stays loggable until the table's keep window ends (`tableKept`, a week past its clock). Home draws it as one card, read per request by `loadHomeLogGames` (`src/lib/social/rule-zero-log-home.ts`, registered in `PER_REQUEST_READS`, never in Home's cached payload): a raw candidate query over the viewer's own result seats (joined to the table unaliased, because the `rule-zero-open.ts` window fragments render `"rule_zero_tables"."col"`, and to the viewer's own pod membership), then `tableGamesIn` under each table's grant so the seats, result and deck come from the one shared read the closed page uses. A game is its result seat's `started_at` in whole milliseconds, the same id the Log URL carries (`game=`). The ✕ writes `rule_zero_log_hidden` (`hideLogReminder`, `rule-zero-log-hidden.ts`): one row per (player, table, game), selected from the viewer's own result row so no one can hide a reminder they do not hold, and cleaned by `purgeAccount` and the table's cascade. Hiding is optimistic on the client and never revalidates Home; Undo deletes the row. A hidden reminder only hides the card (and, from PR 3, its push); `Log this game` on the closed page stays.

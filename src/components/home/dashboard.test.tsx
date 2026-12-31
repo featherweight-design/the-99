@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("../../app/friends/actions", () => ({ createInviteAction: vi.fn() }));
 vi.mock("../social/use-invite-watch", () => ({ useInviteWatch: vi.fn() }));
@@ -338,6 +338,14 @@ describe("Dashboard, Rule 0's table cards", () => {
     expect(container.querySelector("[data-home-tables]")).toBeNull();
     const { container: bare } = render(<Dashboard {...BASE} />);
     expect(bare.querySelector("[data-home-tables]")).toBeNull();
+  });
+
+  it("keeps Play a game under a friends table, which only its setter can close, and not under a pod's", () => {
+    render(<Dashboard {...BASE} trackerMarker="m" tables={[{ ...TABLE, podId: null, podName: null }]} />);
+    expect(before(screen.getByTestId("home-table-card"), screen.getByTestId("home-tracker-idle"))).toBe(true);
+    cleanup();
+    render(<Dashboard {...BASE} trackerMarker="m" tables={[TABLE]} />);
+    expect(screen.queryByTestId("home-tracker-idle")).toBeNull();
   });
 
   it("stacks two tables in the order the loader gave them", () => {

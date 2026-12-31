@@ -505,8 +505,9 @@ export type TableFace = { displayName: string | ThirdPartyName; you: boolean; co
 
 export type OpenTable = {
   tableId: string;
-  podId: string;
-  podName: ThirdPartyName;
+  /** Null for a friends table, set from Play a game: it has no pod, and Home names its other players instead. */
+  podId: string | null;
+  podName: ThirdPartyName | null;
   closesAt: Date;
   setByYou: boolean;
   /** The setter's display name (Home's `Colin seated you with …`), or null when they no longer have a profile. Branded unless the viewer set it. */
@@ -523,15 +524,15 @@ const viewerFriend = alias(friendLinks, "viewer_friend");
 const mineDeck = alias(decks, "mine_deck");
 
 /**
- * The open pod tables the viewer sits at, while still in each table's circle (`inTableCircle`). Apart so a test can render its SQL: the clock is
+ * The open tables the viewer sits at, a pod's or friends', while still in each table's circle (`inTableCircle`). Apart so a test can render its SQL: the clock is
  * the database's (`expires_at > now()`), never one passed in, so a closed or expired table leaves on the next read.
  */
 export function openTablesQuery(viewerId: string, q: Reader = db) {
   return q
     .select({
       tableId: ruleZeroTables.id,
-      // The pod's own id, from the inner join: Home's table card groups by pod, so a pod-less (friends) table is never on
-      // it (life tracker entry readiness F3). Its players reach it from the tracker, not this card.
+      // A left join: a friends table (Play a game) has no pod and is on Home's table card like any other. The pod rows on
+      // `/friends` match by pod id, so it never draws there.
       podId: pods.id,
       podName: pods.name,
       closesAt: ruleZeroTables.expiresAt,
@@ -541,7 +542,7 @@ export function openTablesQuery(viewerId: string, q: Reader = db) {
     })
     .from(ruleZeroTables)
     .innerJoin(mine, and(eq(mine.tableId, ruleZeroTables.id), eq(mine.userId, viewerId)))
-    .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
+    .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .leftJoin(setter, eq(setter.userId, ruleZeroTables.setBy))
     .leftJoin(mineDeck, eq(mineDeck.id, mine.deckId))
     .where(and(tableOpen, inTableCircle(sql`${viewerId}`)))
@@ -580,7 +581,7 @@ export async function openTablesFor(viewerId: string): Promise<OpenTable[]> {
     return tables.map((t) => ({
       tableId: t.tableId,
       podId: t.podId,
-      podName: named(t.podName),
+      podName: t.podName === null ? null : named(t.podName),
       closesAt: t.closesAt,
       setByYou: t.setBy === viewerId,
       setterName: t.setterName === null || t.setBy === viewerId ? t.setterName : named(t.setterName),

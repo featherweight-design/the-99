@@ -88,7 +88,7 @@ function Start({ signedIn }: { signedIn: boolean }) {
 
 /**
  * `live` draws only the held game's card, which heads Home's column; `idle` draws only the quiet Start card, placed
- * after the lead, and nothing while a game is held or `hideIdle` says a Rule 0 table is open. Home draws one of each
+ * after the lead, and nothing while a game is held or `hideIdle` says a pod's Rule 0 table is open. Home draws one of each
  * so the two sit at their own slots; each reads the device alone.
  */
 export function HomeTrackerCard({ marker, show, signedIn = true, hideIdle = false }: { marker: string; show: "live" | "idle"; signedIn?: boolean; hideIdle?: boolean }) {
