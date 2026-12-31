@@ -9,6 +9,7 @@ import { identityGradient } from "../../lib/cards/gradients";
 import { lineFinishes, linePrice, ownedNote, SPECIAL_FINISHES, type AddLineState } from "../../lib/collection/add-lines";
 import { isSynthetic, printingLabel as labelOf } from "../../lib/collection/edit-lines";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
+import { useScannerRelease } from "./scanner-release-scope";
 import { collectionEditCopy, finishCountCopy } from "../../lib/copy/collection-edit";
 import { PrintingRegion } from "../cards/printing-region";
 import { AFFIX_FOCUS_INPUT, AFFIX_INPUT } from "../ui/text-field";
@@ -95,7 +96,9 @@ export type AddLineProps = {
 export function AddLine(props: AddLineProps) {
   const { line, picking, collapsed, pulse, phone, disabled } = props;
   const p = line.printing;
-  const cents = linePrice(line);
+  // The scanner release's price, which nobody else sees yet.
+  const release = useScannerRelease();
+  const cents = release ? linePrice(line) : null;
   const isToken = line.kind === "token";
   // A token never has to name a printing, so a line naming none asks for none (task 8.12). Edit copies' lines for held
   // tokens do carry one (the "No printing recorded" line's names no set), and their chip re-picks it as a card's does.
@@ -179,7 +182,7 @@ export function AddLine(props: AddLineProps) {
               {copy.choosePrinting}
             </span>
           )) : (
-            <span className="flex items-center justify-between gap-[10px]">
+            <span className={release ? "flex items-center justify-between gap-[10px]" : "contents"}>
             <button
               type="button"
               {...held(disabled)}

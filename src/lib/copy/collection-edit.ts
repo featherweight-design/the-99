@@ -722,6 +722,9 @@ export const collectionEditCopy = {
       /** (new, for /copy-review) Auto: a card shown as added came back off the list, its printings unread (Hugh, 2026-10-16). */
       removed: (name: string) => `${name} came off the list: we couldn’t load its printings. Show it again to retry.`,
       next: "Next card.",
+      /** The tray's count, the figure bold as drawn. */
+      onList: (cardCount: number): CopyPart[] => [{ text: n(cardCount), strong: true }, { text: " on the list" }],
+      emptyList: "Nothing on the list yet",
       review: (cardCount: number) => `Review ${n(cardCount)}`,
       /** Review with nothing on the list: held, so it names no count. */
       reviewEmpty: "Review",

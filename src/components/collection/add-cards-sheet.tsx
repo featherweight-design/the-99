@@ -45,6 +45,7 @@ import { SHEET_PANEL_CLASS } from "./sheet-frame";
 import { CardScanner } from "./scan/card-scanner";
 import { useScanReader } from "./scan/frame-reader";
 import { useUnsavedCardsReader } from "./unsaved-cards-scope";
+import { useScannerRelease } from "./scanner-release-scope";
 import type { AddOutcome, ScanCapture, ScanPicked } from "./scan/use-card-scan";
 import type { ScanGuess, ScanMode } from "./scan/scan-view";
 import { matchedPrinting } from "../../lib/scan/printing-order";
@@ -226,8 +227,9 @@ function AddMode({
   // The scanner over the sheet (phone) or in place of the search (desktop), card-scan PR 3.
   const [scanning, setScanning] = useState(scan && initialScan);
   // Review (scanner release, R7): on a phone the list slides up over the open camera, which rests beneath it.
+  const release = useScannerRelease();
   const [shelf, setShelf] = useState(false);
-  const onShelf = shelf && scanning && phone;
+  const onShelf = release && shelf && scanning && phone;
   /** The scanner is over the list: it says its own problems, and no printing is asked for behind it. */
   const scannerUp = scanning && !onShelf;
   // The scanner's models, kept from the first Scan press until the sheet closes, so closing the scanner and coming back
@@ -690,7 +692,7 @@ function AddMode({
       writeLines((ls) => removeLine(ls, lineId));
       setFixing(null);
     }
-    if (scanning && phone) openShelf("search");
+    if (release && scanning && phone) openShelf("search");
     else closeScanner();
   }
 
@@ -822,7 +824,7 @@ function AddMode({
   const listCovered = (scannerUp && phone) || undefined;
   // Which question `discarding` asks: Clear's on the shelf, else the sheet's own on the way out.
   const clearing = discarding && onShelf;
-  const total = useMemo(() => listTotal(lines), [lines]);
+  const total = useMemo(() => (release ? listTotal(lines) : 0), [release, lines]);
   const printings = useMemo(() => listedPrintings(lines), [lines]);
 
   const dialog = (
@@ -864,7 +866,8 @@ function AddMode({
               resting={onShelf}
               onAdd={addScanned}
               onClose={closeScanner}
-              onReview={() => openShelf("close")}
+              // Without the scanner release, Review closes the scanner onto the list, as ✕ does.
+              onReview={release ? () => openShelf("close") : closeScanner}
               onNoneOfThese={() => searchInstead(null)}
             />
           </div>

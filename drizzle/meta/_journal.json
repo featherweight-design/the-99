@@ -2332,6 +2332,13 @@
       "when": 1798611668282,
       "tag": "0335_stack_guide_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 336,
+      "version": "7",
+      "when": 1798703514963,
+      "tag": "0336_scanner_release_flag",
+      "breakpoints": true
     }
   ]
 }

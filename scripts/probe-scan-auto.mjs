@@ -9,7 +9,7 @@
 //
 //   PROBE_BASE=http://localhost:3418 pnpm probe:scan-auto
 //
-// The server needs a network for the models.
+// The server needs a network for the models, and SCANNER_RELEASE_ENABLED=true until the scanner release is for everyone.
 import path from "node:path";
 import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { chromium } from "playwright";

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet } from "./add-cards-sheet";
+import { ScannerReleaseScope } from "./scanner-release-scope";
 
 const copy = collectionEditCopy.add;
 const scan = collectionEditCopy.scan;
@@ -109,8 +110,17 @@ describe("AddCardsSheet: the scan review (card-scan PR 4)", () => {
     expect(screen.queryByRole("button", { name: "Sol Ring" })).toBeNull();
   });
 
-  it("opens the shelf at the search by name on None of these, the camera still open beneath it, adding nothing", async () => {
+  it("closes the scanner onto the search by name on None of these, adding nothing", async () => {
     render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan />);
+    fireEvent.click(screen.getByRole("button", { name: scan.press }));
+    fireEvent.click(screen.getByRole("button", { name: "none of these" }));
+    expect(screen.queryByTestId("fake-scanner")).toBeNull();
+    expect(screen.getByText(copy.nothingYet)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector("input")));
+  });
+
+  it("with the scanner release, opens the shelf at the search by name on None of these, the camera still open beneath it, adding nothing", async () => {
+    render(<ScannerReleaseScope on><AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan /></ScannerReleaseScope>);
     fireEvent.click(screen.getByRole("button", { name: scan.press }));
     fireEvent.click(screen.getByRole("button", { name: "none of these" }));
     expect(screen.getByTestId("scan-shelf")).toBeTruthy();

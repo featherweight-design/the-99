@@ -1073,6 +1073,7 @@ export const flagCopy: Readonly<Record<SwitchName, { label: string; description:
   PUBLIC_DECK_LINKS_ENABLED: { label: "Public deck links", description: "The deck menu's Share a link and the read-only /d page it opens. An opened link follows its owner's switch." },
   PUBLIC_PAGES_ENABLED: { label: "Public pages", description: "The signed-out card and commander pages at /card and /commander. Off, both answer 404." },
   SCAN_LAB_ENABLED: { label: "Card-scan lab", description: "A camera page at /lab/scan that tries the card scanner and records whether each guess was right. Not linked anywhere." },
+  SCANNER_RELEASE_ENABLED: { label: "New scanner", description: "A scanner screen that holds still, a price and set symbol with each card, and Review over the camera. Off, the scanner stays as it was." },
   STACK_GUIDE_ENABLED: { label: "Stack guide", description: "Rules in the life tracker’s Menu, The stack on the Rules page, and its page in New in The 99 when that is on too. The rest of Rules is always on." },
   STRATEGY_IDEAS_ENABLED: { label: "Strategies for this commander", description: "The strategies on a commander’s page, in New deck and Guided build, and Refine strategy in Tuning. Off, a deck already built with one keeps showing it." },
   PUSH_ENABLED: { label: "Push notifications", description: "Phone and browser push for the news kinds, on top of Home. Sends nothing until the push keys are set." },

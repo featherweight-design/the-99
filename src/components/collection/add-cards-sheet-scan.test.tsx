@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet } from "./add-cards-sheet";
+import { ScannerReleaseScope } from "./scanner-release-scope";
 
 const sent = vi.fn();
 vi.mock("../../lib/analytics/posthog", async (importOriginal) => ({
@@ -373,7 +374,7 @@ describe("AddCardsSheet: the Review shelf over the phone's camera (scanner relea
   /** A phone's scanner with two copies of Sol Ring at $1.50 on the list, and the shelf up. */
   async function shelf(onClose = vi.fn()) {
     choices.mockResolvedValue(PRICED);
-    render(<AddCardsSheet mode="add" onClose={onClose} totalCards={10} scan />);
+    render(<ScannerReleaseScope on><AddCardsSheet mode="add" onClose={onClose} totalCards={10} scan /></ScannerReleaseScope>);
     fireEvent.click(screen.getByRole("button", { name: scan.press }));
     fireEvent.click(screen.getByRole("button", { name: "fast add" }));
     fireEvent.click(screen.getByRole("button", { name: "fast add" }));
@@ -414,6 +415,18 @@ describe("AddCardsSheet: the Review shelf over the phone's camera (scanner relea
       await screen.findByTestId("scan-shelf");
     }
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("without the switch, Review closes the scanner onto the list, with no price on it", async () => {
+    choices.mockResolvedValue(PRICED);
+    render(<AddCardsSheet mode="add" onClose={vi.fn()} totalCards={10} scan />);
+    fireEvent.click(screen.getByRole("button", { name: scan.press }));
+    fireEvent.click(screen.getByRole("button", { name: "fast add" }));
+    fireEvent.click(screen.getByRole("button", { name: "review the list" }));
+    expect(screen.queryByTestId("fake-scanner")).toBeNull();
+    await waitFor(() => expect(screen.getByText(copy.summary(1, 1))).toBeTruthy());
+    expect(screen.queryByTestId("scan-shelf")).toBeNull();
+    expect(screen.getByRole("dialog").textContent).not.toContain("$");
   });
 
   it("asks before Clear takes every line off, then goes back to the camera", async () => {

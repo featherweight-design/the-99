@@ -108,6 +108,8 @@ export type CardScan = {
   mode: ScanMode;
   torch: { available: boolean; on: boolean };
   count: number;
+  /** The image of the card just added, for the shipped tray's flip. */
+  flipTo: string | null;
   attachVideo: (el: HTMLVideoElement | null) => void;
   setMode: (m: ScanMode) => void;
   toggleTorch: () => void;
@@ -141,6 +143,8 @@ export function useCardScan(
   listed: ReadonlyMap<string, number> = NO_LIST,
   /** The Review shelf is over the camera: it stays open, but nothing is read and nothing is added (scanner release, R8). */
   resting = false,
+  /** The scanner release (`SCANNER_RELEASE_ENABLED`): a question holds still, and so does the confirmation through an unsure reread. */
+  steady = true,
 ): CardScan {
   // The caller's deps are read through a ref, so a new object each render never restarts the camera or the loop.
   const depsRef = useRef(deps);
@@ -164,7 +168,7 @@ export function useCardScan(
   const [heard, setServer] = useState<ServerState>(IDLE);
   // The question on screen (Not sure, or a token's pick), held up as the confirmation is (`nextAsked`).
   const [asked, setAsked] = useState<Extract<ServerState, { kind: "match" }> | null>(null);
-  const server = asked ?? heard;
+  const server = (steady ? asked : null) ?? heard;
   const [read, setRead] = useState<{ cardInView: boolean; dark: boolean }>({ cardInView: false, dark: false });
   const [held, setHeld] = useState<ScanGuess | null>(null);
   // The confirmation the press down began on: it stands until the release, or its button would be replaced under the
@@ -245,9 +249,11 @@ export function useCardScan(
 
   // Read by the loop, which must not restart (and forget the card in view) when the shelf opens or closes.
   const restingRef = useRef(resting);
+  const steadyRef = useRef(steady);
   useLayoutEffect(() => {
     restingRef.current = resting;
-  }, [resting]);
+    steadyRef.current = steady;
+  }, [resting, steady]);
   // What the scanner last heard is let go as the shelf opens: after it closes, a card is added only from a frame read
   // since.
   const [wasResting, setWasResting] = useState(resting);
@@ -294,7 +300,7 @@ export function useCardScan(
       },
     );
     const noteAdded = (s: ServerState) => setAdded((a) => {
-      const left = a && addedLeft({ oracleId: a.guess.oracleId, answer: a.answer }, s);
+      const left = a && addedLeft({ oracleId: a.guess.oracleId, answer: a.answer }, s, steadyRef.current);
       return a && left !== null && left !== a.left ? { ...a, left } : a;
     });
     // The frames' own word: the server's state for this frame, and how long the card it answered for has gone unseen
@@ -618,7 +624,7 @@ export function useCardScan(
   const pressSnap = (): Snap => {
     const seen = snapNow();
     if (!added) return seen;
-    const other = addedLeft({ oracleId: added.guess.oracleId, answer: added.answer }, heard) === true;
+    const other = addedLeft({ oracleId: added.guess.oracleId, answer: added.answer }, heard, steady) === true;
     return {
       ...(added.gone || other ? { named: [], crop: null, answer: added.answer } : { ...seen, answer: seen.answer ?? added.answer }),
       empties: added.gone ? -1 : seen.empties,
@@ -633,6 +639,7 @@ export function useCardScan(
     mode,
     torch: { available: torch.handle?.available ?? false, on: torch.on },
     count: [...listed.values()].reduce((a, b) => a + b, 0),
+    flipTo: isFresh ? lastConfirmed.guess.imageUri : null,
     attachVideo: setVideoEl,
     setMode,
     toggleTorch: () => {

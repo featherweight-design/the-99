@@ -87,6 +87,9 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   passing or a lookup in flight does not swap it (`addedLeft` in `screen-state.ts`); `ADDED_UNSEEN_MS` unread with
   something else in view lets it go. Any answer that names the added card first, sure or not, is still that card. A token
   still goes back to its pick after `ADDED_MS`.
+  **The scanner release is behind `SCANNER_RELEASE_ENABLED`** until 2027-01-20 (Hugh's account first): the shell decides
+  it (`ScannerReleaseScope`), and off, `scanner-view-shipped.tsx` and the old rules stand. The next three bullets need it on.
+  When it goes to everyone, delete that file, its test, `scanner-release-scope.tsx`, `release-flag.ts`, `steady`, `flipTo` and `@keyframes scan-fly`.
   **A question holds still too** (scanner release, `design/design_handoff_the99_scanner_release/`): Not sure and a token's
   pick stand through missed frames and rereads of the same cards, in their first order (`nextAsked`), under the same
   `ADDED_UNSEEN_MS`. Between cards, once one is on the list, the panel is one line (Show a card, Hold it still).

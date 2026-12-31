@@ -17,6 +17,7 @@ import { releaseEnabled } from "../releases/flag";
 import { guidedV2Enabled } from "../guided/v2/flag";
 import { howDeckWinsEnabled } from "../how-deck-wins/flag";
 import { rewardCreditsEnabled } from "../rewards/flag";
+import { scannerReleaseEnabled } from "../scan/release-flag";
 import { stackGuideEnabled } from "../rules/stack-flag";
 import { openSignUpEnabled } from "../sign-up/flag";
 import type { SwitchName } from "./registry";
@@ -45,6 +46,7 @@ export const SWITCH_FLAGS: Readonly<Record<SwitchName, (env: NodeJS.ProcessEnv) 
   RELEASE_ENABLED: releaseEnabled,
   REWARD_CREDITS_ENABLED: rewardCreditsEnabled,
   SCAN_LAB_ENABLED: scanLabEnabled,
+  SCANNER_RELEASE_ENABLED: scannerReleaseEnabled,
   STACK_GUIDE_ENABLED: stackGuideEnabled,
   STRATEGY_IDEAS_ENABLED: strategyIdeasEnabled,
   PUSH_ENABLED: pushEnabled,

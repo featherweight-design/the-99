@@ -5,7 +5,9 @@ import { collectionEditCopy } from "../../../lib/copy/collection-edit";
 import type { ListedPrinting } from "../../../lib/collection/add-lines";
 import type { ScanGuess, ScanMode } from "./scan-view";
 import { loadPrintingChoices } from "../../../app/collection/edit-actions";
+import { useScannerRelease } from "../scanner-release-scope";
 import { ScannerView } from "./scanner-view";
+import { ScannerView as ShippedScannerView } from "./scanner-view-shipped";
 import { createOutlineStore } from "../../../lib/scan/outline";
 import { useFrameReader, type ScanReader } from "./frame-reader";
 import { PhotoList } from "./photo-list";
@@ -100,8 +102,10 @@ export function CardScanner({
     const t = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(t);
   }, [notice]);
-  const { screen, mode, torch, count, attachVideo, setMode, toggleTorch, hold, add, cancelHold, pick, dismiss, choosePrinting, notThis } =
-    useCardScan(true, scanDeps, onAdd, onProblem, listed, resting);
+  const release = useScannerRelease();
+  const View = release ? ScannerView : ShippedScannerView;
+  const { screen, mode, torch, count, flipTo, attachVideo, setMode, toggleTorch, hold, add, cancelHold, pick, dismiss, choosePrinting, notThis } =
+    useCardScan(true, scanDeps, onAdd, onProblem, listed, resting, release);
   const photos = usePhotoReader(scanDeps, onAdd, mode, onProblem);
   const picker = useRef<HTMLInputElement>(null);
   const choosePhotos = () => picker.current?.click();
@@ -172,7 +176,7 @@ export function CardScanner({
   return (
     <>
       {input}
-      <ScannerView
+      <View
         layout={layout}
         screen={screen}
         loading={loading}
@@ -180,7 +184,7 @@ export function CardScanner({
         mode={mode}
         torch={torch}
         count={count}
-        printings={printings}
+        {...(release ? { printings } : { flipTo })}
         notice={notice}
         feed={<video ref={attachVideo} muted playsInline className="h-full w-full object-cover" />}
         onMode={setMode}

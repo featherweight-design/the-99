@@ -79,12 +79,14 @@ export function scanScreen(i: ScanInputs): ScanScreen {
  * again, is still that card; every other answer is another one. A lookup that struggles lets go, so a card put down in its
  * place on a slow connection is seen being read. The frame emptying is not told here: the tracker says that itself.
  */
-export function addedLeft(added: { oracleId: string; answer: Match["result"] | null }, s: ServerState): boolean | null {
+export function addedLeft(added: { oracleId: string; answer: Match["result"] | null }, s: ServerState, steady = true): boolean | null {
   switch (s.kind) {
     case "idle":
     case "looking":
       return null;
     case "match":
+      // Without the scanner release only a sure answer naming the card is still it.
+      if (!steady) return !(s.result === added.answer || (s.result.sure && s.result.guesses[0]?.oracleId === added.oracleId));
       return !(s.result === added.answer || s.result.guesses[0]?.oracleId === added.oracleId || (added.answer !== null && asks(s) && sameCards(added.answer, s.result)));
     case "retrying":
     case "refused":
