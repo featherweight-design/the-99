@@ -17,10 +17,9 @@
  * check failing is the correct outcome rather than a false alarm.
  */
 
-import { sweepBody, sweepCardFlags, type SweepResponse } from "../src/lib/spellbook/sweep";
+import { liveSweepFetcher, sweepCardFlags } from "../src/lib/spellbook/sweep";
 
 const BULK_INDEX = "https://json.commanderspellbook.com/variants.json";
-const SWEEP = "https://backend.commanderspellbook.com/estimate-bracket";
 const USER_AGENT = "the-99/1.0";
 
 /**
@@ -174,15 +173,7 @@ async function main(): Promise<void> {
     for (const names of [[...MLD_ANCHORS, firstTurn], ...otherTurns.map((n) => [n])]) {
       const { flags } = await sweepCardFlags(
         names.map((name) => ({ oracleId: name, name, gameChanger: false })),
-        async (batch) => {
-          const res = await fetch(SWEEP, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
-            body: sweepBody(batch),
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return (await res.json()) as SweepResponse;
-        },
+        liveSweepFetcher(USER_AGENT),
       );
       for (const n of names) {
         if (MLD_ANCHORS.includes(n) && !flags.get(n)?.massLandDenial) {

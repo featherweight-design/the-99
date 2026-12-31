@@ -11,13 +11,10 @@ import {
 } from "../notices/log";
 import { isCountedCombo } from "../profile/load";
 import { streamVariants } from "./bulk";
-import {
-  sweepBody, sweepCardFlags, unionFlagRows, type SweepCard, type SweepFetcher, type SweepResponse,
-} from "./sweep";
+import { liveSweepFetcher, sweepCardFlags, unionFlagRows, type SweepCard, type SweepFetcher } from "./sweep";
 import { toVariantRows, type DropReason } from "./transform";
 
 const BULK_URL = "https://json.commanderspellbook.com/variants.json";
-const SWEEP_URL = "https://backend.commanderspellbook.com/estimate-bracket";
 const USER_AGENT = "the-99/1.0";
 
 /** Postgres caps a statement at 65,535 parameters; every seed here chunks at 500. */
@@ -41,6 +38,8 @@ export const FLOORS = {
   //   does not index the other 23,777) · 0 unresolved · resolution share 100%
   //   mass land denial: sweep 61, rule 40    extra turns: sweep 46, rule 52
   //   127 flag rows · 106,903 variants · 376,700 membership rows
+  // `resolved` there counted every card upstream indexed. Since Spellbook 8.1.0 it counts only the
+  // cards a rule flags, so a healthy run now logs a few hundred.
   mldFromSweep: 30,
   mldFromRule: 20,
   extraTurnFromSweep: 23,
@@ -205,18 +204,6 @@ export type IngestReport = {
   notices: LogReport;
 };
 
-function defaultSweepFetcher(): SweepFetcher {
-  return async (names) => {
-    const res = await fetch(SWEEP_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
-      body: sweepBody(names),
-    });
-    if (!res.ok) throw new Error(`estimate-bracket ${res.status}`);
-    return (await res.json()) as SweepResponse;
-  };
-}
-
 /**
  * The combo ingest.
  *
@@ -258,7 +245,7 @@ export async function ingestCombos(opts: {
     name: c.name,
     gameChanger: c.gameChanger,
   }));
-  const swept = await sweepCardFlags(sweepCards, opts.fetchSweep ?? defaultSweepFetcher());
+  const swept = await sweepCardFlags(sweepCards, opts.fetchSweep ?? liveSweepFetcher(USER_AGENT));
   const returned = swept.resolved + swept.unresolved;
   const share = returned === 0 ? 0 : swept.resolved / returned;
   log(

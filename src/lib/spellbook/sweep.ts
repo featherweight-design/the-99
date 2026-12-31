@@ -66,9 +66,19 @@ export type SweepFetcher = (names: string[]) => Promise<SweepResponse>;
 
 export type SweepCard = { oracleId: string; name: string; gameChanger: boolean };
 
-/** The request body for one batch, shared with `check:spellbook` so both ask the same question. */
-export function sweepBody(names: readonly string[]): string {
-  return JSON.stringify({ main: names.map((card) => ({ card, quantity: SWEEP_COPIES })) });
+const SWEEP_URL = "https://backend.commanderspellbook.com/estimate-bracket";
+
+/** Asks upstream about one batch. The ingest and `check:spellbook` share it, so the daily check covers the ingest's own request. */
+export function liveSweepFetcher(userAgent: string): SweepFetcher {
+  return async (names) => {
+    const res = await fetch(SWEEP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": userAgent },
+      body: JSON.stringify({ main: names.map((card) => ({ card, quantity: SWEEP_COPIES })) }),
+    });
+    if (!res.ok) throw new Error(`estimate-bracket ${res.status}`);
+    return (await res.json()) as SweepResponse;
+  };
 }
 
 /**

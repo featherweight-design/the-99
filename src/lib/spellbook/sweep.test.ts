@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  SWEEP_BATCH_SIZE, SWEEP_COPIES, sweepBody, sweepCardFlags, unionFlagRows, type SweepCard, type SweepResponse,
+  SWEEP_BATCH_SIZE, SWEEP_COPIES, liveSweepFetcher, sweepCardFlags, unionFlagRows, type SweepCard, type SweepResponse,
 } from "./sweep";
 
 const card = (n: number, over: Partial<SweepCard> = {}): SweepCard => ({
@@ -73,6 +73,14 @@ describe("sweepCardFlags", () => {
     }
   });
 
+  it("credits a full name over another card's front face", async () => {
+    const [plain, faced] = [card(1, { name: "Kuruk" }), card(2, { name: "Kuruk // Avatar Kuruk" })];
+    for (const cards of [[plain, faced], [faced, plain]]) {
+      const out = await sweepCardFlags(cards, async () => ({ reasons: [reason("extra_turn_cards", "Kuruk")] }));
+      expect([...out.flags.keys()]).toEqual([plain.oracleId]);
+    }
+  });
+
   it("counts a name this catalog does not hold, and drops it", async () => {
     const a = card(1);
     const out = await sweepCardFlags([a], async () => ({
@@ -84,9 +92,18 @@ describe("sweepCardFlags", () => {
 
   // Upstream says nothing about one extra-turn card on its own, and counts copies: a batch holding
   // a single one is the ordinary case, and asking for one copy would lose its flag.
-  it("asks about enough copies that one card alone clears every count upstream applies", () => {
+  it("asks about enough copies that one card alone clears every count upstream applies", async () => {
     expect(SWEEP_COPIES).toBeGreaterThanOrEqual(7);
-    expect(JSON.parse(sweepBody(["Time Warp"]))).toEqual({ main: [{ card: "Time Warp", quantity: SWEEP_COPIES }] });
+    const sent = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ reasons: [] }));
+    vi.stubGlobal("fetch", sent);
+    try {
+      await liveSweepFetcher("test")(["Time Warp"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(JSON.parse(String(sent.mock.calls[0][1].body))).toEqual({
+      main: [{ card: "Time Warp", quantity: SWEEP_COPIES }],
+    });
   });
 
   // The pre-8.1.0 answer. Read as "no reasons", it would un-flag every card behind a green batch.

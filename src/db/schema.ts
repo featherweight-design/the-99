@@ -2915,7 +2915,7 @@ export const spellbookVariants = pgTable("spellbook_variants", {
   /** Upstream's own id, e.g. "4067-8192". Templates appear in it as a double dash. */
   variantId: text("variant_id").primaryKey(),
   /**
-   * Spellbook's opinion about which table a combo suits. STORED AND REPORTED, NEVER A RULE.
+   * Spellbook's opinion about which table a combo suits. NEVER A RULE.
    * The vocabulary deliberately echoes WotC's bracket names, which is what makes it look
    * like the answer; it is not. The bulk's own first record — Gilder Bairn + Agatha's Soul
    * Cauldron + Bloom Tender, producing "Infinite mana of colors among permanents you
