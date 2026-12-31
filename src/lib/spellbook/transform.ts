@@ -12,12 +12,8 @@
  * record that vanishes silently shrinks a denominator nobody can audit.
  */
 
-/** The seven tags the table's check constraint allows. */
-const BRACKET_TAGS = new Set(["R", "S", "P", "O", "C", "E", "B"]);
-
 export type VariantRow = {
   variantId: string;
-  bracketTag: string;
   /** Length of `uses` ONLY — never `uses + requires`. §4.3b rule 1 depends on this. */
   cardCount: number;
   identity: string;
@@ -40,7 +36,6 @@ export type DropReason =
   | "not-commander-legal"
   | "unresolvable-card"
   | "no-uses"
-  | "unknown-bracket-tag"
   | "no-id"
   | "malformed-prerequisite";
 
@@ -70,8 +65,9 @@ export function toVariantRows(raw: Record<string, unknown>, known: Set<string>):
   // unannounced; counting it as a drop is what makes it visible.
   if (typeof raw.id !== "string" || raw.id.length === 0) return { kind: "drop", reason: "no-id" };
 
-  const bracketTag = typeof raw.bracketTag === "string" ? raw.bracketTag : "";
-  if (!BRACKET_TAGS.has(bracketTag)) return { kind: "drop", reason: "unknown-bracket-tag" };
+  // Spellbook's own bracket opinion is NOT read. 8.1.0 (2026-12-31) replaced `bracketTag` with a
+  // numeric `bracket`, and requiring the old field would have dropped every combo in the file over
+  // a value no rule here uses. `bracket_tag` is left null.
 
   const uses = Array.isArray(raw.uses) ? (raw.uses as Uses) : [];
   if (uses.length === 0) return { kind: "drop", reason: "no-uses" };
@@ -117,7 +113,6 @@ export function toVariantRows(raw: Record<string, unknown>, known: Set<string>):
     kind: "row",
     variant: {
       variantId: raw.id,
-      bracketTag,
       cardCount: uses.length,
       identity: typeof raw.identity === "string" ? raw.identity : "",
       // Null stays null: upstream leaves it unset on real records, and a 0 would read as

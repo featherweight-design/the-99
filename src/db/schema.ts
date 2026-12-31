@@ -2921,8 +2921,11 @@ export const spellbookVariants = pgTable("spellbook_variants", {
    * Cauldron + Bloom Tender, producing "Infinite mana of colors among permanents you
    * control" — carries `E`, Exhibition, their gentlest tag. Verified on the live bulk
    * 2026-09-20. Whatever this measures it is not whether a combo is infinite.
+   *
+   * NULL SINCE SPELLBOOK 8.1.0 (2026-12-31), which replaced the tag with a numeric `bracket`.
+   * Nothing decides anything from it, so the ingest stopped reading it rather than translating.
    */
-  bracketTag: text("bracket_tag").notNull(),
+  bracketTag: text("bracket_tag"),
   /**
    * Length of `uses` ONLY — never `uses + requires`. A two-`uses` variant that also requires
    * a TEMPLATE is a three-piece combo the deck may not be able to assemble, and counting it
@@ -2971,10 +2974,7 @@ export const spellbookVariants = pgTable("spellbook_variants", {
   computedAt: timestamp("computed_at").notNull().defaultNow(),
 }, (t) => [
   // The enum narrows TypeScript only; without this the database takes any text. Same
-  // reasoning as `commander_support.synergy_state`. `check:spellbook` asserts upstream still
-  // has exactly these seven — not because an added tag would fail an insert (the transform
-  // refuses it first and DROPS the variant), but because that drop is silent and would empty
-  // this table behind a green job.
+  // reasoning as `commander_support.synergy_state`. Null passes, and is all the ingest writes now.
   check("spellbook_variants_bracket_tag_check",
     sql`${t.bracketTag} in ('R', 'S', 'P', 'O', 'C', 'E', 'B')`),
   check("spellbook_variants_card_count_check", sql`${t.cardCount} > 0`),

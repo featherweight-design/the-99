@@ -276,7 +276,7 @@ async function main() {
     check("8 · nothing else was logged", (await entriesSince(head)).length, 2);
 
     // 9 · The Combo refresh's three stopping points, through the real ingest.
-    const noSweep = async () => ({ cards: [] });
+    const noSweep = async () => ({ reasons: [] });
     const emptyBulk = async () => new Response('{"variants": []}').body!;
     //   a · Refused before the flag publish (the classifier floors): nothing is written.
     head = await logHead();

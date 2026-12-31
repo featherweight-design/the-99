@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { SWEEP_BATCH_SIZE, sweepCardFlags, unionFlagRows, type SweepCard } from "./sweep";
+import {
+  SWEEP_BATCH_SIZE, SWEEP_COPIES, sweepBody, sweepCardFlags, unionFlagRows, type SweepCard, type SweepResponse,
+} from "./sweep";
 
 const card = (n: number, over: Partial<SweepCard> = {}): SweepCard => ({
   oracleId: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
@@ -9,20 +11,14 @@ const card = (n: number, over: Partial<SweepCard> = {}): SweepCard => ({
   ...over,
 });
 
-const entry = (c: SweepCard, f: Partial<Record<string, boolean>> = {}) => ({
-  card: { oracleId: c.oracleId, name: c.name },
-  massLandDenial: false,
-  extraTurn: false,
-  gameChanger: false,
-  ...f,
-});
+const reason = (rule: string, ...cards: string[]) => ({ rule, cards, variants: [] });
 
 describe("sweepCardFlags", () => {
   it("batches at 600 and reports the batch count", async () => {
     const cards = Array.from({ length: 1250 }, (_, i) => card(i));
     const fetcher = vi.fn(async (names: string[]) => {
       expect(names.length).toBeLessThanOrEqual(SWEEP_BATCH_SIZE);
-      return { cards: [] };
+      return { reasons: [] };
     });
     const out = await sweepCardFlags(cards, fetcher);
     expect(out.batches).toBe(3);
@@ -40,44 +36,64 @@ describe("sweepCardFlags", () => {
       maxInFlight = Math.max(maxInFlight, inFlight);
       await Promise.resolve();
       inFlight--;
-      return { cards: [] };
+      return { reasons: [] };
     });
     expect(maxInFlight).toBe(1);
   });
 
-  // Verified live: the response carries `card.oracleId` and it IS Scryfall's oracle id, so
-  // no name index is involved and a name spelling cannot cost a resolution.
-  it("keys results by the oracle id the response carries", async () => {
-    const a = card(1);
-    const out = await sweepCardFlags([a], async () => ({
-      cards: [entry(a, { massLandDenial: true })],
+  // The shape 8.1.0 answers in: one reason per rule, naming the cards that trigger it.
+  it("reads each rule's card names back to oracle ids", async () => {
+    const [mld, walker, turn, turnWalker, both] = [1, 2, 3, 4, 5].map((n) => card(n));
+    const out = await sweepCardFlags([mld, walker, turn, turnWalker, both], async () => ({
+      reasons: [
+        reason("extra_turn_cards", turn.name, both.name),
+        reason("mass_land_denial", mld.name, both.name),
+        reason("two_card_combo"),
+        reason("unlikely_extra_turns", turnWalker.name),
+        reason("unlikely_mass_land_denial", walker.name),
+      ],
     }));
-    expect(out.flags.get(a.oracleId)).toEqual({
-      massLandDenial: true,
-      extraTurn: false,
-      gameChanger: false,
-    });
-    expect(out.resolved).toBe(1);
+    const f = (massLandDenial: boolean, extraTurn: boolean) => ({ massLandDenial, extraTurn, gameChanger: false });
+    expect(out.flags).toEqual(new Map([
+      [mld.oracleId, f(true, false)],
+      [walker.oracleId, f(true, false)],
+      [turn.oracleId, f(false, true)],
+      [turnWalker.oracleId, f(false, true)],
+      [both.oracleId, f(true, true)],
+    ]));
+    expect(out.resolved).toBe(5);
+    expect(out.unresolved).toBe(0);
   });
 
-  it("counts an entry whose oracle id this catalog does not hold, and drops it", async () => {
+  it("matches a two-faced card by its full name or its front face, whatever the case", async () => {
+    const kuruk = card(1, { name: "The Legend of Kuruk // Avatar Kuruk" });
+    for (const name of [kuruk.name, "the legend of kuruk"]) {
+      const out = await sweepCardFlags([kuruk], async () => ({ reasons: [reason("extra_turn_cards", name)] }));
+      expect(out.flags.get(kuruk.oracleId)?.extraTurn).toBe(true);
+    }
+  });
+
+  it("counts a name this catalog does not hold, and drops it", async () => {
     const a = card(1);
-    const stranger = { ...card(99), oracleId: "11111111-1111-4111-8111-111111111111" };
     const out = await sweepCardFlags([a], async () => ({
-      cards: [entry(a), entry(stranger)],
+      reasons: [reason("mass_land_denial", a.name, "Stranger")],
     }));
     expect(out.unresolved).toBe(1);
-    expect(out.flags.has(stranger.oracleId)).toBe(false);
+    expect([...out.flags.keys()]).toEqual([a.oracleId]);
   });
 
-  // The coverage figure, as it actually arrives: a card upstream does not index is
-  // absent from the response rather than returned with null flags. Live proof is
-  // `Back to Basics`, which a five-card request came back without.
-  it("counts a card upstream returned nothing for as not-indexed, not as false", async () => {
-    const [a, b] = [card(1), card(2)];
-    const out = await sweepCardFlags([a, b], async () => ({ cards: [entry(a)] }));
-    expect(out.notIndexed).toBe(1);
-    expect(out.flags.has(b.oracleId)).toBe(false);
+  // Upstream says nothing about one extra-turn card on its own, and counts copies: a batch holding
+  // a single one is the ordinary case, and asking for one copy would lose its flag.
+  it("asks about enough copies that one card alone clears every count upstream applies", () => {
+    expect(SWEEP_COPIES).toBeGreaterThanOrEqual(7);
+    expect(JSON.parse(sweepBody(["Time Warp"]))).toEqual({ main: [{ card: "Time Warp", quantity: SWEEP_COPIES }] });
+  });
+
+  // The pre-8.1.0 answer. Read as "no reasons", it would un-flag every card behind a green batch.
+  it("throws when an answer carries no reasons rather than reading it as no flags", async () => {
+    await expect(
+      sweepCardFlags([card(1)], async () => ({ cards: [] }) as SweepResponse),
+    ).rejects.toThrow("without `reasons`");
   });
 
   it("throws on a failed batch rather than returning partial flags", async () => {
@@ -86,7 +102,7 @@ describe("sweepCardFlags", () => {
     await expect(
       sweepCardFlags(cards, async () => {
         if (++n === 2) throw new Error("upstream 503");
-        return { cards: [] };
+        return { reasons: [] };
       }),
     ).rejects.toThrow("upstream 503");
   });
@@ -94,11 +110,11 @@ describe("sweepCardFlags", () => {
   // Scryfall is authoritative for Game Changers, so a disagreement is reported and never
   // written — a free cross-check between two independent copies of one WotC list.
   it("logs a gameChanger disagreement without writing it", async () => {
-    const a = card(1, { gameChanger: false });
-    const out = await sweepCardFlags([a], async () => ({
-      cards: [entry(a, { gameChanger: true })],
+    const [a, b, c] = [card(1), card(2, { gameChanger: true }), card(3, { gameChanger: true })];
+    const out = await sweepCardFlags([a, b, c], async () => ({
+      reasons: [reason("too_many_game_changers", a.name, c.name)],
     }));
-    expect(out.gameChangerDisagreements).toEqual([a.name]);
+    expect(out.gameChangerDisagreements).toEqual([a.name, b.name]);
   });
 });
 

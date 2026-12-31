@@ -5,9 +5,10 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
 - `pnpm db:seed:combos` ingests Commander Spellbook into `spellbook_variants`,
   `spellbook_variant_cards` and `card_bracket_flags`. **The sweep runs BEFORE the bulk file**,
   and that order is the whole design: `/estimate-bracket` answers per batch of 600 cards at 80
-  requests a minute and returns Scryfall oracle ids directly, so it resolves without a name
-  index at all — the plan's whole name-resolution step turned out to be unnecessary and was
-  dropped. The bulk file is a SINGLE 656MB JSON document, so it is parsed incrementally rather
+  requests a minute. Since Spellbook 8.1.0 (2026-12-31) it answers with `reasons`, each a rule and
+  the NAMES of the cards that trigger it, which `sweepCardFlags` matches to the catalog. It stays
+  silent about a lone extra-turn card, and counts copies, so every card is asked about seven times
+  over (`SWEEP_COPIES`). The bulk file is a SINGLE 656MB JSON document, so it is parsed incrementally rather
   than read into memory; the parser throws on truncation rather than silently ingesting a
   prefix, which is the failure a streaming parse otherwise makes invisible.
 

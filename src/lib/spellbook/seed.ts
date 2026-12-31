@@ -11,12 +11,14 @@ import {
 } from "../notices/log";
 import { isCountedCombo } from "../profile/load";
 import { streamVariants } from "./bulk";
-import { sweepCardFlags, unionFlagRows, type SweepFetcher, type SweepCard } from "./sweep";
+import {
+  sweepBody, sweepCardFlags, unionFlagRows, type SweepCard, type SweepFetcher, type SweepResponse,
+} from "./sweep";
 import { toVariantRows, type DropReason } from "./transform";
 
 const BULK_URL = "https://json.commanderspellbook.com/variants.json";
 const SWEEP_URL = "https://backend.commanderspellbook.com/estimate-bracket";
-const USER_AGENT = "the-99/1.0 (deck analysis; contact hugh@featherweight.design)";
+const USER_AGENT = "the-99/1.0";
 
 /** Postgres caps a statement at 65,535 parameters; every seed here chunks at 500. */
 const CHUNK = 500;
@@ -50,9 +52,9 @@ export const FLOORS = {
    */
   tutorFromRule: 209,
   /**
-   * Share of returned entries this catalog could match — 100% on the measured run, because
-   * upstream answers in Scryfall oracle ids. The floor is 0.5 rather than something near 1.0
-   * on purpose: this guards a COLLAPSE (upstream changes its id scheme, or starts answering
+   * Share of the cards the sweep NAMED that this catalog could match. Since Spellbook 8.1.0
+   * (2026-12-31) upstream names only the cards a rule flags. The floor is 0.5 rather than near 1.0
+   * on purpose: this guards a COLLAPSE (upstream changes how it spells names, or starts answering
    * about a different catalog), not the ordinary drift of a card the weekly refresh has not
    * ingested yet. A regression of that shape arrives as dropped-and-counted rather than a
    * thrown batch, so nothing else in the run would see it.
@@ -62,7 +64,7 @@ export const FLOORS = {
    * The BULK's own floor, and the gap that nearly shipped: every other floor here guards a
    * classifier, and none of them looks at how many variants survived the transform.
    *
-   * A complete, untruncated download whose records all DROP — upstream renames a bracket tag,
+   * A complete, untruncated download whose records all DROP — upstream renames an id,
    * or reshapes `legalities` or `uses` — passes every classifier floor, then clears 106,903
    * variants and 376,700 membership rows inside the publish transaction and inserts nothing.
    * Green job, both tables empty. That is precisely the wholesale-data-loss-behind-a-green-job
@@ -193,7 +195,7 @@ export function classifierCollapse(
 }
 
 export type IngestReport = {
-  sweep: { batches: number; resolved: number; unresolved: number; notIndexed: number };
+  sweep: { batches: number; resolved: number; unresolved: number };
   // `ClassifierCounts` rather than a second list of the same fields, which is how `tutorRule`
   // shipped counted and published but missing from this type.
   flags: ClassifierCounts & { rows: number };
@@ -208,10 +210,10 @@ function defaultSweepFetcher(): SweepFetcher {
     const res = await fetch(SWEEP_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
-      body: JSON.stringify({ main: names.map((card) => ({ card, quantity: 1 })) }),
+      body: sweepBody(names),
     });
     if (!res.ok) throw new Error(`estimate-bracket ${res.status}`);
-    return (await res.json()) as { cards?: [] };
+    return (await res.json()) as SweepResponse;
   };
 }
 
@@ -260,8 +262,8 @@ export async function ingestCombos(opts: {
   const returned = swept.resolved + swept.unresolved;
   const share = returned === 0 ? 0 : swept.resolved / returned;
   log(
-    `sweep: ${swept.batches} batches · ${swept.resolved} resolved · ` +
-      `${swept.unresolved} unresolved · ${swept.notIndexed} not indexed upstream · ` +
+    `sweep: ${swept.batches} batches · ${swept.resolved} flagged cards resolved · ` +
+      `${swept.unresolved} unresolved · ` +
       `resolution share ${(share * 100).toFixed(1)}%`,
   );
   if (swept.gameChangerDisagreements.length > 0) {
@@ -420,7 +422,6 @@ export async function ingestCombos(opts: {
       batches: swept.batches,
       resolved: swept.resolved,
       unresolved: swept.unresolved,
-      notIndexed: swept.notIndexed,
     },
     flags: { ...counts, rows: flagRows.length },
     variants: { kept: variantRows.length, cards: cardRows.length, dropped },
