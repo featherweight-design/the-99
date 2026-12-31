@@ -15,6 +15,7 @@ const ALLOWED: Record<string, { count: number; reason: string }> = {
   "decks/hover-preview.tsx": { count: 1, reason: "the hover preview: art the reader asked for, left unfaded (PR 1)" },
   "tracker/icons.tsx": { count: 1, reason: "the tracker counters' official symbols drawn as a one-colour mask, not card art" },
   "sets/set-icon.tsx": { count: 2, reason: "a set symbol drawn as a mask, not card art" },
+  "sets/rarity-icon.tsx": { count: 2, reason: "a set symbol drawn as a mask, as set-icon.tsx's, not card art" },
   "public/card-art.tsx": { count: 2, reason: "the public card and commander pages' card, front and back: the art the page exists to show, left unfaded as card details' is" },
   "public/page-shell.tsx": {
     count: 1,
