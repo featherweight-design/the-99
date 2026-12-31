@@ -29,26 +29,36 @@ export function heldPrintsQuery(viewerId: string, holderId: string, oracleIds: r
   const grant = viewerId === holderId ? sql`` : sql`
       and exists (select 1 from ${friendLinks} hfl where hfl.user_id = ${viewerId} and hfl.friend_user_id = ${holderId})
       and ${spareGrantSql(sql`${viewerId}`, sql`${holderId}`)}`;
-  return sql`select hci.oracle_id, hci.set_code, hci.collector_number, hci.finish, hci.quantity,
+  const ids = sql`${sql.param([...oracleIds])}::uuid[]`;
+  // The holder's promised copies and their decks' printings are each gathered once: read per holding, they scan every reader's.
+  return sql`with hpr as materialized (
+      select htc.oracle_id, htc.set_code, htc.collector_number, htc.finish, count(*)::int as n
+      from ${trades} htr join ${tradeCards} htc on htc.trade_id = htr.id and htc.round = htr.round
+      where htr.status = 'accepted' and htc.set_code is not null
+        and htc.side = (case when htr.proposer_user_id = ${holderId} then 'proposer' else 'recipient' end)
+        and (htr.proposer_user_id = ${holderId} or htr.recipient_user_id = ${holderId})
+        and (case when htr.proposer_user_id = ${holderId} then htr.proposer_confirmed_at else htr.recipient_confirmed_at end) is null
+        ${exceptTrade === null ? sql`` : sql`and htr.id <> ${exceptTrade}::uuid`}
+      group by 1, 2, 3, 4),
+    hdk as materialized (
+      select hdp.oracle_id, hdp.set_code, hdp.collector_number, json_agg(hd.name order by hd.name, hd.id) as names
+      from ${decks} hd join ${deckPrintings} hdp on hdp.deck_id = hd.id
+      where hd.user_id = ${holderId} and hdp.oracle_id = any(${ids})
+        and (hd.commander_oracle_id = hdp.oracle_id or hd.partner_oracle_id = hdp.oracle_id
+          or exists (select 1 from ${deckCards} hdc where hdc.deck_id = hdp.deck_id and hdc.oracle_id = hdp.oracle_id))
+      group by 1, 2, 3)
+    select hci.oracle_id, hci.set_code, hci.collector_number, hci.finish, hci.quantity,
       hp.scryfall_id, hp.image_uri, coalesce(hs.name, upper(hci.set_code)) as set_name,
-      (select count(*)::int from ${tradeCards} htc join ${trades} htr on htr.id = htc.trade_id and htr.round = htc.round
-        where htr.status = 'accepted' and htc.oracle_id = hci.oracle_id and htc.set_code = hci.set_code
-          and htc.collector_number = hci.collector_number and htc.finish = hci.finish
-          and htc.side = (case when htr.proposer_user_id = ${holderId} then 'proposer' else 'recipient' end)
-          and (htr.proposer_user_id = ${holderId} or htr.recipient_user_id = ${holderId})
-          and (case when htr.proposer_user_id = ${holderId} then htr.proposer_confirmed_at else htr.recipient_confirmed_at end) is null
-          ${exceptTrade === null ? sql`` : sql`and htr.id <> ${exceptTrade}::uuid`}) as promised,
-      coalesce((select json_agg(hd.name order by hd.name, hd.id) from ${deckPrintings} hdp join ${decks} hd on hd.id = hdp.deck_id
-        where hd.user_id = ${holderId} and hdp.oracle_id = hci.oracle_id and hdp.set_code = hci.set_code
-          and hdp.collector_number = hci.collector_number
-          and (hd.commander_oracle_id = hdp.oracle_id or hd.partner_oracle_id = hdp.oracle_id
-            or exists (select 1 from ${deckCards} hdc where hdc.deck_id = hdp.deck_id and hdc.oracle_id = hdp.oracle_id))), '[]'::json) as decks
+      coalesce(hpr.n, 0) as promised, coalesce(hdk.names, '[]'::json) as decks
     from collection_items hci
     left join lateral (select pr.scryfall_id, pr.image_uri from ${printings} pr
       where pr.oracle_id = hci.oracle_id and pr.set_code = hci.set_code and pr.collector_number = hci.collector_number
       order by (pr.scryfall_id = hci.scryfall_id) desc nulls last, pr.scryfall_id limit 1) hp on true
     left join ${sets} hs on hs.code = hci.set_code
-    where hci.user_id = ${holderId} and hci.oracle_id = any(${sql.param([...oracleIds])}::uuid[]) and hci.quantity > 0${grant}
+    left join hpr on hpr.oracle_id = hci.oracle_id and hpr.set_code = hci.set_code
+      and hpr.collector_number = hci.collector_number and hpr.finish = hci.finish
+    left join hdk on hdk.oracle_id = hci.oracle_id and hdk.set_code = hci.set_code and hdk.collector_number = hci.collector_number
+    where hci.user_id = ${holderId} and hci.oracle_id = any(${ids}) and hci.quantity > 0${grant}
     order by hci.oracle_id, hci.quantity desc, hci.added_at asc nulls last, hci.set_code, hci.collector_number, hci.finish`;
 }
 

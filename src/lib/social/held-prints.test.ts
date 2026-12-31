@@ -29,6 +29,14 @@ describe("heldPrintsQuery", () => {
   });
 });
 
+describe("heldPrintsQuery's cost", () => {
+  it("gathers the holder's decks and promised copies once, never per holding", () => {
+    const q = flat(heldPrintsQuery("v", "v", [A]));
+    expect(q).toMatch(/^with hpr as materialized \(.*hdk as materialized \(/);
+    expect(q.slice(q.indexOf("select hci.oracle_id"))).not.toMatch(/"trade_cards"|"deck_printings"/);
+  });
+});
+
 describe("heldPrintsOf", () => {
   it("puts a copy no deck uses first, and names the deck on the one that is kept", () => {
     const list = heldPrintsOf([row({ decks: ["Elves"] }), row({ set_code: "mh2" })]).get(A);
