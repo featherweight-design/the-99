@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import { db } from "../../db";
-import { readOwnedPrintings, type OwnedPrinting } from "../collection/owned-printings";
+import { readOwnedPrintings, resolveOwnedPrintings, type OwnedPrinting } from "../collection/owned-printings";
 import { loadCompletionPartners } from "../combos/near-miss";
 import { loadHiddenIds } from "../commanders/hidden";
 import { loadAvailability } from "../decks/availability-query";
@@ -130,17 +130,22 @@ export async function loadNewCards(userId: string, range: Range, env: NodeJS.Pro
     combos.set(d.id, new Map([...partners].map(([id, p]) => [id, { id: p.partnerOracleId, name: p.partnerName, image: null }])));
   }));
 
-  // The other piece's picture, for its name's hover preview. Without it the name still opens the card.
+  // The other piece's picture, for its name's hover preview: the printing its details open, the reader's own copy, else the
+  // catalog's. Without it the name still opens the card.
   const partners = [...combos.values()].flatMap((m) => [...m.values()]);
   if (partners.length > 0) {
-    const { rows } = await db.execute<{ oracle_id: string; image_uri: string | null }>(sql`
-      select oracle_id, image_uri from cards where oracle_id = any(${sql.param([...new Set(partners.map((p) => p.id))])}::uuid[])`)
-      .catch((error) => {
-        reportSurvived("new-cards.partner-art", error);
-        return { rows: [] };
-      });
-    const images = new Map(rows.map((r) => [r.oracle_id, r.image_uri]));
-    for (const p of partners) p.image = images.get(p.id) ?? null;
+    const partnerIds = [...new Set(partners.map((p) => p.id))];
+    const [owned, catalog] = await Promise.all([
+      resolveOwnedPrintings(userId, partnerIds),
+      db.execute<{ oracle_id: string; image_uri: string | null }>(sql`
+        select oracle_id, image_uri from cards where oracle_id = any(${sql.param(partnerIds)}::uuid[])`)
+        .then(({ rows }) => new Map(rows.map((r) => [r.oracle_id, r.image_uri])))
+        .catch((error) => {
+          reportSurvived("new-cards.partner-art", error);
+          return new Map<string, string | null>();
+        }),
+    ]);
+    for (const p of partners) p.image = owned.get(p.id)?.imageUri ?? catalog.get(p.id) ?? null;
   }
 
   const synergy = new Map<string, Map<string, number>>();
