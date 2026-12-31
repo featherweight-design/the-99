@@ -20,6 +20,7 @@ import { FactTooltip } from "../../../cards/fact-tooltip";
 import { FoldedMarks, type FoldMark } from "../../../cards/folded-marks";
 import { MarkKey } from "../../mark-key";
 import { factComboEntries } from "../../mark-key-entries";
+import { HoverPreviewProvider } from "../../hover-preview";
 import { StrategyIcon } from "../../strategy-icon";
 import { CardDetailTrigger, CardSet, toSibling, useCardDetailActionsIfAny } from "../../../cards/card-detail-context";
 import type { StrategyKey } from "@/lib/strategy/score";
@@ -115,11 +116,11 @@ function Pips({ card }: { card: PanelCard | undefined }) {
 
 /** The name, as a card details press where the page has card details and the side is one card (Hugh, 2026-11-12: names in
  *  the swaps did not open). The box's own commander pair, two cards on one side, stays text. */
-function Name({ name, oracleId }: { name: string; oracleId: string | null }) {
+function Name({ name, oracleId, imageUri }: { name: string; oracleId: string | null; imageUri: string | null }) {
   const detail = useCardDetailActionsIfAny();
   if (!detail || !oracleId) return <span className="min-w-0 truncate">{name}</span>;
   return (
-    <CardDetailTrigger oracleId={oracleId} name={name} title={name} preview className="min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-sans text-[13px] text-[color:var(--fg)] underline-offset-2 hover:underline">
+    <CardDetailTrigger oracleId={oracleId} name={name} title={name} imageUri={imageUri} preview className="min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-sans text-[13px] text-[color:var(--fg)] underline-offset-2 hover:underline">
       {name}
     </CardDetailTrigger>
   );
@@ -137,7 +138,7 @@ function Side({ sign, name, oracleId, owned, card, marks, end }: { sign: "−" |
         <span aria-hidden className={"h-[8px] w-[8px] flex-none rounded-full " + (owned ? "bg-[color:var(--success)]" : "border border-dashed border-[color:var(--fg-faint)]")} />
       )}
       <span className="flex min-w-0 flex-1 items-center gap-[6px]" data-name-box="">
-        <Name name={name} oracleId={oracleId} />
+        <Name name={name} oracleId={oracleId} imageUri={card?.image ?? null} />
         <Marks marks={marks} />
       </span>
       <Pips card={card} />
@@ -231,7 +232,8 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
     // On a phone the bar runs over the body's own 6px padding and no further: wider, the body slides sideways when a press
     // is brought into view, and a bar stopped above the padding leaves a strip of the list showing under it.
     // The window holds one height (docs/agents/sheet-height.md), so a short run fills it and the bar keeps to the bottom.
-    <div className="flex grow flex-col gap-[16px] [&>[data-sc-run]]:grow [&_[data-sc-bar]]:mt-auto max-md:[&_[data-sc-bar]]:-mx-[6px] max-md:[&_[data-sc-bar]]:bottom-[-6px] max-md:[&_[data-sc-bar]]:px-[6px]" style={{ ["--tabbar-h" as string]: "0px", ["--deck-foot-h" as string]: "0px" }}>
+    <div className="flex grow flex-col" style={{ ["--tabbar-h" as string]: "0px", ["--deck-foot-h" as string]: "0px" }}>
+    <HoverPreviewProvider className="flex grow flex-col gap-[16px] [&>[data-sc-run]]:grow [&_[data-sc-bar]]:mt-auto max-md:[&_[data-sc-bar]]:-mx-[6px] max-md:[&_[data-sc-bar]]:bottom-[-6px] max-md:[&_[data-sc-bar]]:px-[6px]">
       <div className="flex items-center gap-[10px]">
         <span className="flex h-[32px] w-[32px] flex-none items-center justify-center rounded-full border border-solid border-[color:var(--accent)] text-[color:var(--accent-text)]">
           <StrategyIcon strategy={key as StrategyKey} size={18} />
@@ -295,6 +297,7 @@ export function ResultView({ panel, run, fileName = "", press = null, after = nu
         demo={demo}
       />
       {after}
+    </HoverPreviewProvider>
     </div>
   );
 }

@@ -9,10 +9,11 @@ import { named } from "../../lib/person-name/mint";
 import { plain } from "../../lib/person-name/testing";
 import type { FriendSpareLine } from "../../lib/social/spares";
 import type { DeckRef } from "../../lib/decks/deck-need";
+import type { TradePrint } from "../../lib/social/trade-print";
 import type { PromisedTo, TradeListRow, TradeView } from "../../lib/social/trade-reads";
 import { tradeKey } from "../../lib/social/trade-session";
 import { keepRead, noteReader } from "../../lib/session/session-reads";
-import { markTradedAction, openTradeAction, previewConfirmAction, withdrawTradeAction } from "../../app/friends/trade-actions";
+import { markTradedAction, openTradeAction, previewConfirmAction, proposeTradeAction, withdrawTradeAction } from "../../app/friends/trade-actions";
 import { TradeConfirmHost } from "./trade-confirm";
 import { TradeSheet, type TradeOpen } from "./trade-sheet";
 import { shareSparesWithFriendAction } from "../../app/friends/actions";
@@ -367,6 +368,41 @@ describe("the box's order while composing (addendum many-cards C3)", () => {
     const row = within(screen.getByTestId("trade-side-them")).getByTestId("trade-card-row");
     const names = within(row).getAllByTestId("trade-card").map((li) => within(li).getByRole("img").getAttribute("aria-label"));
     expect(names).toEqual(["Lathril", "Sol Ring"]);
+  });
+});
+
+describe("which printing goes on the trade (P1, P2)", () => {
+  const print = (setCode: string, over: Partial<TradePrint> = {}): TradePrint => ({ key: `${setCode}|1|nonfoil`, setCode, setName: setCode.toUpperCase(), number: "1", finish: "nonfoil", imageUri: null, cents: 100, ...over });
+  const add = (name: string) => fireEvent.click(within(tile(name)).getByTestId("trade-pick-press"));
+
+  it("asks only for a card with more than one, and sends every printing on the offer", async () => {
+    vi.mocked(proposeTradeAction).mockResolvedValue({ ok: false, reason: "not-spare" });
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction", { prints: [print("bro"), print("moc", { cents: 700 })] })], yours: [line(SOL, "Sol Ring", { prints: [print("cmm")] })] });
+    expect(tile("Organic Extinction").textContent).toContain(t.printing.printings(2));
+    add("Organic Extinction");
+    expect(within(tile("Organic Extinction")).getByTestId("trade-pick-press").getAttribute("aria-pressed")).toBe("false");
+    const chooser = screen.getByTestId("trade-print-chooser");
+    const choices = within(chooser).getAllByRole("radio");
+    expect(choices.map((c) => c.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    fireEvent.click(choices[1]);
+    fireEvent.click(screen.getByTestId("trade-print-go"));
+    expect(within(tile("Organic Extinction")).getByTestId("trade-pick-press").getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByTestId("trade-side-them")).getByTestId("trade-total").textContent).toBe("$7.00");
+    toYours();
+    add("Sol Ring");
+    expect(screen.queryByTestId("trade-print-chooser")).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByTestId("trade-send")); });
+    expect(vi.mocked(proposeTradeAction).mock.calls[0][1]).toEqual({
+      theirs: [ORGANIC], yours: [SOL], prints: { theirs: { [ORGANIC]: "moc|1|nonfoil" }, yours: { [SOL]: "cmm|1|nonfoil" } },
+    });
+  });
+
+  it("adds nothing when the choice is canceled", () => {
+    sheet({ theirs: [line(ORGANIC, "Organic Extinction", { prints: [print("bro"), print("moc")] })] });
+    add("Organic Extinction");
+    fireEvent.click(screen.getByRole("button", { name: t.printing.cancel }));
+    expect(screen.queryByTestId("trade-print-chooser")).toBeNull();
+    expect(within(tile("Organic Extinction")).getByTestId("trade-pick-press").getAttribute("aria-pressed")).toBe("false");
   });
 });
 

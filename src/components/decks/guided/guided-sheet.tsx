@@ -12,6 +12,7 @@ import type { CarryIn } from "../../../lib/guided/carry-in";
 import type { GuidedStrategy } from "../../../lib/guided/inputs";
 import type { GuidedPicks } from "../../../lib/guided/run";
 import { GuidedIntro } from "./guided-intro";
+import { HoverPreviewProvider } from "../hover-preview";
 import { IdeaCard } from "../../commanders/strategy-ideas";
 import { strategyIdeasCopy } from "../../../lib/copy/strategy-ideas";
 import type { OfferedIdeas } from "../../../lib/commander-strategies/build";
@@ -461,7 +462,9 @@ export function GuidedSheet({ commanderName, deckName, strategies, carry, extraK
     <div data-testid="less-obvious" className="flex flex-col gap-[8px]">
       <div className="flex items-center gap-[8px]"><h4 ref={ideasHead} tabIndex={-1} className={`m-0 font-normal outline-none ${GROUP_LABEL}`}>{strategyIdeasCopy.less}</h4><AiLabel /></div>
       <p className="-mt-[4px] mb-[2px] m-0 text-[12.5px] leading-[1.5] text-[color:var(--fg-muted)]">{ideasCopy.sub}</p>
-      {ideas.map((i) => <IdeaCard key={i.id} idea={i} newestAsOf={newestAsOf} pick={{ on: ideaIds.includes(i.id), free: i.cards.filter(isFree).length, press: () => toggleIdea(i) }} />)}
+      <HoverPreviewProvider className="flex flex-col gap-[8px]">
+        {ideas.map((i) => <IdeaCard key={i.id} idea={i} newestAsOf={newestAsOf} pick={{ on: ideaIds.includes(i.id), free: i.cards.filter(isFree).length, press: () => toggleIdea(i) }} />)}
+      </HoverPreviewProvider>
     </div>
   );
   const body = useDiscardedScroll<HTMLDivElement>([step]);

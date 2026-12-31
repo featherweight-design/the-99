@@ -12,10 +12,12 @@
  * claim model per friend): it counts what waits on the reader by the trade's row, so a Needs a look on the reader's
  * OWN offer dots only once the sheet or the list has read it.
  */
+import type { TradePrint } from "./trade-print";
+import { loadHeldPrints, printCents, printIds, withPrints, type HeldPrints } from "./held-prints";
 import { notLegalFlag } from "../cards/not-legal";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
-import { cards, friendLinks, printings, socialProfiles, spareRequests, tradeCards, tradeRounds, trades } from "../../db/schema";
+import { cards, friendLinks, printings, sets, socialProfiles, spareRequests, tradeCards, tradeRounds, trades } from "../../db/schema";
 import { HISTORY_PAGE, validCursor, type HistoryCursor } from "./request-history";
 import { loadPrices, type PriceRead } from "../decks/price-query";
 import { priceOf, priceState, provenanceForm, type ProvenanceForm } from "../cards/price-fact";
@@ -35,14 +37,22 @@ import {
   canAct, compareRows, confirmedBy, foldFromOf, offerHeld, rowState, sheetState, tradeDaysLeft, tradeOpenFloor, tradeStatus, TRADE_SIDE_MAX,
   type SheetState, type TradeAction, type TradeFacts, type TradeRole, type TradeRow, type TradeStatus,
 } from "./trade-rules";
-import { goneCards, isParty, otherParty, ownPublicIdQuery, sidesOf, type Party, type StoredCard } from "./trades";
+import { goneCards, isParty, otherParty, ownPublicIdQuery, readGone, sidesOf, storedCardOf, type Party, type StoredRow } from "./trades";
 import { reportSurvived } from "../sentry/survived";
 
 /** A card on a trade, as the sheet draws it. */
 export type TradeCard = {
+  /** On a gone card: its owner still has it to spare in another printing. */
+  another?: true;
+  /** The printing on the trade, once one is picked. */
+  print?: Pick<TradePrint, "setCode" | "setName" | "number" | "finish">;
+  /** That printing's own figure (null unpriced). Absent, the card's figure in the sheet's prices stands. */
+  cents?: number | null;
   oracleId: string; name: string; imageUri: string | null; typeLine: string;
   /** Not legal in Commander (banned mark handoff, C4): a catalog fact about the card. Absent when legal. */
   notLegal?: true;
+  /** What the settled sheet orders by (`pullOrder`). Absent on a card only the picker knows. */
+  colorIdentity?: string[]; cmc?: number;
 };
 
 /** The card a Yes carried into Make it a trade: the feed's row has no type line, and the sheet reads it from the reader's spares. */
@@ -179,10 +189,13 @@ export function tradeViewQuery(viewerId: string, tradeId: string): SQL {
 
 /** The current and previous round's cards with name and art, read again through the party and the live friendship. */
 export function tradeViewCardsQuery(viewerId: string, tradeId: string): SQL {
-  return sql`select ctc.round, ctc.side, ctc.oracle_id, cc.name, cc.image_uri, cc.type_line, cc.layout, cc.commander_legal, cc.unreleased
+  return sql`select ctc.round, ctc.side, ctc.oracle_id, ctc.set_code, ctc.collector_number, ctc.finish, ctc.scryfall_id, cs.name as set_name,
+      cc.name, coalesce(cp.image_uri, cc.image_uri) as image_uri, cc.type_line, cc.color_identity, cc.cmc, cc.layout, cc.commander_legal, cc.unreleased
     from ${tradeCards} ctc
     join ${trades} ctr on ctr.id = ctc.trade_id
     join ${cards} cc on cc.oracle_id = ctc.oracle_id
+    left join ${printings} cp on cp.scryfall_id = ctc.scryfall_id and cp.oracle_id = ctc.oracle_id
+    left join ${sets} cs on cs.code = ctc.set_code
     where ctc.trade_id = ${tradeId} and ctc.round in (ctr.round, ctr.round - 1) and ${isParty("ctr", viewerId)}
       and exists (select 1 from ${friendLinks} cfl where cfl.user_id = ${viewerId} and cfl.friend_user_id = ${otherParty("ctr", viewerId)})
     order by cc.name, ctc.oracle_id`;
@@ -197,16 +210,38 @@ export function tradePricesOf(read: PriceRead, ids: readonly string[], store: St
   return { store, cents, dated: read.newestAsOf ? provenanceForm(read.newestAsOf, now) : null };
 }
 
-/** Prices at the reader's store, for the sheet's box or a draft's picker; a failed read draws bare totals, never an error. */
-export async function tradePrices(ids: readonly string[], store: Store, now = new Date()): Promise<TradePrices> {
-  const bare: TradePrices = { store, cents: {}, dated: null };
-  if (ids.length === 0) return bare;
+/** One read of the cards' figures and of each named printing's own. Null when it fails, or there is nothing to price. */
+async function readTradePrices(ids: readonly string[], prints: readonly string[], store: Store): Promise<PriceRead | null> {
+  if (ids.length === 0) return null;
   try {
-    return tradePricesOf(await loadPrices([...ids], [], [], store), ids, store, now);
+    return await loadPrices([...ids], [], [...prints], store);
   } catch (error) {
     reportSurvived("trades.prices", error);
     console.warn("[trade-reads] prices unreadable; the sheet draws bare totals", error instanceof Error ? error.message : "");
-    return bare;
+    return null;
+  }
+}
+
+const drawnPrices = (read: PriceRead | null, ids: readonly string[], store: Store, now: Date): TradePrices =>
+  (read ? tradePricesOf(read, ids, store, now) : { store, cents: {}, dated: null });
+
+/** Prices at the reader's store, for the sheet's box or a draft's picker; a failed read draws bare totals, never an error. */
+export async function tradePrices(ids: readonly string[], store: Store, now = new Date()): Promise<TradePrices> {
+  return drawnPrices(await readTradePrices(ids, [], store), ids, store, now);
+}
+
+/** The printings behind both sides' spares, for the picker (P1, P2). A failed read draws the picker without choices, never an error. */
+export async function loadTradePrints(viewerId: string, friendPublicId: unknown, theirIds: readonly string[], ownIds: readonly string[]): Promise<{ theirs: HeldPrints; yours: HeldPrints; ids: string[] }> {
+  try {
+    const friendId = theirIds.length > 0 ? await resolveFriend(viewerId, friendPublicId) : null;
+    const [theirs, yours] = await Promise.all([
+      friendId === null ? new Map() : loadHeldPrints(viewerId, friendId, theirIds),
+      loadHeldPrints(viewerId, viewerId, ownIds),
+    ]);
+    return { theirs, yours, ids: printIds(theirs, yours) };
+  } catch (error) {
+    reportSurvived("trades.prints", error);
+    return { theirs: new Map(), yours: new Map(), ids: [] };
   }
 }
 
@@ -226,13 +261,28 @@ export async function loadTrade(
   if (!head || (withFriend !== undefined && head.public_id !== withFriend)) return null;
   const facts = factsOf(head);
   const role = sideOf(head, viewerId);
-  const rows = (await db.execute<{
-    round: number; side: TradeRole; oracle_id: string; name: string; image_uri: string | null; type_line: string; layout: string; commander_legal: boolean; unreleased: boolean;
+  const rows = (await db.execute<StoredRow & {
+    round: number; scryfall_id?: string | null; set_name?: string | null; name: string; image_uri: string | null; type_line: string; color_identity: string[]; cmc: number; layout: string; commander_legal: boolean; unreleased: boolean;
   }>(
     tradeViewCardsQuery(viewerId, tradeId),
   )).rows;
+  const status = tradeStatus(facts, now);
+  const viewer: Party = { userId: viewerId, publicId: head.own_public_id };
+  const friend: Party = { userId: head.friend_user_id, publicId: head.public_id };
+  const ids = [...new Set(rows.map((r) => r.oracle_id))];
+  const [{ gone: goneSet, another }, read] = await Promise.all([
+    status === "open"
+      ? readGone(viewer, friend, sidesOf(role, rows.filter((r) => Number(r.round) === facts.round).map(storedCardOf)), head.from_request_id)
+      : Promise.resolve({ gone: new Set<string>(), another: new Set<string>() }),
+    readTradePrices(ids, [...new Set(rows.flatMap((r) => (r.scryfall_id ? [r.scryfall_id] : [])))], store),
+  ]);
+  const prices = drawnPrices(read, ids, store, now);
   const card = (r: (typeof rows)[number]): TradeCard => ({
-    oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line,
+    oracleId: r.oracle_id, name: r.name, imageUri: r.image_uri, typeLine: r.type_line, colorIdentity: r.color_identity, cmc: Number(r.cmc),
+    // A holding with no set recorded names no printing, so its card draws as it did.
+    ...(r.set_code && r.finish ? { print: { setCode: r.set_code, setName: r.set_name ?? r.set_code.toUpperCase(), number: r.collector_number ?? "", finish: r.finish } } : {}),
+    ...(r.scryfall_id && r.finish && read ? { cents: printCents(read, r.scryfall_id, r.finish) } : {}),
+    ...(Number(r.round) === facts.round && another.has(r.oracle_id) ? { another: true as const } : {}),
     ...notLegalFlag({ commanderLegal: r.commander_legal, unreleased: r.unreleased, layout: r.layout, typeLine: r.type_line }),
   });
   const inRound = (round: number) => rows.filter((r) => Number(r.round) === round);
@@ -242,16 +292,6 @@ export async function loadTrade(
   };
   const current = split(facts.round);
   const previous = facts.round > 1 ? split(facts.round - 1) : null;
-  const status = tradeStatus(facts, now);
-  const viewer: Party = { userId: viewerId, publicId: head.own_public_id };
-  const friend: Party = { userId: head.friend_user_id, publicId: head.public_id };
-  const ids = [...new Set(rows.map((r) => r.oracle_id))];
-  const [goneSet, prices] = await Promise.all([
-    status === "open"
-      ? goneCards(viewer, friend, sidesOf(role, inRound(facts.round).map((r): StoredCard => ({ side: r.side, oracleId: r.oracle_id }))), head.from_request_id)
-      : Promise.resolve(new Set<string>()),
-    tradePrices(ids, store, now),
-  ]);
   const gone = goneSet.size > 0;
   return {
     id: head.id,
@@ -290,8 +330,10 @@ export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, 
   return sql`select ${tradeColumns("ltr")}, ltr.from_request_id,
       greatest(ltr.created_at, lrd.offered_at, ltr.answered_at, ltr.ended_at, ltr.proposer_marked_at, ltr.recipient_marked_at) as at,
       to_char(ltr.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
-      coalesce((select json_agg(json_build_object('side', ltc.side, 'oracle_id', ltc.oracle_id, 'name', lc.name, 'image_uri', lc.image_uri) order by lc.name, ltc.oracle_id)
+      coalesce((select json_agg(json_build_object('side', ltc.side, 'oracle_id', ltc.oracle_id, 'name', lc.name,
+          'set_code', ltc.set_code, 'collector_number', ltc.collector_number, 'finish', ltc.finish, 'image_uri', coalesce(lcp.image_uri, lc.image_uri)) order by lc.name, ltc.oracle_id)
         from ${tradeCards} ltc join ${cards} lc on lc.oracle_id = ltc.oracle_id
+          left join ${printings} lcp on lcp.scryfall_id = ltc.scryfall_id and lcp.oracle_id = ltc.oracle_id
         where ltc.trade_id = ltr.id and ltc.round = ltr.round), '[]'::json) as cards,
       ${friendColumns("lfp", "lfc", "lfcp")}
     from ${trades} ltr
@@ -307,7 +349,7 @@ export function tradeRowsQuery(viewerId: string, friendPublicId: string | null, 
 }
 
 type ListCols = TradeRowCols & FriendCols & { at: string | Date; cursor_at: string; cards: ListCard[] | string; from_request_id: string | null };
-type ListCard = { side: TradeRole; oracle_id: string; name: string; image_uri: string | null };
+type ListCard = StoredRow & { name: string; image_uri: string | null };
 
 /** The rows, sorted (`compareRows`), with Needs a look read for every open trade. */
 async function listRows(viewerId: string, friendPublicId: string | null, now: Date): Promise<{ row: TradeListRow; facts: TradeFacts }[]> {
@@ -327,7 +369,7 @@ async function buildRows(rows: ListCols[], viewerId: string, now: Date): Promise
     // `goneCards` per trade reads both receivers' spares, so N open trades cost 2N spares reads, nothing shared. Few
     // trades are open at once (the cap holds one unanswered offer per friend), so per trade is fine.
     await Promise.all(open.map(async (p) => {
-      const stored = p.cards.map((c): StoredCard => ({ side: c.side, oracleId: c.oracle_id }));
+      const stored = p.cards.map(storedCardOf);
       const friend: Party = { userId: p.r.friend_user_id, publicId: p.r.public_id };
       goneByTrade.set(p.r.id, await goneCards(viewer, friend, sidesOf(sideOf(p.r, viewerId), stored), p.r.from_request_id ?? null));
     }));
@@ -671,15 +713,19 @@ export async function loadTradeSheet(viewerId: string, friendPublicId: unknown, 
   // Only the cards a Yes holds are asked about: the list already counts them (`committed`).
   const promisedIds = yours.filter((l) => l.committed > 0).map((l) => l.oracleId);
   const theirIds = theirSpares.map((l) => l.oracleId);
-  const [offered, promised, prices, asked] = await Promise.all([
+  const priced = [...new Set([...theirIds, ...ownIds])];
+  const [offered, promised, asked, { prints, read }] = await Promise.all([
     loadOfferedTo(viewerId, ownIds, now),
     loadPromisedTo(viewerId, promisedIds),
-    tradePrices([...new Set([...theirIds, ...ownIds])], store, now),
     loadAskedOf(viewerId, friendPublicId, theirIds, now),
+    // The prices wait for the printings: one read gives each its own figure.
+    loadTradePrints(viewerId, friendPublicId, theirIds, ownIds).then(async (p) => ({ prints: p, read: await readTradePrices(priced, p.ids, store) })),
   ]);
+  const prices = drawnPrices(read, priced, store, now);
   return {
     friend: { publicId: friend.publicId, displayName: friend.displayName, commander: friend.commander },
-    held: withThem.held, theirSpares, decks: needing.decks, yours, sharing: own !== null, offered, promised, asked, prices,
+    held: withThem.held, theirSpares: withPrints(theirSpares, prints.theirs, read, prices.cents, true), decks: needing.decks,
+    yours: withPrints(yours, prints.yours, read, prices.cents, false), sharing: own !== null, offered, promised, asked, prices,
   };
 }
 

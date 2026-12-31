@@ -12,6 +12,7 @@ import { PendingReporter } from "../shell/pending-reporter";
 import { waiting } from "../ui/pending-mark";
 import { tokensCopy } from "../../lib/copy/tokens";
 import { useDeckTokens } from "./deck-tokens-context";
+import { HoverPreviewProvider } from "./hover-preview";
 import { TokenMakers } from "./token-makers";
 import { heldCount, printingLine, useTokenPress } from "./token-row";
 import { useStoreInfo } from "../stores/store-provider";
@@ -63,7 +64,10 @@ export function TokenDeckBox({ oracleId, onSelectCard }: { oracleId: string; onS
         </button>
       )}
       {canOpen ? (
-        <TokenMakers layout="box" makers={token.makers} printingLine={printingLine(token, ctx.read.newestPriceAsOf, store.cart)} onSelect={onSelectCard} />
+        // This box is drawn in the token's card details, outside the decklist's own preview.
+        <HoverPreviewProvider>
+          <TokenMakers layout="box" makers={token.makers} printingLine={printingLine(token, ctx.read.newestPriceAsOf, store.cart)} onSelect={onSelectCard} />
+        </HoverPreviewProvider>
       ) : (
         <p className="m-0 mt-[8px] font-mono text-[10.5px] leading-[1.5] text-[color:var(--fg-faint)]">{tokensCopy.row.noMaker}</p>
       )}

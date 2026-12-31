@@ -1,6 +1,6 @@
 "use server";
 
-import { readModalPicks } from "../../lib/decks/printings";
+import { readModalPicks, resolveDeckOwnedPrintings } from "../../lib/decks/printings";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { cards, collectionItems, deckCards, deckUnresolvedRows, decks } from "../../db/schema";
@@ -41,6 +41,8 @@ export type UpdateDeckInput = {
  *  a real rollup, which the marker itself renders as nothing. */
 export type DeckUpdateChangedRow = DeckUpdateRow & {
   owned: boolean;
+  /** What the row's hover preview draws: the printing card details opens. */
+  imageUri?: string | null;
   availability: Availability | null;
 };
 
@@ -298,6 +300,14 @@ async function withFacts(
     );
   const have = new Set(ownedRows.map((r) => r.oracleId));
 
+  // The preview's art: this deck's printing of a card the player owns, else the catalog's. It costs a row its preview, never the diff.
+  const [catalogArt, printings] = await Promise.all([
+    db.select({ oracleId: cards.oracleId, imageUri: cards.imageUri }).from(cards).where(inArray(cards.oracleId, oracleIds))
+      .then((rows) => new Map(rows.map((r) => [r.oracleId, r.imageUri])))
+      .catch((error) => { reportSurvived("deck.update-art", error); return new Map<string, string | null>(); }),
+    resolveDeckOwnedPrintings(userId, deckId, oracleIds),
+  ]);
+
   // Owned only: the rollup is driven by the collection and cannot return a card
   // the player does not own. A failed rollup leaves every row markerless rather
   // than failing the preview, which is the same call the decklist makes.
@@ -319,6 +329,7 @@ async function withFacts(
       // draft's own rows hold (`draft-state.ts`).
       owned: have.has(r.oracleId) || isBasicLand(r.typeLine),
       availability: availability?.get(r.oracleId) ?? null,
+      imageUri: printings.get(r.oracleId)?.imageUri ?? catalogArt.get(r.oracleId) ?? null,
     }));
 
   return { out: widen(groups.out), in: widen(groups.in), recount: widen(groups.recount) };

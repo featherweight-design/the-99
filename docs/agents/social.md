@@ -321,3 +321,13 @@ A game the viewer played at a closed table and has not logged stays loggable unt
 - **The push (PR 3)** rides the same read: `loadLogGames(viewerId, ended)`; Home passes `ended` true, the push false. See push.md, "Added by the log reminder push".
 
 - **Play as a pod chips** (Who's playing on /play; always on with Rule 0). `playPods(viewerId)` (`src/lib/social/play-pods.ts`) is a view over `listPods`: the viewer's pods of 2 to `SEATS_MAX` members, each member carrying `publicId`, a `ThirdPartyName` and art, never a Clerk id. Pressing a chip calls `setTableAction(podId, seats)` with every seat `deck: null` (the pod picks decks at its table) and navigates to `/friends/table/<id>`; a pod of 7 or 8 stays tappable and goes straight to its table because the life tracker seats at most 6 (`MAX_SEATS`). `seatPod` (`quick-play.tsx`) maps the action's refusals to the sheet's "occupied" and "failed" alerts. Probe: `probe:play-pods`.
+
+## Which printing is on a trade (trade cards addendum, 2026-12-31)
+
+`trade_cards` names a printing and finish for every card from the moment an offer is made. `src/lib/social/held-prints.ts` reads the choices: the holder's own holdings, under the same friendship and spares grant as the spares, less the copies another accepted trade carries. A copy no deck uses leads, and that is the one a card with no pick takes.
+
+- **A friend's list never says what their decks use**: `forReader` drops a copy a deck is set to use while there is another, and always drops the deck's name. The reader's own list may name the deck.
+- **Never swapped**: `settlePrints` refuses an offer whose named printing its holder no longer has, and `readGone` marks that card gone (`another` when they have one to spare in another printing). An offer from before this names none, and `snapshotRoundQuery` fills it at the Yes as before.
+- **The key** is `printKey(set, number, finish)`; the client sends keys, and the server matches them against its own read.
+- **Prices**: a card on a trade carries its printing's own `cents`; `TradePrices.cents` is the card's figure, used only where there is none.
+- **Update your collection** can change a printing before Confirm (`swapSnaps`), in the reader's collection alone.

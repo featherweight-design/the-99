@@ -4,6 +4,7 @@
 // The picture is the friend's first card with the friend's face on its corner, the reader's first card fanned behind
 // it, so a trade reads as two cards at a glance. The press opens the trade's sheet; a trade that waits on the reader's
 // mark carries Mark traded in place. Ended trades stay until ✕ clears them.
+import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PersonInitials, PersonText, personAttrs, type PersonParts } from "../../lib/person-name";
@@ -82,17 +83,21 @@ export function rowText(r: TradeListRow, now: Date, timeZone?: string): RowText 
   }
 }
 
-export function TradePicture({ theirs, yours, friend, className = "" }: {
+export function TradePicture({ theirs, yours, friend, onOpen, className = "" }: {
   theirs: string | null; yours: string | null; friend: Pick<OtherSide, "displayName" | "commander">; className?: string;
+  /** Under a press over the whole row, the picture sits above it to take the pointer, and opens the same sheet. */
+  onOpen?: (from: HTMLElement) => void;
 }) {
   const art = friend.commander?.artCropUri ?? null;
+  const front = usePreviewRow(theirs);
+  const back = usePreviewRow(yours);
   return (
-    <span aria-hidden className={`relative h-[64px] w-[46px] ${className}`}>
+    <span aria-hidden onClick={onOpen ? (e) => onOpen(e.currentTarget) : undefined} className={`relative h-[64px] w-[46px] ${onOpen ? "z-[1] cursor-pointer" : ""} ${className}`}>
       {yours ? (
-        <FadingImg src={yours} alt="" className="absolute -left-[5px] top-[1px] block h-[60px] w-[43px] -rotate-[9deg] rounded-[3px] object-cover opacity-90 shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
+        <FadingImg src={yours} alt="" {...back} className="absolute -left-[5px] top-[1px] block h-[60px] w-[43px] -rotate-[9deg] rounded-[3px] object-cover opacity-90 shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
       ) : null}
       {theirs ? (
-        <FadingImg src={theirs} alt="" className="relative block h-[64px] w-[46px] rotate-[3deg] rounded-[3px] object-cover shadow-[0_2px_8px_rgba(0,0,0,.55)]" />
+        <FadingImg src={theirs} alt="" {...front} className="relative block h-[64px] w-[46px] rotate-[3deg] rounded-[3px] object-cover shadow-[0_2px_8px_rgba(0,0,0,.55)]" />
       ) : (
         <span className="relative block h-[64px] w-[46px] rounded-[3px] bg-[color:var(--surface-sunken)]" />
       )}
@@ -144,6 +149,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
   };
   return (
     <>
+      <HoverPreviewProvider>
       <ul data-testid="trades" className="m-0 flex list-none flex-col p-0">
         {rows.map((r) => {
           if (fold && (r.row.state === "traded" || r.row.state === "youMarked") && tradeFolded(r.tradedAt, now)) {
@@ -153,7 +159,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
           const dismiss = x.clear && !record;
           return (
             <li key={r.id} data-testid="trade-row" data-row-state={r.row.state} className={ROW}>
-              <TradePicture theirs={r.theirImage} yours={r.yourImage} friend={r.friend} className="row-span-2 self-start md:row-span-1 md:self-center" />
+              <TradePicture theirs={r.theirImage} yours={r.yourImage} friend={r.friend} onOpen={x.press?.kind === "mark" ? (from) => onOpen(r.id, from) : undefined} className="row-span-2 self-start md:row-span-1 md:self-center" />
               <div className={`flex min-w-0 flex-col gap-[3px] ${dismiss ? "pr-[30px] md:pr-[34px]" : ""}`}>
                 <p className="m-0 flex min-w-0 items-center gap-[7px]">
                   {/* Boards L1 and RH: the diamond marks an offer to answer (Trade offer, Countered) alone; the other rows that wait
@@ -197,6 +203,7 @@ export function TradeRows({ rows, now, timeZone, onOpen, fold = false, record = 
           );
         })}
       </ul>
+      </HoverPreviewProvider>
       {toast.node}
     </>
   );

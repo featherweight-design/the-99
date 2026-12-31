@@ -46,6 +46,7 @@ vi.mock("../../../../lib/social/trade-reads", async (orig) => ({
   loadOfferedTo: async () => ({}),
   loadAskedOf: async () => ({}),
   loadTrade: async () => null,
+  loadTradePrints: async () => ({ theirs: new Map(), yours: new Map(), ids: [] }),
   tradesWaitingWith: async () => new Set<string>(),
 }));
 vi.mock("../../../../lib/social/friend-page-data", async (orig) => ({

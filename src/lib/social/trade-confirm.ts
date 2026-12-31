@@ -17,6 +17,7 @@
  * there is no cross-user read to join a grant on. The snapshot is the one cross-user read (the giver's holdings) and it
  * runs inside the Yes, where the live friendship is already locked and joined.
  */
+import type { TradePrint } from "./trade-print";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
@@ -26,6 +27,12 @@ import { isUuid } from "./rules";
 import type { TradeRole } from "./trade-rules";
 import { settleQuery } from "./trade-settle";
 import { reportSurvived } from "../sentry/survived";
+import { isFinish } from "../collection/key";
+import { printingRefKey, resolvePrintings } from "../collection/catalog-read";
+import { loadPrices } from "../decks/price-query";
+import type { Store } from "../stores/rows";
+import { loadHeldPrints, printCents, toTradePrint } from "./held-prints";
+import { cleanSwaps, parsePrintKey, printKey, type PrintSwaps } from "./trade-rules";
 
 export type ConfirmSkipped = { oracleId: string; name: string };
 export type ConfirmOutcome =
@@ -34,7 +41,8 @@ export type ConfirmOutcome =
 export type UndoOutcome = { ok: true } | { ok: false; reason: "gone" | "failed" };
 
 /**
- * The giver's spare holding of every card on one round, written onto its `trade_cards` rows. The holding is the giver's
+ * The giver's spare holding of every card on one round that names none yet, written onto its `trade_cards` rows. An offer names
+ * its printings as it is made (trade cards addendum), so this fills only a card from before that. The holding is the giver's
  * highest-quantity, oldest-added copy (spares are counted per card, so no one holding is "the" spare); a card the giver
  * holds nowhere keeps null columns. `tid` is the trade, joined to the giver's own user id by the card's side.
  */
@@ -50,7 +58,8 @@ export function snapshotRoundQuery(tradeId: string, round: number): SQL {
       where sc.trade_id = ${tradeId} and sc.round = ${round}
       order by sc.side, sc.oracle_id, ci.quantity desc, ci.added_at asc nulls last, ci.set_code, ci.collector_number, ci.finish
     ) sh
-    where stc.trade_id = ${tradeId} and stc.round = ${round} and stc.side = sh.side and stc.oracle_id = sh.oracle_id`;
+    where stc.trade_id = ${tradeId} and stc.round = ${round} and stc.side = sh.side and stc.oracle_id = sh.oracle_id
+      and stc.set_code is null`;
 }
 
 type Held = { oracleId: string; setCode: string; collectorNumber: string; finish: "nonfoil" | "foil" | "etched"; quantity: number; addedAt: Date | null };
@@ -115,6 +124,24 @@ export function planConfirm(
   return { rows: [...next.values()], lines, added, removed, fallback, skipped };
 }
 
+/**
+ * The reader's own corrections laid over the stored cards (P5): what came in, and what went out. A card that is not on that side is
+ * ignored. A printing coming in must be one the catalog has, in a finish it is made in; one going out is matched against the
+ * reader's holdings by `planConfirm`. Null when a printing coming in does not exist.
+ */
+export function swapSnaps(role: TradeRole, snaps: Snap[], swaps: PrintSwaps, catalog: ReadonlyMap<string, { scryfallId: string; finishes: string[] }>): Snap[] | null {
+  const out: Snap[] = [];
+  for (const s of snaps) {
+    const incoming = s.side !== role;
+    const to = parsePrintKey((incoming ? swaps.add : swaps.remove)[s.oracleId] ?? "");
+    if (!to) { out.push(s); continue; }
+    const known = catalog.get(printingRefKey({ oracleId: s.oracleId, setCode: to.setCode, collectorNumber: to.number }));
+    if (incoming && !known?.finishes.includes(to.finish)) return null;
+    out.push({ ...s, setCode: to.setCode, collectorNumber: to.number, finish: to.finish, scryfallId: known?.scryfallId ?? null });
+  }
+  return out;
+}
+
 type TradeFacts = { status: string; role: TradeRole; round: number; markedAt: Date | null; confirmedAt: Date | null; claim: string | null };
 
 /**
@@ -157,15 +184,25 @@ const landed = (r: { rowCount?: number | null; rows: unknown[] }) => (r.rowCount
 const CONFIRM_ATTEMPTS = 3;
 
 /** The reader confirms their side once they have marked it traded, the friend's mark or not: their collection is written once, at once. */
-export async function confirmTrade(viewerId: string, tradeId: unknown, now = new Date()): Promise<ConfirmOutcome> {
-  if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
+export async function confirmTrade(viewerId: string, tradeId: unknown, rawSwaps: unknown = null, now = new Date()): Promise<ConfirmOutcome> {
+  const swaps = cleanSwaps(rawSwaps);
+  if (!isUuid(tradeId) || !swaps) return { ok: false, reason: "gone" };
   const facts = await readFacts(viewerId, tradeId);
   if (!facts || !confirmable(facts)) return { ok: false, reason: "gone" };
   if (facts.confirmedAt) return { ok: false, reason: "already" };
   const [claimed] = (await db.execute<{ id: string }>(claimQuery(viewerId, tradeId, randomUUID()))).rows;
   if (!claimed) return { ok: false, reason: "gone" };
   try {
-    const { snaps, oracleIds, names, defaults } = await loadPlanInputs(tradeId, facts);
+    const { snaps: stored, oracleIds, names, defaults } = await loadPlanInputs(tradeId, facts);
+    const refs = Object.entries(swaps.add).flatMap(([oracleId, key]) => {
+      const p = parsePrintKey(key);
+      return p ? [{ oracleId, setCode: p.setCode, collectorNumber: p.number }] : [];
+    });
+    const snaps = swapSnaps(facts.role, stored, swaps, await resolvePrintings(refs));
+    if (!snaps) {
+      await db.execute(releaseQuery(viewerId, tradeId));
+      return { ok: false, reason: "failed" };
+    }
     const refused = new Set<string>();
     // A wouldShort refusal narrows the plan and does not spend a stale-retry attempt; each refuses at least one card, so it ends.
     let stale = 0;
@@ -217,7 +254,7 @@ async function loadPlanInputs(tradeId: string, facts: TradeFacts): Promise<PlanI
   return { snaps, oracleIds, names, defaults };
 }
 
-export type PreviewLine = PlanLine & { name: string; setName: string; image: string | null };
+export type PreviewLine = PlanLine & { name: string; setName: string; image: string | null; prints?: readonly TradePrint[] };
 export type ConfirmPreview =
   | { ok: true; add: PreviewLine[]; remove: PreviewLine[]; skipped: ConfirmSkipped[] }
   | { ok: false; reason: "gone" | "already" };
@@ -226,7 +263,7 @@ export type ConfirmPreview =
  * What a confirm would write, for the sheet (C2): the same plan the write builds, against the reader's holdings now,
  * with each card's name, set name and whole-card image. Reads the reader's own collection and the trade's stored cards only.
  */
-export async function previewConfirm(viewerId: string, tradeId: unknown): Promise<ConfirmPreview> {
+export async function previewConfirm(viewerId: string, tradeId: unknown, store: Store = "manapool"): Promise<ConfirmPreview> {
   if (!isUuid(tradeId)) return { ok: false, reason: "gone" };
   const facts = await readFacts(viewerId, tradeId);
   if (!facts || !confirmable(facts)) return { ok: false, reason: "gone" };
@@ -235,12 +272,52 @@ export async function previewConfirm(viewerId: string, tradeId: unknown): Promis
   const held = oracleIds.length === 0 ? [] : await db.select().from(collectionItems)
     .where(and(eq(collectionItems.userId, viewerId), inArray(collectionItems.oracleId, oracleIds)));
   const plan = planConfirm(facts.role, snaps, held, defaults, names, new Set());
-  const faces = await loadFaces(plan.lines);
+  const [faces, choices] = await Promise.all([loadFaces(plan.lines), loadChoices(viewerId, tradeId, plan.lines, store)]);
   const draw = (l: PlanLine): PreviewLine => {
     const f = faces.get(faceKey(l));
-    return { ...l, name: names.get(l.oracleId) ?? "", setName: f?.setName ?? l.setCode.toUpperCase(), image: f?.image ?? null };
+    const prints = choices[l.sign].get(l.oracleId);
+    return { ...l, name: names.get(l.oracleId) ?? "", setName: f?.setName ?? l.setCode.toUpperCase(), image: f?.image ?? null, ...(prints && prints.length > 0 ? { prints } : {}) };
   };
   return { ok: true, add: plan.lines.filter((l) => l.sign === "add").map(draw), remove: plan.lines.filter((l) => l.sign === "remove").map(draw), skipped: plan.skipped };
+}
+
+/**
+ * What each card's printing can be changed to before Confirm (P5), newest set first: every printing of a card coming in, with the
+ * finishes it is made in, and the reader's own holdings of a card going out. A failed read lists the cards without choices.
+ */
+async function loadChoices(viewerId: string, tradeId: string, lines: readonly PlanLine[], store: Store): Promise<Record<PlanLine["sign"], Map<string, TradePrint[]>>> {
+  const out = { add: new Map<string, TradePrint[]>(), remove: new Map<string, TradePrint[]>() };
+  const ids = (sign: PlanLine["sign"]) => [...new Set(lines.filter((l) => l.sign === sign).map((l) => l.oracleId))];
+  const [adding, removing] = [ids("add"), ids("remove")];
+  try {
+    const [catalog, held] = await Promise.all([
+      adding.length === 0 ? [] : db.select({
+        oracleId: printings.oracleId, scryfallId: printings.scryfallId, setCode: printings.setCode, number: printings.collectorNumber,
+        setName: sets.name, imageUri: printings.imageUri, finishes: printings.finishes,
+      }).from(printings).leftJoin(sets, eq(sets.code, printings.setCode)).where(inArray(printings.oracleId, adding))
+        .orderBy(sql`${sets.releasedAt} desc nulls last`, printings.setCode, printings.collectorNumber),
+      loadHeldPrints(viewerId, viewerId, removing, tradeId),
+    ]);
+    const named = [...catalog.map((p) => p.scryfallId), ...[...held.values()].flat().flatMap((p) => p.scryfallId ?? [])];
+    const read = named.length === 0 ? null : await loadPrices([], [], named, store).catch((error) => {
+      reportSurvived("trades.confirm-prices", error);
+      return null;
+    });
+    for (const { scryfallId, finishes, ...p } of catalog) {
+      const made = finishes.filter(isFinish);
+      if (made.length === 0) continue;
+      const print: TradePrint = {
+        key: printKey(p.setCode, p.number, made[0]), setCode: p.setCode, setName: p.setName ?? p.setCode.toUpperCase(), number: p.number,
+        finish: made[0], finishes: made, imageUri: p.imageUri, cents: printCents(read, scryfallId, made[0]),
+        finishCents: Object.fromEntries(made.map((f) => [f, printCents(read, scryfallId, f)])),
+      };
+      out.add.set(p.oracleId, [...(out.add.get(p.oracleId) ?? []), print]);
+    }
+    for (const [id, list] of held) out.remove.set(id, list.map((p) => toTradePrint(p, read)));
+  } catch (error) {
+    reportSurvived("trades.confirm-choices", error);
+  }
+  return out;
 }
 
 const faceKey = (l: Pick<PlanLine, "oracleId" | "setCode" | "collectorNumber">) => `${l.oracleId}|${l.setCode}|${l.collectorNumber}`;

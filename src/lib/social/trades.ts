@@ -26,12 +26,13 @@ import { constraintName, isUniqueViolation } from "../db-error";
 import { resolveFriend } from "./access";
 import { recordFeedItem } from "./feed-write";
 import { isUuid } from "./rules";
+import { forReader, loadHeldPrints, type HeldPrint } from "./held-prints";
 import { snapshotRoundQuery } from "./trade-confirm";
 import { lockFriendshipQuery } from "./friendship-lock";
 import type { Tx } from "./spare-requests";
 import { loadCommittedCopies, loadFriendSpares } from "./spares";
 import {
-  TRADE_ROUND_MAX, TRADE_SIDE_MAX, cleanSides, isRound, isSeenAt, offerHeld, tradeOpenFloor, type TradeRole, type TradeSides, type TradeStatus,
+  TRADE_ROUND_MAX, TRADE_SIDE_MAX, cleanSides, isRound, isSeenAt, offerHeld, printKey, tradeOpenFloor, type TradeRole, type TradeSides, type TradeStatus,
 } from "./trade-rules";
 
 export type ProposeOutcome = { ok: true; id: string } | { ok: false; reason: "not-friend" | "not-spare" | "held" | "used" | "gone" };
@@ -40,25 +41,68 @@ export type MarkOutcome = { ok: true; completed: boolean } | { ok: false; reason
 export type CounterOutcome = { ok: true; round: number } | { ok: false; reason: "not-friend" | "not-spare" | "unchanged" | "gone" };
 
 export type Party = { userId: string; publicId: string };
-export type StoredCard = { side: TradeRole; oracleId: string };
+/** A card on a round: whose it is, and the holding it is once one is settled (`settlePrints`). */
+export type StoredCard = { side: TradeRole; oracleId: string; print?: Pick<HeldPrint, "setCode" | "number" | "finish"> & { scryfallId?: string | null } };
+export type StoredRow = { side: TradeRole; oracle_id: string; set_code?: string | null; collector_number?: string | null; finish?: HeldPrint["finish"] | null };
+
+export const storedCardOf = (r: StoredRow): StoredCard => ({
+  side: r.side, oracleId: r.oracle_id,
+  ...(r.set_code != null && r.finish ? { print: { setCode: r.set_code, number: r.collector_number ?? "", finish: r.finish } } : {}),
+});
 
 const other = (r: TradeRole): TradeRole => (r === "proposer" ? "recipient" : "proposer");
 const landed = (r: { rowCount?: number | null; rows: unknown[] }) => (r.rowCount ?? r.rows.length) > 0;
 
 /** The viewer's sides as stored rows: `yours` is the viewer's spare, `theirs` the friend's. */
-export function storedCards(role: TradeRole, sides: TradeSides): StoredCard[] {
-  return [
-    ...sides.yours.map((oracleId) => ({ side: role, oracleId })),
-    ...sides.theirs.map((oracleId) => ({ side: other(role), oracleId })),
-  ];
+export function storedCards(role: TradeRole, sides: TradeSides, prints?: SettledPrints): StoredCard[] {
+  const row = (side: TradeRole, which: Which) => (oracleId: string): StoredCard => {
+    const print = prints?.[which].get(oracleId);
+    return { side, oracleId, ...(print ? { print } : {}) };
+  };
+  return [...sides.yours.map(row(role, "yours")), ...sides.theirs.map(row(other(role), "theirs"))];
 }
 
 /** A round's stored rows as the viewer's sides. */
 export function sidesOf(role: TradeRole, cards: readonly StoredCard[]): TradeSides {
+  const yours = cards.filter((c) => c.side === role);
+  const theirs = cards.filter((c) => c.side !== role);
+  const keys = (cs: readonly StoredCard[]) => Object.fromEntries(cs.flatMap((c) => (c.print ? [[c.oracleId, printKey(c.print.setCode, c.print.number, c.print.finish)]] : [])));
   return {
-    yours: cards.filter((c) => c.side === role).map((c) => c.oracleId),
-    theirs: cards.filter((c) => c.side !== role).map((c) => c.oracleId),
+    yours: yours.map((c) => c.oracleId), theirs: theirs.map((c) => c.oracleId),
+    ...(cards.some((c) => c.print) ? { prints: { yours: keys(yours), theirs: keys(theirs) } } : {}),
   };
+}
+
+type Which = "theirs" | "yours";
+type SettledPrints = Record<Which, Map<string, HeldPrint>>;
+
+/**
+ * The printing each card of an offer is (trade cards addendum, P1 to P4): the one its builder picked, else the one the offer
+ * already carries (`current`), else the first its holder has. A named printing the holder has no copy left of is never swapped
+ * for another: the answer is null, and the write refuses. A friend's copy that their decks use is refused as well, unless the offer
+ * already carries it (its owner put it there). `changed` says a pick differs from what the card would have been.
+ */
+async function settlePrints(viewer: Party, friend: Party, sides: TradeSides, current?: TradeSides): Promise<{ prints: SettledPrints; changed: boolean } | null> {
+  const [theirs, yours] = await Promise.all([
+    loadHeldPrints(viewer.userId, friend.userId, sides.theirs),
+    loadHeldPrints(viewer.userId, viewer.userId, sides.yours),
+  ]);
+  const prints: SettledPrints = { theirs: new Map(), yours: new Map() };
+  let changed = false;
+  for (const which of ["theirs", "yours"] as const) {
+    for (const id of sides[which]) {
+      const all = (which === "theirs" ? theirs : yours).get(id) ?? [];
+      const open = which === "theirs" ? forReader(all) : all;
+      const was = current?.prints?.[which][id];
+      const picked = sides.prints?.[which][id];
+      const key = picked ?? was;
+      const print = key === undefined ? open[0] : (key === was ? all : open).find((p) => p.key === key);
+      if (key !== undefined && !print) return null;
+      if (print) prints[which].set(id, print);
+      if (picked !== undefined && picked !== (was ?? open[0]?.key)) changed = true;
+    }
+  }
+  return { prints, changed };
 }
 
 /**
@@ -69,6 +113,11 @@ export function sidesOf(role: TradeRole, cards: readonly StoredCard[]): TradeSid
  * trade), however stale the client that sent it; `fromRequestId` is the trade's own Yes, which never counts against it.
  */
 export async function goneCards(viewer: Party, friend: Party, sides: TradeSides, fromRequestId: string | null = null): Promise<Set<string>> {
+  return (await readGone(viewer, friend, sides, fromRequestId)).gone;
+}
+
+/** `goneCards`, with the cards whose holder still has one to spare in another printing (`another`). A card whose named printing its holder has no copy left of is gone. */
+export async function readGone(viewer: Party, friend: Party, sides: TradeSides, fromRequestId: string | null = null): Promise<{ gone: Set<string>; another: Set<string> }> {
   const goneFrom = async (receiverId: string, holderId: string, holderPublicId: string, ids: readonly string[]) => {
     if (ids.length === 0) return [];
     const [spares, committed] = await Promise.all([loadFriendSpares(receiverId, ids), loadCommittedCopies(receiverId, holderId, fromRequestId)]);
@@ -77,11 +126,24 @@ export async function goneCards(viewer: Party, friend: Party, sides: TradeSides,
     );
     return ids.filter((id) => !offered.has(id));
   };
-  const [theirs, yours] = await Promise.all([
+  const named = (which: Which) => sides[which].filter((id) => sides.prints?.[which][id] !== undefined);
+  const [theirs, yours, theirPrints, yourPrints] = await Promise.all([
     goneFrom(viewer.userId, friend.userId, friend.publicId, sides.theirs),
     goneFrom(friend.userId, viewer.userId, viewer.publicId, sides.yours),
+    loadHeldPrints(viewer.userId, friend.userId, named("theirs")),
+    loadHeldPrints(viewer.userId, viewer.userId, named("yours")),
   ]);
-  return new Set([...theirs, ...yours]);
+  const gone = new Set([...theirs, ...yours]);
+  const another = new Set<string>();
+  for (const which of ["theirs", "yours"] as const) {
+    for (const id of named(which)) {
+      const held = (which === "theirs" ? theirPrints : yourPrints).get(id) ?? [];
+      if (gone.has(id) || held.some((p) => p.key === sides.prints?.[which][id])) continue;
+      gone.add(id);
+      if (held.length > 0) another.add(id);
+    }
+  }
+  return { gone, another };
 }
 
 /** Is any card on the offer no longer spare (`goneCards`)? */
@@ -169,12 +231,12 @@ function partiesOf(h: TradeHead, viewerId: string): { role: TradeRole; viewer: P
 
 /** One round's cards. Read after the head, which proved the viewer is a party. */
 export function roundCardsQuery(tradeId: string, round: number): SQL {
-  return sql`select rtc.side, rtc.oracle_id from ${tradeCards} rtc where rtc.trade_id = ${tradeId} and rtc.round = ${round}`;
+  return sql`select rtc.side, rtc.oracle_id, rtc.set_code, rtc.collector_number, rtc.finish from ${tradeCards} rtc where rtc.trade_id = ${tradeId} and rtc.round = ${round}`;
 }
 
 async function loadRoundCards(tradeId: string, round: number): Promise<StoredCard[]> {
-  const rows = (await db.execute<{ side: TradeRole; oracle_id: string }>(roundCardsQuery(tradeId, round))).rows;
-  return rows.map((r) => ({ side: r.side, oracleId: r.oracle_id }));
+  const rows = (await db.execute<StoredRow>(roundCardsQuery(tradeId, round))).rows;
+  return rows.map(storedCardOf);
 }
 
 class Refused extends Error {
@@ -228,7 +290,10 @@ export function tradeCapQuery(a: string, b: string): SQL {
       and ((ctr.proposer_user_id = ${a} and ctr.recipient_user_id = ${b}) or (ctr.proposer_user_id = ${b} and ctr.recipient_user_id = ${a}))`;
 }
 
-const cardValues = (cards: readonly StoredCard[]) => sql.join(cards.map((c) => sql`(${c.side}, ${c.oracleId}::uuid)`), sql`, `);
+const cardValues = (cards: readonly StoredCard[]) => sql.join(cards.map((c) =>
+  sql`(${c.side}, ${c.oracleId}::uuid, ${c.print?.setCode ?? null}::text, ${c.print?.number ?? null}::text, ${c.print?.finish ?? null}::text, ${c.print?.scryfallId ?? null}::uuid)`), sql`, `);
+const CARD_COLUMNS = sql.raw("side, oracle_id, set_code, collector_number, finish, scryfall_id");
+const CARD_FIELDS = sql.raw("v.side, v.oracle_id, v.set_code, v.collector_number, v.finish, v.scryfall_id");
 
 /** The trade, its round 1 and its cards, in one statement. */
 export function proposeInsertQuery(
@@ -240,8 +305,8 @@ export function proposeInsertQuery(
       values (${proposerId}, ${recipientId}, ${proposerId}, 1, ${fromRequestId}::uuid, ${at}::timestamptz)
       returning id),
     r as (insert into ${tradeRounds} (trade_id, round, offered_at) select t.id, 1, ${at}::timestamptz from t returning trade_id),
-    c as (insert into ${tradeCards} (trade_id, round, side, oracle_id)
-      select t.id, 1, v.side, v.oracle_id from t cross join (values ${cardValues(cards)}) as v(side, oracle_id) returning 1)
+    c as (insert into ${tradeCards} (trade_id, round, ${CARD_COLUMNS})
+      select t.id, 1, ${CARD_FIELDS} from t cross join (values ${cardValues(cards)}) as v(${CARD_COLUMNS}) returning 1)
     select t.id from t`;
 }
 
@@ -276,10 +341,11 @@ export async function proposeTrade(
       yours = [...yours, req.oracle_id];
     }
   }
-  const offer = { theirs: sides.theirs, yours };
-  if (await anyGone({ userId: viewerId, publicId: own.public_id }, { userId: friendId, publicId: friendPublicId }, offer, fromRequest)) {
-    return { ok: false, reason: "not-spare" };
-  }
+  const offer = { ...sides, yours };
+  const [me, them] = [{ userId: viewerId, publicId: own.public_id }, { userId: friendId, publicId: friendPublicId }];
+  // The picks are checked by `settlePrints`; `anyGone` answers for the cards.
+  const [gone, settled] = await Promise.all([anyGone(me, them, { theirs: offer.theirs, yours }, fromRequest), settlePrints(me, them, offer)]);
+  if (gone || !settled) return { ok: false, reason: "not-spare" };
 
   try {
     return await inTradeTransaction(viewerId, friendId, async (tx): Promise<ProposeOutcome> => {
@@ -290,7 +356,7 @@ export async function proposeTrade(
       }));
       if (offerHeld(open, viewerId, now)) return { ok: false, reason: "held" };
       const [row] = (await tx.execute<{ id: string }>(
-        proposeInsertQuery(viewerId, friendId, storedCards("proposer", offer), fromRequest, now),
+        proposeInsertQuery(viewerId, friendId, storedCards("proposer", offer, settled.prints), fromRequest, now),
       )).rows;
       await tellOther(tx, friendId, viewerId, row.id, 1, "offer", now);
       return { ok: true, id: row.id };
@@ -316,8 +382,8 @@ export function counterQuery(viewerId: string, tradeId: string, seenRound: numbe
 /** A new round and its cards, in one statement. */
 export function roundInsertQuery(tradeId: string, round: number, cards: readonly StoredCard[], now: Date): SQL {
   return sql`with r as (insert into ${tradeRounds} (trade_id, round, offered_at) values (${tradeId}, ${round}, ${now.toISOString()}::timestamptz) returning trade_id)
-    insert into ${tradeCards} (trade_id, round, side, oracle_id)
-      select r.trade_id, ${round}::int, v.side, v.oracle_id from r cross join (values ${cardValues(cards)}) as v(side, oracle_id)`;
+    insert into ${tradeCards} (trade_id, round, ${CARD_COLUMNS})
+      select r.trade_id, ${round}::int, ${CARD_FIELDS} from r cross join (values ${cardValues(cards)}) as v(${CARD_COLUMNS})`;
 }
 
 /**
@@ -335,14 +401,17 @@ export async function counterTrade(
   // A counter must change the offer: an identical one would advance the round, push the friend and spend the round
   // cap for nothing. The round's cards are read outside the transaction; the statement's `roundSeen` refuses the
   // counter if a revise rewrote them since.
-  const [current, gone] = await Promise.all([loadRoundCards(tradeId, seenRound), anyGone(p.viewer, p.friend, sides, head.fromRequestId)]);
-  if (sameSides(sidesOf(p.role, current), sides)) return { ok: false, reason: "unchanged" };
-  if (gone) return { ok: false, reason: "not-spare" };
+  const current = sidesOf(p.role, await loadRoundCards(tradeId, seenRound));
+  const [gone, settled] = await Promise.all([
+    anyGone(p.viewer, p.friend, { theirs: sides.theirs, yours: sides.yours }, head.fromRequestId), settlePrints(p.viewer, p.friend, sides, current),
+  ]);
+  if (sameSides(current, sides) && settled?.changed !== true) return { ok: false, reason: "unchanged" };
+  if (gone || !settled) return { ok: false, reason: "not-spare" };
   return inTradeTransaction(viewerId, p.friend.userId, async (tx): Promise<CounterOutcome> => {
     const [row] = (await tx.execute<{ id: string; round: number }>(counterQuery(viewerId, tradeId, seenRound, seenAt, now))).rows;
     if (!row) return { ok: false, reason: "gone" };
     const round = Number(row.round);
-    await tx.execute(roundInsertQuery(tradeId, round, storedCards(p.role, sides), now));
+    await tx.execute(roundInsertQuery(tradeId, round, storedCards(p.role, sides, settled.prints), now));
     await tellOther(tx, p.friend.userId, viewerId, tradeId, round, "counter", now);
     return { ok: true, round };
   });
@@ -374,8 +443,8 @@ export function roundCardsDeleteQuery(tradeId: string, round: number): SQL {
 }
 
 export function roundCardsInsertQuery(tradeId: string, round: number, cards: readonly StoredCard[]): SQL {
-  return sql`insert into ${tradeCards} (trade_id, round, side, oracle_id)
-    select ${tradeId}::uuid, ${round}::int, v.side, v.oracle_id from (values ${cardValues(cards)}) as v(side, oracle_id)`;
+  return sql`insert into ${tradeCards} (trade_id, round, ${CARD_COLUMNS})
+    select ${tradeId}::uuid, ${round}::int, ${CARD_FIELDS} from (values ${cardValues(cards)}) as v(${CARD_COLUMNS})`;
 }
 
 /**
@@ -391,16 +460,18 @@ export async function reviseTrade(
   if (!head || head.round !== seenRound || head.offeredByUserId !== viewerId) return { ok: false, reason: "gone" };
   const p = partiesOf(head, viewerId);
   // Only while Needs a look: the offer as it stands has a card that is no longer spare.
-  const [oldGone, newGone] = await Promise.all([
-    loadRoundCards(tradeId, seenRound).then((cards) => anyGone(p.viewer, p.friend, sidesOf(p.role, cards), head.fromRequestId)),
-    anyGone(p.viewer, p.friend, sides, head.fromRequestId),
+  const current = sidesOf(p.role, await loadRoundCards(tradeId, seenRound));
+  const [oldGone, newGone, settled] = await Promise.all([
+    anyGone(p.viewer, p.friend, current, head.fromRequestId),
+    anyGone(p.viewer, p.friend, { theirs: sides.theirs, yours: sides.yours }, head.fromRequestId),
+    settlePrints(p.viewer, p.friend, sides, current),
   ]);
   if (!oldGone) return { ok: false, reason: "gone" };
-  if (newGone) return { ok: false, reason: "not-spare" };
+  if (newGone || !settled) return { ok: false, reason: "not-spare" };
   return inTradeTransaction(viewerId, p.friend.userId, async (tx): Promise<TradeOutcome> => {
     if (!landed(await tx.execute(reviseRoundQuery(viewerId, tradeId, seenRound, seenAt, now)))) return { ok: false, reason: "gone" };
     await tx.execute(roundCardsDeleteQuery(tradeId, seenRound));
-    await tx.execute(roundCardsInsertQuery(tradeId, seenRound, storedCards(p.role, sides)));
+    await tx.execute(roundCardsInsertQuery(tradeId, seenRound, storedCards(p.role, sides, settled.prints)));
     return { ok: true };
   });
 }
@@ -438,7 +509,7 @@ export async function answerTrade(
       answerTradeQuery(viewerId, tradeId, seenRound, seenAt, answer, now),
     )).rows;
     if (!row) return { ok: false, reason: "gone" };
-    // The Yes records the giver's holding behind every card, so Confirm adds that printing and removes that holding.
+    // The Yes records the giver's holding behind every card the offer named no printing for, so Confirm adds that printing and removes that holding.
     if (answer === "yes") await tx.execute(snapshotRoundQuery(tradeId, Number(row.round)));
     await tellOther(tx, row.offered_by_user_id, viewerId, tradeId, Number(row.round), answer === "yes" ? "accept" : "decline", now);
     return { ok: true };

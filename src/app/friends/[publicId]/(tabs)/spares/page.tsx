@@ -11,7 +11,8 @@ import { loadPrices } from "../../../../../lib/decks/price-query";
 import { readerStoreForPage } from "../../../../../lib/stores/preference";
 import { loadDecksNeeding } from "../../../../../lib/decks/deck-need";
 import { parseSpareParams } from "../../../../../lib/social/spare-browse";
-import { loadAskedOf, loadOfferedTo, loadOwnSparesFor, loadPromisedTo, loadTrade, loadTradesWith, tradePricesOf } from "../../../../../lib/social/trade-reads";
+import { loadAskedOf, loadOfferedTo, loadOwnSparesFor, loadPromisedTo, loadTrade, loadTradePrints, loadTradesWith, tradePricesOf } from "../../../../../lib/social/trade-reads";
+import { withPrints } from "../../../../../lib/social/held-prints";
 import { resolveTradeBack } from "../../../../../lib/social/trade-back";
 import { captureServerError } from "../../../../../lib/sentry/capture";
 import { FriendSparesTab } from "../../../../../components/social/friend-spares-tab";
@@ -63,12 +64,16 @@ export default async function FriendSparesPage({
   const tradeId = isUuid(query.trade) ? query.trade.toLowerCase() : null;
   // `?from=` (Open the trade from a deck or All shopping, FromDeck D4): the head's way back, a closed set the server
   // checks; a deck not the reader's own draws `‹ Friends`.
-  const [goneName, read, decks, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
+  const [goneName, { prints, read }, decks, offeredTo, promisedTo, asked, landing, back] = await Promise.all([
     spare !== null && !offered ? catalogCardName(spare) : null,
-    loadPrices(tradeIds, [], [], store).catch((error) => {
-      reportSurvived("friend.trade-prices", error);
-      return null;
-    }),
+    // The printings a trade can name, then one read that prices the cards and each printing.
+    loadTradePrints(userId, publicId, theirIds, ownIds).then(async (p) => ({
+      prints: p,
+      read: await loadPrices(tradeIds, [], p.ids, store).catch((error) => {
+        reportSurvived("friend.trade-prices", error);
+        return null;
+      }),
+    })),
     spares && spares.lines.length > 0 ? loadDecksNeeding(userId) : { byCard: {}, decks: [] },
     loadOfferedTo(userId, ownIds, now),
     loadPromisedTo(userId, yours.filter((l) => l.committed > 0).map((l) => l.oracleId)),
@@ -90,7 +95,7 @@ export default async function FriendSparesPage({
       decks={decks}
       initial={view}
       name={friend.displayName}
-      spares={spares}
+      spares={spares ? { ...spares, lines: withPrints(spares.lines, prints.theirs, read, tradeCents.cents, true) } : spares}
       share={{ friend: who, myAskAt: box?.myAskAt ?? null, nowMs: now.getTime() }}
       asks={{
         friend: who,
@@ -102,7 +107,7 @@ export default async function FriendSparesPage({
           friend: who,
           rows: withThem.rows,
           held: withThem.held,
-          yours,
+          yours: withPrints(yours, prints.yours, read, tradeCents.cents, false),
           sharing: own !== null,
           offered: offeredTo,
           promised: promisedTo,

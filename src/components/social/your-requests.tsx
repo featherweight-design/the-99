@@ -9,6 +9,7 @@
 // A failed ✕ answers with the shared toast and leaves the row as it was (G5); a failed Ask again says why under its row. ✕ revalidates `/friends`, so
 // its row leaves with the action's redraw; Ask again revalidates nothing (it is Shopping's write), so the list refreshes
 // itself. Focus follows the press (`useLandFocus`): to the next row's ✕ after a ✕, to the new Requested after Ask again.
+import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
 import { captureClientError } from "../../lib/sentry/capture-client";
 import { useRouter } from "next/navigation";
 import { BAND, PANEL } from "./section-panel";
@@ -71,10 +72,11 @@ export function requestText(a: YourRequest, now: Date): { kind: string; ink: str
  * initials). Shared by Your requests and the answer sheet over Home (small items item 3), which draw the same row.
  */
 export function RequestPicture({ a, className = "" }: { a: YourRequest; className?: string }) {
+  const hover = usePreviewRow(a.card.imageUri);
   return (
     <span aria-hidden className={`relative h-[64px] w-[46px] ${className}`}>
       {a.card.imageUri ? (
-        <FadingImg src={a.card.imageUri} alt="" className="block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
+        <FadingImg src={a.card.imageUri} alt="" {...hover} className="block h-[64px] w-[46px] rounded-[3px] object-cover shadow-[0_2px_6px_rgba(0,0,0,.45)]" />
       ) : (
         <span className="block h-[64px] w-[46px] rounded-[3px] bg-[color:var(--surface-sunken)]" />
       )}
@@ -219,6 +221,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
           <span className="flex items-center gap-[4px]"><span className="font-sans text-[12.5px] font-medium normal-case tracking-normal text-[color:var(--fg-faint)]">{m.order}</span></span>
         </div>
       )}
+      <HoverPreviewProvider>
       <ul className="m-0 flex list-none flex-col p-0">
         {rows.map((a, index) => {
           const text = requestText(a, now);
@@ -263,6 +266,7 @@ export function YourRequests({ rows, now, bare = false }: { rows: readonly YourR
           );
         })}
       </ul>
+      </HoverPreviewProvider>
       {toast.node}
     </section>
   );

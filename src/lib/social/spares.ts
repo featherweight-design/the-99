@@ -16,6 +16,7 @@
  * Nothing here moves a card or asks for one (no borrowing, no cart change). It is served by
  * `GET /api/friend-spares`, uncached, so no cached key carries a friend's data.
  */
+import type { TradePrint } from "./trade-print";
 import { notLegalFlag } from "../cards/not-legal";
 import { SPARE_SHARE_ASK_DAYS } from "./client-rules";
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
@@ -537,6 +538,8 @@ export async function friendGeneration(viewerId: string): Promise<string> {
 }
 
 export type FriendSpareLine = {
+  /** Each printing a copy on a trade could be, the one to pick first leading (`withPrints`). Only the trade sheet's reads fill it. */
+  prints?: readonly TradePrint[];
   oracleId: string;
   name: string;
   imageUri: string | null;

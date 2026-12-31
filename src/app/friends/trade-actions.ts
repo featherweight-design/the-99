@@ -21,7 +21,7 @@ import { checkTradeRewardsLater } from "../../lib/rewards/later";
 import { isUuid } from "../../lib/social/rules";
 import { TRADE_PRESS_FRIENDS } from "../../lib/social/trade-from";
 import { loadTrade, loadTradePresses, loadTradeSheet, type TradePressFacts, type TradeSheetData, type TradeView } from "../../lib/social/trade-reads";
-import { cleanSides, isRound, isSeenAt } from "../../lib/social/trade-rules";
+import { cleanSides, cleanSwaps, isRound, isSeenAt } from "../../lib/social/trade-rules";
 import {
   answerTrade, clearTrade, counterTrade, markTraded, proposeTrade, rescindTrade, reviseTrade, withdrawTrade,
   type CounterOutcome, type MarkOutcome, type ProposeOutcome, type TradeOutcome,
@@ -93,11 +93,11 @@ export async function markTradedAction(tradeId: unknown): Promise<MarkOutcome> {
   return revalidateIfLanded(await markTraded(userId, tradeId));
 }
 
-/** Confirm the reader's side of a Traded trade: their collection is written once, at once, never waiting on the friend. */
-export async function confirmTradeAction(tradeId: unknown): Promise<ConfirmOutcome> {
+/** Confirm the reader's side of a Traded trade: their collection is written once, at once, never waiting on the friend. `swaps` are the printings they changed first. */
+export async function confirmTradeAction(tradeId: unknown, swaps: unknown = null): Promise<ConfirmOutcome> {
   const userId = await requireUserId();
-  if (!isUuid(tradeId)) return GONE;
-  const out = await confirmTrade(userId, tradeId);
+  if (!isUuid(tradeId) || !cleanSwaps(swaps)) return GONE;
+  const out = await confirmTrade(userId, tradeId, swaps);
   if (out.ok) {
     after(() => { revalidatePath("/friends"); invalidateCollectionReaders(userId); });
     checkTradeRewardsLater(userId, tradeId);
@@ -109,7 +109,7 @@ export async function confirmTradeAction(tradeId: unknown): Promise<ConfirmOutco
 export async function previewConfirmAction(tradeId: unknown): Promise<ConfirmPreview> {
   const userId = await requireUserId();
   if (!isUuid(tradeId)) return GONE;
-  return previewConfirm(userId, tradeId);
+  return previewConfirm(userId, tradeId, await readerStoreForPage(userId));
 }
 
 /** Undo from the toast: reverses the whole confirm and returns the row to Update collection. */

@@ -17,6 +17,7 @@ import { StrategyIcon } from "../strategy-icon";
 import { BracketMark } from "../bracket-mark";
 import { KeyCards, MissedBracket, Roles, ThemesFact, Weighed, WinConditions } from "./guided-ready-v2";
 import { RoleTile } from "./guided-role-tile";
+import { HoverPreviewProvider } from "../hover-preview";
 import { GamePlan } from "../synopsis-stages";
 import type { FindingArt } from "../receipt-modal";
 import type { BuiltPart, RunPlan } from "../../../lib/guided/ready";
@@ -108,7 +109,9 @@ function Plays({ plan, deckName, strategyKey, example }: { plan: RunPlan; deckNa
           <span className="text-[12px] leading-[1.45] text-[color:var(--fg-muted)]">{example ? copy.result.playsLineExample : copy.result.playsLine}</span>
         </span>
       </div>
-      <GamePlan content={content} art={art} text={text} basedOn={() => null} alternateBasedOn={null} />
+      <HoverPreviewProvider>
+        <GamePlan content={content} art={art} text={text} basedOn={() => null} alternateBasedOn={null} />
+      </HoverPreviewProvider>
     </section>
   );
 }
