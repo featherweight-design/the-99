@@ -34,7 +34,7 @@ import { commanderCard, commanderColumns, facePrinting, faceJoin, toCommander, t
 import { friendDecksIn, pickerSeesDeck } from "./games";
 import { tableClosesAt } from "../rule-zero/rules";
 import { isUuid } from "./rules";
-import { friendsTableLock, inTableCircle, inTableCircleAs, seatPlayer, tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
+import { friendsTableLock, inTableCircle, inTableCircleAs, seatDisplayName, seatPlayer, tableOpen, tableOpenAs, tablePastKept } from "./rule-zero-open";
 import { ownedDeckArt, type DeckArt } from "./rule-zero-art";
 import { enqueueSeatPushQuery } from "../push/seat";
 import { kickPush } from "../push/kick";
@@ -505,8 +505,9 @@ export type TableFace = { displayName: string | ThirdPartyName; you: boolean; co
 
 export type OpenTable = {
   tableId: string;
-  podId: string;
-  podName: ThirdPartyName;
+  /** Null for a friends table, set from Play a game: it has no pod, and Home names its other players instead. */
+  podId: string | null;
+  podName: ThirdPartyName | null;
   closesAt: Date;
   setByYou: boolean;
   /** The setter's display name (Home's `Colin seated you with …`), or null when they no longer have a profile. Branded unless the viewer set it. */
@@ -520,29 +521,32 @@ const mine = alias(ruleZeroSeats, "mine");
 const viewerIn = alias(podMembers, "viewer_in");
 const setter = alias(socialProfiles, "setter");
 const viewerFriend = alias(friendLinks, "viewer_friend");
+const setterFriend = alias(friendLinks, "setter_friend");
 const mineDeck = alias(decks, "mine_deck");
 
 /**
- * The open pod tables the viewer sits at, while still in each table's circle (`inTableCircle`). Apart so a test can render its SQL: the clock is
+ * The open tables the viewer sits at, a pod's or friends', while still in each table's circle (`inTableCircle`). Apart so a test can render its SQL: the clock is
  * the database's (`expires_at > now()`), never one passed in, so a closed or expired table leaves on the next read.
  */
 export function openTablesQuery(viewerId: string, q: Reader = db) {
   return q
     .select({
       tableId: ruleZeroTables.id,
-      // The pod's own id, from the inner join: Home's table card groups by pod, so a pod-less (friends) table is never on
-      // it (life tracker entry readiness F3). Its players reach it from the tracker, not this card.
+      // A left join: a friends table (Play a game) has no pod and is on Home's table card like any other. The pod rows on
+      // `/friends` match by pod id, so it never draws there.
       podId: pods.id,
       podName: pods.name,
       closesAt: ruleZeroTables.expiresAt,
       setBy: ruleZeroTables.setBy,
       setterName: setter.displayName,
+      setterFriend: setterFriend.friendUserId,
       yourDeck: mineDeck.name,
     })
     .from(ruleZeroTables)
     .innerJoin(mine, and(eq(mine.tableId, ruleZeroTables.id), eq(mine.userId, viewerId)))
-    .innerJoin(pods, eq(pods.id, ruleZeroTables.podId))
+    .leftJoin(pods, eq(pods.id, ruleZeroTables.podId))
     .leftJoin(setter, eq(setter.userId, ruleZeroTables.setBy))
+    .leftJoin(setterFriend, and(eq(setterFriend.userId, viewerId), eq(setterFriend.friendUserId, ruleZeroTables.setBy)))
     .leftJoin(mineDeck, eq(mineDeck.id, mine.deckId))
     .where(and(tableOpen, inTableCircle(sql`${viewerId}`)))
     .orderBy(asc(ruleZeroTables.expiresAt), asc(ruleZeroTables.id));
@@ -571,27 +575,39 @@ export function tableFacesQuery(viewerId: string, tableIds: readonly string[], q
     .orderBy(asc(ruleZeroSeats.tableId), asc(ruleZeroSeats.seat));
 }
 
+/**
+ * Pure: an open table as the viewer may see it. At a friends table a player the viewer is not friends with, the setter
+ * too, reads by initials (`seatDisplayName`), as on the table's own page, so their name never reaches Home.
+ */
+export function openTableSeen(
+  t: Awaited<ReturnType<typeof openTablesQuery>>[number],
+  faces: Awaited<ReturnType<typeof tableFacesQuery>>,
+  viewerId: string,
+): OpenTable {
+  const setByYou = t.setBy === viewerId;
+  return {
+    tableId: t.tableId,
+    podId: t.podId,
+    podName: t.podName === null ? null : named(t.podName),
+    closesAt: t.closesAt,
+    setByYou,
+    setterName: t.setterName === null || setByYou ? t.setterName : named(seatDisplayName({ podId: t.podId, userId: t.setBy, friend: t.setterFriend }, t.setterName, viewerId)),
+    yourDeck: t.yourDeck,
+    seats: faces.map((f) => {
+      const you = f.userId === viewerId;
+      const name = you ? f.displayName : named(seatDisplayName({ podId: t.podId, userId: f.userId, friend: f.friend }, f.displayName, viewerId));
+      return { displayName: name, you, commander: you || f.friend !== null ? toCommander(f) : null };
+    }),
+  };
+}
+
 /** The viewer's open tables with their seated faces, from ONE snapshot (the pod row on `/friends`, Home's card). */
 export async function openTablesFor(viewerId: string): Promise<OpenTable[]> {
   return db.transaction(async (tx) => {
     const tables = await openTablesQuery(viewerId, tx);
     if (tables.length === 0) return [];
     const faces = await tableFacesQuery(viewerId, tables.map((t) => t.tableId), tx);
-    return tables.map((t) => ({
-      tableId: t.tableId,
-      podId: t.podId,
-      podName: named(t.podName),
-      closesAt: t.closesAt,
-      setByYou: t.setBy === viewerId,
-      setterName: t.setterName === null || t.setBy === viewerId ? t.setterName : named(t.setterName),
-      yourDeck: t.yourDeck,
-      seats: faces
-        .filter((f) => f.tableId === t.tableId)
-        .map((f) => {
-          const you = f.userId === viewerId;
-          return { displayName: you ? f.displayName : named(f.displayName), you, commander: you || f.friend !== null ? toCommander(f) : null };
-        }),
-    }));
+    return tables.map((t) => openTableSeen(t, faces.filter((f) => f.tableId === t.tableId), viewerId));
   // Repeatable read, never read-only: a read-only transaction poisons the pooled connection (cuts-read.ts).
   }, { isolationLevel: "repeatable read" });
 }

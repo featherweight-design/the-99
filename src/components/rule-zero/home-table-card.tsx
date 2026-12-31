@@ -2,12 +2,13 @@
 // Home's `Tonight's table` card (Rule 0 plan §PR 6, decision 1; boards E3, F3; revisions board H1 to H8): for every seated
 // player at an open table, the setter too, until it closes. It leads Home's body, above everything but the page head, with its own
 // kicker and no heading of its own; from `xl` it is one row (kicker, pod and faces | sentence | Open the table). Read per
-// request (`loadHomeTables`), never from Home's cached payload.
+// request (`loadHomeTables`), never from Home's cached payload. A friends table (Play a game) has no pod, so the other players'
+// names stand where the pod's name does.
 
 import Link from "next/link";
 import { Fragment } from "react";
 import { ruleZeroCopy } from "../../lib/copy/rule-zero";
-import { isThirdPartyName, PersonName, type PersonParts } from "../../lib/person-name";
+import { isThirdPartyName, listNames, PersonName, PersonText, type PersonParts } from "../../lib/person-name";
 import type { OpenTable } from "../../lib/social/rule-zero";
 import { closesWhen } from "../../lib/social/when";
 import { PendingReporter } from "../shell/pending-reporter";
@@ -22,6 +23,9 @@ export function HomeTableCard({ table, now }: { table: OpenTable; now: Date }) {
   const closes = closesWhen(table.closesAt, now, useHydrated() ? undefined : "UTC");
   const n = table.seats.length;
   const deck = table.yourDeck;
+  const others = table.seats.filter((s) => !s.you).map((s) => s.displayName);
+  // A friends table was set from Home, so its back row returns there (`fromHome`, D10 G3).
+  const href = `/friends/table/${table.tableId}${table.podName === null ? "?from=home" : ""}`;
   // A setter with no profile left names nobody, and never reads as you. The deck's slot is filled with a mark, then
   // split on it, so the bold lands on the slot whatever the deck is called.
   const setter = table.setterName;
@@ -49,7 +53,7 @@ export function HomeTableCard({ table, now }: { table: OpenTable; now: Date }) {
       ) : null}
       <div className="relative flex flex-col gap-[10px] xl:w-[230px] xl:flex-none xl:gap-[8px]">
       <span className="font-mono text-[10.5px] leading-[14px] font-medium uppercase tracking-[.14em] text-[color:var(--accent-text)]">{copy.homeKicker}</span>
-      <h3 className="m-0 font-display text-[18px] leading-[25px] font-bold text-[color:var(--fg)]"><PersonName n={table.podName} /></h3>
+      {table.podName === null && others.length === 0 ? null : <h3 className="m-0 font-display text-[18px] leading-[25px] font-bold text-[color:var(--fg)]">{table.podName === null ? <PersonText text={listNames(others)} /> : <PersonName n={table.podName} />}</h3>}
       <div className="flex flex-wrap gap-[6px]">
         {table.seats.map((s, i) => (
           <Face
@@ -75,9 +79,9 @@ export function HomeTableCard({ table, now }: { table: OpenTable; now: Date }) {
           );
         })}
       </p>
-      <Link href={`/friends/table/${table.tableId}`} className={`${ACCENT_BUTTON} relative w-full no-underline xl:h-[40px] xl:min-h-0 xl:w-auto xl:px-[20px] xl:text-[13.5px]`}>
+      <Link href={href} className={`${ACCENT_BUTTON} relative w-full no-underline xl:h-[40px] xl:min-h-0 xl:w-auto xl:px-[20px] xl:text-[13.5px]`}>
         {copy.homeOpen}
-        <PendingReporter href={`/friends/table/${table.tableId}`} />
+        <PendingReporter href={href} />
       </Link>
     </section>
   );

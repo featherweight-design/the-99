@@ -4,7 +4,7 @@
 // that landed after its snapshot; the setter's reseat and its re-pick of a staying seat's deck; Home's read dropping a table the moment it expires, with no
 // write between the two reads; and the account purge removing all three tables' rows and closing a table it leaves
 // with one seat. A friends table (life tracker entry A3): its setup, reseat in place, one open per setter under two
-// setups at once, the keep-window delete, Home's card leaving it off, and the purge racing a swap at one.
+// setups at once, the keep-window delete, Home's card listing it, and the purge racing a swap at one.
 //
 // It WRITES, so it refuses staging, production and local-dev by `neon.branch_id` (`assertScratchBranch`): run it on a
 // scratch branch made from local-dev. Its accounts are made-up per-run ids, and it removes every row it wrote, in a
@@ -389,7 +389,7 @@ async function main() {
     const fSeats = await seatsOf(F1.tableId);
     check("the reseat drops C and keeps B's deck", fSeats.length === 2 && fSeats[1]?.user_id === B && fSeats[1]?.deck_id === deckB, JSON.stringify(fSeats.map((r) => r.user_id)));
     const homeA = await rz.openTablesQuery(A);
-    check("Home's table card leaves the friends table off (F3)", !homeA.some((t) => t.tableId === F1.tableId));
+    check("Home's table card lists the friends table, with no pod", homeA.some((t) => t.tableId === F1.tableId && t.podId === null));
     const racedF = await Promise.all([rz.setFriendsTable(A, [you(), fr(D)], ZONE), rz.setFriendsTable(A, [you(), fr(E)], ZONE)]);
     check("two setups at once leave one open friends table", racedF.every((r) => r.kind === "set" && r.tableId === F1.tableId)
       && (await count(sql`select count(*)::int as n from rule_zero_tables where set_by = ${A} and pod_id is null and closed_at is null and expires_at > now()`)) === 1);
