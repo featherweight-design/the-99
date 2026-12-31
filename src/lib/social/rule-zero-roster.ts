@@ -7,7 +7,7 @@
  * under its own info label (`ROSTER_INFO`), as the invite hero key is, so this key opens nothing else. The table id is
  * the seal's associated data: a roster opens only for the table it was sealed for. An altered, foreign or re-labelled
  * roster fails the AEAD check and opens as null. Without the secret nothing seals and nothing opens (fail closed).
- * It also seals when it was issued (`startedAt`, the tracker page's load), so a save from an older game's roster cannot
+ * It also seals when it was issued (`startedAt`, the tracker page's load, or a rematch's Start: `nextGameRoster`), so a save from an older game's roster cannot
  * replace a newer game's result on the same table (`saveTableResult`).
  */
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";

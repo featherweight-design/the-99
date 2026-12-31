@@ -1,7 +1,7 @@
 "use client";
 // Home's `Game to log` card (log reminder 2b, boards H1 to H3; game start, boards L0 to L3 and W0 to W2): one card for every
-// game the viewer finished and has not logged, until its week ends or they hide it. A game is one played at a closed
-// friends table (`tableKept`) or one the tracker saved with no table (`tracker_games`); both draw here, newest first.
+// game the viewer finished and has not logged, until its week ends or they hide it. A game is one played at a
+// friends table, open or closed (`tableKept`), or one the tracker saved with no table (`tracker_games`); both draw here, newest first.
 // One game is the Last game card's tiles over `Log this game` (a tracker game has no seats to tile: its player count
 // stands in); two or more are one row per game, up to four and `Show N more` for the rest, behind one button that
 // collapses the card to a line (the choice is kept on this device). The card is an outline on the flat surface (Card

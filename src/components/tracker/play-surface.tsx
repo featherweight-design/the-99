@@ -159,17 +159,23 @@ export function PlaySurface({
   const saveSeq = useRef(0);
   /** Saves and Undos run one at a time, in order, so an Undo's delete never lands before the save it takes back (clarification 3). */
   const chain = useRef<Promise<unknown>>(Promise.resolve());
-  /** The rematch's own roster, while it is being fetched: Start asks, and a save that finds it still due waits on the same call. */
-  const resealing = useRef<Promise<string | null> | null>(null);
+  /** The newest roster issued for the page's seats: the page's own, then each rematch's, so every game is later than the one before it. */
+  const newest = useRef({ page: roster, roster });
+  /** A rematch's own roster, while it is being fetched: Start asks, and a save of that game that finds it still due waits on the same call. */
+  const resealing = useRef<{ startedAt: number; call: Promise<string | null> } | null>(null);
   const resealFor = (table: string, from: string, startedAt: number) => {
-    if (resealing.current) return resealing.current;
+    if (resealing.current?.startedAt === startedAt) return resealing.current.call;
+    const page = roster;
     const call = nextGameRosterAction(table, from).then((next) => {
-      if (next) reseal(startedAt, next);
+      if (next) {
+        newest.current = { page, roster: next };
+        reseal(startedAt, next);
+      }
       return next;
     });
-    resealing.current = call;
+    resealing.current = { startedAt, call };
     const clear = () => {
-      if (resealing.current === call) resealing.current = null;
+      if (resealing.current?.call === call) resealing.current = null;
     };
     call.then(clear, clear);
     return call;
@@ -474,7 +480,8 @@ export function PlaySurface({
           const seated = order.map((n) => bySeatNo.get(n)!);
           const startedAt = Date.now();
           const table = quick ? quick.table : tableId;
-          // A rematch starts on the roster the game before it was saved under, so it needs its own.
+          const from = newest.current.page === roster ? newest.current.roster : roster;
+          // A rematch may start on the roster an earlier game was saved under, so it asks for its own.
           const rosterDue = rematch !== null && table !== undefined;
           const config: GameConfig = {
             tableId,
@@ -484,10 +491,10 @@ export function PlaySurface({
             layout,
             turns,
             startedAt,
-            snapshot: { players: seated, roster, ...(quick?.table ? { table: quick.table } : {}), ...(rosterDue ? { rosterDue } : {}) },
+            snapshot: { players: seated, roster: from, ...(quick?.table ? { table: quick.table } : {}), ...(rosterDue ? { rosterDue } : {}) },
           };
           start({ config, log: [] } satisfies Game);
-          if (rosterDue) resealFor(table, roster, startedAt).catch((e) => captureClientError("tracker.rematch-roster", e));
+          if (rosterDue) resealFor(table, from, startedAt).catch((e) => captureClientError("tracker.rematch-roster", e));
           // Friends are seated players who are neither the viewer nor a typed guest; only buckets leave the device.
           const guests = seated.filter((s) => s.guest).length;
           const friends = seated.filter((s) => !s.you && !s.guest).length;
@@ -722,7 +729,6 @@ export function PlaySurface({
             setLogged(null);
             setUndoError(null);
             saveSeq.current++;
-            resealing.current = null;
             discard();
           }}
         />

@@ -126,6 +126,12 @@ describe("PlaySurface rematch at a friends table", () => {
     expect(nextGameRosterAction).toHaveBeenCalledTimes(1);
     expect(nextGameRosterAction).toHaveBeenCalledWith("t1", "r");
     expect(vi.mocked(saveTableResultAction).mock.calls.map((c) => c[1])).toEqual(["r", "r-next"]);
+    // A third game asks from the second's roster, so its id is later than both.
+    fireEvent.click(screen.getByTestId("result-rematch"));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await act(async () => {});
+    expect(nextGameRosterAction).toHaveBeenLastCalledWith("t1", "r-next");
   });
 
   it("asks again at the save when Start had no connection, and saves nothing over the first game without one", async () => {

@@ -51,7 +51,8 @@ export default async function PlayPage({ params, searchParams }: { params: Promi
           expiresAt={night.closesAt.getTime()}
           seats={null}
           backHref="/friends"
-          logHref={logGameHref(closed, closed.games.find((g) => g.loggedAt === null)?.gameMs ?? null)}
+          // No game named: the Log takes the newest unlogged one, the game this device just finished, a rematch included.
+          logHref={logGameHref(closed)}
           podName={closed.podName}
           closed={{ by: how.byYou ? "you" : how.by, at: how.at.getTime() }}
           undoNow={undoNow}
