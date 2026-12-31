@@ -26,7 +26,7 @@ import { confirmKey, dropTrade } from "../../lib/social/trade-session";
 import { keptRead, readAgain } from "../../lib/session/session-reads";
 import { TradeConfirmLoading } from "./trade-loading";
 import { ModalChrome } from "../decks/receipt-modal";
-import { ToastFrame, announceCollectionSaved, useToastClock } from "../collection/edit-toast-frame";
+import { TOAST_MS, ToastFrame, announceCollectionSaved, useToastClock } from "../collection/edit-toast-frame";
 import { GhostButton, PrimaryButton, ACTION_SIZE } from "../ui/button";
 import { FadingImg } from "../ui/hydrated-art";
 import { HoverPreviewProvider, usePreviewRow } from "../decks/hover-preview";
@@ -34,6 +34,10 @@ import { FoilMark } from "../cards/foil-mark";
 import { PrintChooser, PrintLine } from "./trade-printing";
 
 const t = tradeCopy.confirm;
+
+/** The receipt's window while it holds Undo: longer than a toast's, so the reader has time to check the cards against the
+ *  trade (Hugh, 2026-12-31). Once undone there is nothing left to press, and it leaves like any other toast. */
+export const TRADE_UNDO_MS = 20_000;
 
 /** What the confirm is for: the trade, the friend (a name the host never reveals) and the trade's day, already formatted. */
 export type ConfirmTarget = { tradeId: string; friend: ThirdPartyName; day: string };
@@ -269,9 +273,10 @@ function ReceiptToast({ receipt, onUndo, onDone }: { receipt: Receipt; onUndo: (
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const failed = receipt.phase === "failed";
-  const { restart } = useToastClock(ref, !hover && !focus, onDone);
+  const { restart } = useToastClock(ref, !hover && !focus, onDone, receipt.phase === "undone" ? TOAST_MS : TRADE_UNDO_MS);
   // A phase change is a new message: it gets the whole window again.
   useEffect(() => { restart(); }, [receipt.phase, restart]);
+  // Undo lets go of the focus hold: the button leaves once undone, and an unmounted control fires no blur.
   const btn = "min-h-[44px] flex-none cursor-pointer border-0 bg-transparent px-[12px] text-[13.5px] font-semibold text-[color:var(--accent-text)] underline underline-offset-2 disabled:cursor-default disabled:no-underline";
   return (
     <ToastFrame
@@ -281,7 +286,7 @@ function ReceiptToast({ receipt, onUndo, onDone }: { receipt: Receipt; onUndo: (
       detail={receipt.detail ? <PersonText text={receipt.detail} /> : undefined}
       actions={
         receipt.phase === "saved" || receipt.phase === "undoing" ? (
-          <button type="button" data-testid="trade-confirm-undo" {...waiting(receipt.phase === "undoing")} onClick={() => { if (receipt.phase !== "undoing") onUndo(); }} className={btn}>{t.undo}</button>
+          <button type="button" data-testid="trade-confirm-undo" {...waiting(receipt.phase === "undoing")} onClick={() => { if (receipt.phase !== "undoing") { setFocus(false); onUndo(); } }} className={btn}>{t.undo}</button>
         ) : failed ? (
           <Link href="/collection/history" data-testid="trade-confirm-history" className={`${btn} inline-flex items-center`}>{t.history}<PendingReporter href="/collection/history" /></Link>
         ) : null

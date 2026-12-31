@@ -11,7 +11,8 @@ import { tradeCopy } from "../../lib/copy/trades";
 import { named } from "../../lib/person-name/mint";
 import { keepRead, noteReader } from "../../lib/session/session-reads";
 import { confirmKey } from "../../lib/social/trade-session";
-import { TradeConfirmHost, useTradeConfirm } from "./trade-confirm";
+import { TOAST_MS } from "../collection/edit-toast-frame";
+import { TRADE_UNDO_MS, TradeConfirmHost, useTradeConfirm } from "./trade-confirm";
 
 const line = (name: string) => ({ oracleId: name, name, setName: "Set", setCode: "abc", collectorNumber: "1", finish: "nonfoil", sign: "add", image: null });
 const preview = (name: string) => ({ ok: true, add: [line(name)], remove: [], skipped: [] });
@@ -27,6 +28,43 @@ const go = () => screen.getByTestId("trade-confirm-go");
 
 beforeEach(() => { vi.resetAllMocks(); noteReader("me"); });
 afterEach(() => { cleanup(); noteReader(null); });
+
+describe("the receipt's window", () => {
+  const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  const undo = () => screen.queryByTestId("trade-confirm-undo");
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    a.previewConfirmAction.mockResolvedValue(preview("Opt"));
+    a.confirmTradeAction.mockResolvedValue({ ok: true, added: 1, removed: 0, skipped: [], fallback: 0 });
+    a.undoTradeConfirmAction.mockResolvedValue({ ok: true });
+    open();
+    await tick(0);
+    fireEvent.click(go());
+    await tick(0);
+  });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it("keeps Undo up for 20 seconds, then leaves", async () => {
+    expect(TRADE_UNDO_MS).toBe(20_000);
+    expect(undo()).toBeTruthy();
+    await tick(TRADE_UNDO_MS - 1000);
+    expect(undo()).toBeTruthy();
+    await tick(1500);
+    expect(undo()).toBeNull();
+  });
+
+  it("once undone, leaves after a toast's usual window", async () => {
+    // A real press focuses the button, which then leaves without a blur.
+    act(() => undo()!.focus());
+    fireEvent.click(undo()!);
+    await tick(0);
+    expect(screen.getByText(tradeCopy.confirm.undone)).toBeTruthy();
+    await tick(TOAST_MS - 1000);
+    expect(screen.getByText(tradeCopy.confirm.undone)).toBeTruthy();
+    await tick(1500);
+    expect(screen.queryByText(tradeCopy.confirm.undone)).toBeNull();
+  });
+});
 
 describe("the trade confirm", () => {
   it("draws a kept list at the press, and Confirm waits for this opening's own read", async () => {
