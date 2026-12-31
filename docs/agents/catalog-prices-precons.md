@@ -79,7 +79,7 @@ Hugh, 2026-12-17 (feature-gap plan: collection value over time, price trends). `
 
 ## Sealed prices
 
-Hugh, 2026-12-28: save Mana Pool's sealed prices daily now, ahead of price drop alerts for precons, because a past day can never be fetched again. No screen reads them; "Precon prices", below, is made from them.
+Hugh, 2026-12-28: save Mana Pool's sealed prices daily now, ahead of price drop alerts for precons, because a past day can never be fetched again. The screens read "Precon prices", below, which is made from them.
 
 - **Source.** `https://manapool.com/api/v1/prices/sealed` (public, no key; redirects to a dated file). Prices are whole cents: `low_price`, and `price_market`, often null. It lists only what is for sale.
 - **Tables** (`src/lib/manapool/sealed.ts`). `manapool_sealed_products` holds each product's identity as last listed; `manapool_sealed_prices` holds one row per product, language and day, keyed on the feed's own UTC day. Every Magic sealed product is kept, not only Commander decks. Not change-only: a product with no row on a day others have one had no usable price in that day's feed (not listed, or listed without a price).
@@ -90,11 +90,13 @@ Hugh, 2026-12-28: save Mana Pool's sealed prices daily now, ahead of price drop 
 
 Handoff `design_handoff_the99_precon_prices`; behind `PRECON_PRICES_ENABLED`, on Hugh's account alone until 2027-01-20.
 
-- **A deck is its set code and folded name** (`deckPriceKey`, `src/lib/precons/price-key.ts`), never a store's product id or our `file_name`: three stores have to agree on it, and a deck a Collecting post names has no file until its list is out. A price saved before release carries over by itself. Editions are `regular`, `premium`, `collector`.
+- **A deck is its set code and folded name** (`deckPriceKey`, `src/lib/precons/price-key.ts`), never a store's product id or our `file_name`: three stores have to agree on it, and a deck a Collecting post names has no file until its list is out. An alert set before release carries over by itself. Editions are `regular`, `premium`, `collector`.
 - **`precon_prices`**: one row per deck, edition, store, and store's own day. `quantity` is null at TCGplayer (no count) and 0 at Card Kingdom while it has none (it keeps a price). For sale means the store's NEWEST day with a count that is not 0; an older row is "the last one was". `inside_cents` is the box's own cards at that store, from cards in stock (TCGplayer gives no stock, so any price counts), with no figure where one card has none. Basic lands with no price count as nothing.
 - **Sources** (`src/lib/stores/sealed.ts`): Mana Pool from its own tables; Card Kingdom's public `sealed_pricelist`; TCGplayer through tcgcsv.com, run by one volunteer with no stated terms, so requests are paced and a failure keeps the last prices. TCGplayer words a few names its own way, so Mana Pool's `tcgplayer_product_id` answers where the name does not. Anthologies (CMA, CM2) were sold four decks to a box and match nothing. On 2026-12-31 one Secret Lair deck was missing at each of Card Kingdom and TCGplayer by name.
 - **Running it.** The same script and workflow as "Sealed prices", after Mana Pool's save, each store on its own: one failing leaves the others saved and exits non-zero. A day with under half the decks of the one before is refused, since a missing deck reads as none for sale.
-- **Not on a screen yet.** The precon pages, the alerts (`precon_alerts`, purged with the account), and their news follow in their own PR.
+- **Alerts** (`precon_alerts`, purged with the account; `price-alerts.ts`): a price per deck and edition, not per store, so it follows the reader's store. Saving one turns the `price-drop` news kind on. It ends when the precon is added to the collection.
+- **Going off** (`price-notice.ts`), right after the prices are saved: at or under the figure at the reader's store, for sale, and not under half of the market price (a mis-listing). The alert's delete and the `price-drop` feed item, with the deck in `data.precon` (`src/lib/feed/precon-drop.ts`), are one transaction. A precon's push is never folded with another.
+- **Reads** (`price-read.ts`) sit beside the cached precon payloads, never inside them: prices move daily and do not move the stamp those are keyed on. A failed read draws the page as it was.
 
 ## Collection value over time
 

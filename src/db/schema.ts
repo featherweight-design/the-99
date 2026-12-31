@@ -450,8 +450,8 @@ export const preconPrices = pgTable("precon_prices", {
 
 /**
  * A reader's price alert on a sealed precon: tell me when it costs `target_cents` or less. It names no store, because it
- * follows the reader's (`user_prefs.preferred_store`). It is to go off once, and the row to go when it does or when
- * the precon joins the collection; nothing writes one until the precon pages' own PR. `deck_name` is the deck as the reader saw it, for a
+ * follows the reader's (`user_prefs.preferred_store`). It goes off once: the run that tells the reader deletes the row
+ * (`noticePreconAlerts`), as does adding the precon to the collection. `deck_name` is the deck as the reader saw it, for a
  * deck with no list yet. Per-user, so it is in `PURGE_ORDER`; no cached page reads it, so it has no `user_data_touch`.
  */
 export const preconAlerts = pgTable("precon_alerts", {

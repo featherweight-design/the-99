@@ -172,7 +172,7 @@ const SMALL_BOXES = [
   "ui/discard-question.tsx",
 ];
 /** The same, asked of a shell with its `small` prop. */
-const SMALL_SHELLS = ["admin/flyer-revoke-modal.tsx", "decks/precons/precon-link-dialogs.tsx", "rule-zero/close-table.tsx"];
+const SMALL_SHELLS = ["admin/flyer-revoke-modal.tsx", "decks/precons/precon-link-dialogs.tsx", "decks/precons/precon-price.tsx", "rule-zero/close-table.tsx"];
 /** Phone-only sheets: from `md` each is a menu or is not drawn. */
 const PHONE_ONLY = ["decks/shelf-sheet.tsx", "sets/set-grid-view.tsx", "shell/account-menu.tsx"];
 /** Boxes with no minimum in their classes, and why none is missing. */

@@ -1,7 +1,7 @@
 name: Sealed prices
 
 # Saves Mana Pool's sealed product prices once a day (docs/agents/catalog-prices-precons.md, "Sealed prices"), then what each
-# precon costs at Mana Pool, TCGplayer, and Card Kingdom ("Precon prices"). Its own
+# precon costs at Mana Pool, TCGplayer, and Card Kingdom, and tells the price alerts that sets off ("Precon prices"). Its own
 # workflow, not a `Catalog refresh` step: it needs nothing from that artifact, a failed catalog fetch must not lose a day
 # that can never be fetched again, and a Mana Pool outage must not stop the jobs that chain on the refresh's success.
 on:

@@ -7,6 +7,8 @@ import { earlyIsNew, earlyPosted, type EarlySet } from "../announcements/early-t
 import { announcedOpensByItself, preconIsNew } from "./arrivals";
 import type { PreconArrival } from "./arrivals-read";
 import type { RevealedCommander } from "./revealed";
+import { deckPriceKey } from "./price-key";
+import { preconDate } from "../copy/precons";
 import { utcDay, type UpcomingSet } from "./upcoming";
 
 /** The catalog reads behind the group and the `new ·` tags, cached inside the precons payload (E5). */
@@ -64,3 +66,11 @@ export function announcedProps(upcoming: UpcomingPayload, now: Date): AnnouncedP
 /** The precons that read `new ·` on their tile now: listed in the last 14 days, the same for every reader (G5). */
 export const newPreconFiles = (arrivals: readonly PreconArrival[], now: Date): string[] =>
   arrivals.filter((a) => preconIsNew(a.arrivedAt, now)).map((a) => a.fileName);
+
+/** Each named deck with the key its price is saved under and its price sheet's eyebrow: the set's short name and its date. */
+export function pricedNames(upcoming: Pick<UpcomingPayload, "sets" | "names">): { key: string; name: string; eyebrow: string }[] {
+  return upcoming.sets.flatMap((s) => {
+    const eyebrow = `${(s.parentName ?? s.name).split(":")[0]} · ${preconDate(s.releasesOn)}`;
+    return (upcoming.names?.[s.code] ?? []).map((name) => ({ key: deckPriceKey(s.code, name), name, eyebrow }));
+  });
+}

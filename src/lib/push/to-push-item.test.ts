@@ -17,6 +17,12 @@ describe("a feed view as a push item", () => {
       kind: "price-drop", key: "k1", batch: "b", oracleId: "o1", card: card.name, wasCents: 840, nowCents: 510, image: "img", printing: null,
     });
   });
+  it("price drop on a precon: the deck, with no card needed", () => {
+    const precon = { name: "Doom Prevails", alertCents: 7000, toCents: 6950, fromCents: null, quantity: 2, url: "https://manapool.com/x", file: null };
+    expect(toPushItem(view({ card: null, precon }), "b")).toEqual({
+      kind: "price-drop", key: "k1", batch: "b", card: "Doom Prevails", wasCents: null, nowCents: 6950, image: null, precon: { alertCents: 7000, quantity: 2 },
+    });
+  });
   it("trade match: the friend and the card", () => {
     expect(toPushItem(view({ kind: "trade-match", friend }), "b")).toMatchObject({ kind: "trade-match", friend: "Colin", publicId: "p-colin", oracleId: card.oracleId, card: card.name });
   });

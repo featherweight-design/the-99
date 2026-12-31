@@ -15,6 +15,7 @@ import { placedOf, type AddedPlacement } from "../collection/add-placements";
 import type { PendingItem } from "../collection/pending";
 import { aggregateTokenRows, preconTokenNames, type TokenHolding } from "../tokens/ownership";
 import { preconSource } from "./added";
+import { endPreconAlerts } from "./price-alerts";
 import type { Reader } from "./list-read";
 
 
@@ -122,7 +123,11 @@ export async function addPreconForUser(
   placements: boolean,
 ): Promise<PreconAddResult> {
   const committed = await committedAnswer(userId, fileName, actionId);
-  if (committed) return committed;
+  if (committed) {
+    // The first request may have committed and died before it ended them.
+    if (committed.ok) await endPreconAlerts(userId, fileName);
+    return committed;
+  }
   const precon = await readPreconForAdd(fileName);
   if (!precon) return { ok: false, reason: "notFound" };
   const lines = preconAddLines(precon.cards, precon.tokens);
@@ -132,6 +137,7 @@ export async function addPreconForUser(
     { id: actionId, source: preconSource(fileName), ...(placements ? { placements } : {}) },
   );
   if (result.status === "applied") {
+    await endPreconAlerts(userId, fileName);
     const names = Object.fromEntries(result.entry.rows.map((r) => [r.oracleId, r.name]));
     const marked = result.tokensMarked ?? [];
     return {
@@ -143,7 +149,10 @@ export async function addPreconForUser(
     };
   }
   // A twin request committed between the check above and this write.
-  if (result.status === "alreadyApplied") return (await committedAnswer(userId, fileName, actionId)) ?? { ok: false, reason: "failed" };
+  if (result.status === "alreadyApplied") {
+    await endPreconAlerts(userId, fileName);
+    return (await committedAnswer(userId, fileName, actionId)) ?? { ok: false, reason: "failed" };
+  }
   return { ok: false, reason: "failed" };
 }
 

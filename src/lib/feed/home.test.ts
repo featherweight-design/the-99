@@ -339,6 +339,17 @@ describe("toViews", () => {
     expect(toViews([trade], empty)[0].askable).toBe(false);
   });
 
+  it("draws a precon's alert from its item: the deck, its edition, its commander and the product's page", () => {
+    const precon = { name: "Doom Prevails", edition: "premium", alertCents: 7000, quantity: 2, url: "https://www.tcgplayer.com/product/1", file: "DP" };
+    const drop = { kind: "price-drop", key: "item:p", createdAt: NOW, unseen: true, oracleId: null, variantId: null, friend: null, answer: null, data: { store: "tcgplayer", fromCents: 7938, toCents: 6950, precon } } as unknown as FeedItem;
+    const face = { oracleId: "g", name: "Doom", image: "doom.jpg", art: null, colorIdentity: ["B"] };
+    const v = toViews([drop], { ...empty, precons: new Map([["DP", face]]) } as never, "tcgplayer")[0];
+    expect(v).toMatchObject({ outbound: precon.url, store: "tcgplayer", card: face, drop: null, precon: { name: "Doom Prevails Premium Edition", alertCents: 7000, fromCents: 7938, toCents: 6950, quantity: 2 } });
+    // Named before its list was out: no commander, and the row still stands.
+    const early = { ...drop, data: { store: "tcgplayer", toCents: 6950, precon: { ...precon, file: null } } } as unknown as FeedItem;
+    expect(toViews([early], empty, "tcgplayer")[0]).toMatchObject({ card: null, precon: { alertCents: 7000 } });
+  });
+
   it("sends a price drop to the reader's store, naming it only when it is not Mana Pool (store preference)", () => {
     const drop = { kind: "price-drop", key: "item:p", createdAt: NOW, unseen: true, oracleId: "g", variantId: null, friend: null, answer: null, data: { fromCents: 640, toCents: 310 } } as FeedItem;
     const cards = new Map([["g", { oracleId: "g", name: "Sol Ring", image: null, art: null, colorIdentity: null }]]);

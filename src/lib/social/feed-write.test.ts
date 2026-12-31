@@ -46,6 +46,9 @@ describe("feedItemProblem", () => {
     expect(feedItemProblem({ userId: "u", kind: "combo", dedupeKey: "x" })).toMatch(/variant/);
     expect(feedItemProblem({ userId: "u", kind: "trade-match", dedupeKey: "x", oracleId: CARD })).toMatch(/friend/);
     expect(feedItemProblem({ userId: "u", kind: "trade-match", dedupeKey: "x", oracleId: CARD, friendUserId: "u" })).toMatch(/reader/);
+    expect(feedItemProblem({ userId: "u", kind: "price-drop", dedupeKey: "x" })).toMatch(/card or a precon/);
+    const precon = { name: "Doom Prevails", edition: "regular", alertCents: 7000, quantity: 2, url: "https://manapool.com/x", file: null };
+    expect(feedItemProblem({ userId: "u", kind: "price-drop", dedupeKey: "x", data: { toCents: 6950, precon } })).toBeNull();
     expect(feedItemProblem({ userId: "u", kind: "price-drop", dedupeKey: "", oracleId: CARD })).toMatch(/dedupe/);
     expect(feedItemProblem({ userId: "u", kind: "price-drop", dedupeKey: "x", oracleId: "nope" })).toMatch(/uuid/);
   });

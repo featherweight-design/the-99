@@ -50,6 +50,13 @@ describe("one item of each kind (the handoff's table)", () => {
       title: "Jace, Multiverse Architect is cheaper", body: "Was $8.40, now $5.10 at the cheapest printing.", route: "/", openCard: "o-a", openCombo: false, image: "img-a",
     });
   });
+  it("precon alert: the figure asked for and how few are left, on Home, never folded with another", () => {
+    const deck = (key: string, over: object = {}): PushItem => ({ kind: "price-drop", key, batch: "run-1", card: "Doom Prevails", wasCents: 7938, nowCents: 6950, image: null, precon: { alertCents: 7000, quantity: 2 }, ...over });
+    const m = toMessage([deck("p1")]);
+    expect(m).toMatchObject({ body: "Was $79.38, now $69.50. Your alert was for $70. Only 2 for sale.", route: "/", openCard: null, tag: "price-drop:p1" });
+    expect(toMessage([deck("p1", { wasCents: null, precon: { alertCents: 7000, quantity: null } })]).body).toBe("Now $69.50. Your alert was for $70.");
+    expect(collapse([deck("p1"), deck("p2"), drop("a", "Jace"), drop("b", "Dina")], "live")).toHaveLength(3);
+  });
   it("trade match: the friend's page", () => {
     expect(toMessage([match("m1", "Colin", "p-colin")])).toMatchObject({ title: "Colin has a spare Ghoulcaller Gisa", body: pushCopy.one.tradeMatch.body, route: "/friends/p-colin/spares?spare=o-m1" });
   });

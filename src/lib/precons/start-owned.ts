@@ -20,6 +20,7 @@ import { cardAssignments, cards, collectionHistory, decks } from "../../db/schem
 import { applyCollectionChange } from "../collection/write";
 import { lockCardClaims } from "../decks/assign";
 import { isBasicLand } from "../decks/grouping";
+import { endPreconAlerts } from "./price-alerts";
 import { preconSource } from "./added";
 import { committedAnswer, preconAddLines, readPreconForAddIn } from "./add";
 import { preparePreconDeckIn, writePreconDeckIn, type PreparedPreconDeck } from "./start";
@@ -67,7 +68,11 @@ export async function startPreconOwned(
     async () => (await committedAnswer(userId, fileName, actionId)) !== null,
     actionId,
   );
-  if (answered) return answered;
+  if (answered) {
+    // The first request may have committed and died before it ended them.
+    if (answered.ok) await endPreconAlerts(userId, fileName);
+    return answered;
+  }
 
   // The box and the deck from ONE snapshot: the ingest replaces a precon's rows in one transaction, so two
   // reads could add one generation's box and start the next generation's deck, reserving against a list
@@ -111,11 +116,17 @@ export async function startPreconOwned(
       },
     },
   );
-  if (result.status === "applied" && deckId) return { ok: true, deckId, entryId: actionId };
+  if (result.status === "applied" && deckId) {
+    await endPreconAlerts(userId, fileName);
+    return { ok: true, deckId, entryId: actionId };
+  }
   // A twin request committed between the check above and this write.
   if (result.status === "alreadyApplied") {
     const raced = await madeBy(userId, fileName, actionId);
-    if (raced && raced !== "other") return { ok: true, deckId: raced, entryId: actionId };
+    if (raced && raced !== "other") {
+      await endPreconAlerts(userId, fileName);
+      return { ok: true, deckId: raced, entryId: actionId };
+    }
   }
   return { ok: false, reason: "failed" };
 }

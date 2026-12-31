@@ -31,6 +31,8 @@ export const pushCopy = {
     /** Card of the week (Lore handoff S1). Draft for `/copy-review`. */
     lore: { title: (title: string) => `Card of the week: ${title}`, body: (hook: string) => hook || "Read the story." },
     priceDrop: { title: t.priceDrop, body: (was: string, now: string, printing?: string | null) => `Was ${was}, now ${now} ${printing ? `at ${printing}` : "at the cheapest printing"}.` },
+    /** A precon's price alert. `alert` is Home's own line: the figure asked for, and how few are left. */
+    preconAlert: { body: (was: string | null, now: string, alert: string) => `${was === null ? "Now" : `Was ${was}, now`} ${now}. ${alert}` },
     tradeMatch: {
       title: t.tradeMatch,
       body: feedCopy.home.line.tradeMatch,

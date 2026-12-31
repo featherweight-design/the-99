@@ -79,7 +79,7 @@ export const feedCopy = {
       "wizards-news": { name: "Other Wizards news", line: "Everything else Wizards announces." },
       // Card of the week (Lore handoff S1): default on. Draft for `/copy-review`.
       lore: { name: "Card of the week", line: "Every Monday morning: a card, its artist, and the story behind it." },
-      "price-drop": { name: "Price drops on your wishlist", line: "A card you want gets cheaper." },
+      "price-drop": { name: "Price drops on your wishlist", line: "A card you want gets cheaper, or a precon reaches your price." },
       "trade-match": { name: "Trade matches", line: "A friend has a spare of a card on your wishlist." },
       "spare-request": { name: "Friends asking for your spares", line: "A friend asks for one of your spares." },
       "spare-share": friendShareCopy.feed.settings,
@@ -252,6 +252,8 @@ export const feedCopy = {
       newPrecon: (owned: number, cardCount: number) => `You own ${owned} of its ${cardCount} cards.`,
       /** Follows the struck old price and the new one, both formatted. */
       priceDrop: "at the cheapest printing.",
+      /** A precon at or under its alert. Few copies are said, since they can sell before the news is read. */
+      preconAlert: (alert: string, quantity: number | null) => `Your alert was for ${alert}.${quantity !== null && quantity < 5 ? ` Only ${quantity} for sale.` : ""}`,
       /** The same line for a wishlist entry that names a printing; `printing` is `SLD 2125` (`wishlistPrintingLabel`). */
       priceDropAt: (printing: string) => `at ${printing}.`,
       tradeMatch: "It’s on your wishlist.",

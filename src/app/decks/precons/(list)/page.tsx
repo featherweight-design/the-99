@@ -41,6 +41,7 @@ import {
   PRECONS_ANNOUNCED_COOKIE,
   PRECONS_VIEW_COOKIE,
 } from "../../../../components/ui/view-cookie";
+import { NamedPrices } from "./named-prices";
 import { reportSurvived } from "../../../../lib/sentry/survived";
 
 export const metadata: Metadata = { title: preconsCopy.list.title };
@@ -194,18 +195,20 @@ export default async function PreconsPage({
   return (
     <>
       <ToolLandingMount landing={landing} request={request} />
-      <PreconListView
-        rows={list.rows}
-        hasCollection={list.hasCollection}
-        fromNew={params.get("from") === "new"}
-        initial={parsePreconParams(params)}
-        query={params.toString()}
-        storedView={storedView}
-        announced={upcoming ? announcedProps(upcoming, now) : null}
-        storedAnnounced={storedAnnounced}
-        newFileNames={upcoming ? newPreconFiles(upcoming.arrivals, now) : []}
-        acknowledgesArrivals={acknowledges}
-      />
+      <NamedPrices userId={userId} env={env} upcoming={upcoming} now={now}>
+        <PreconListView
+          rows={list.rows}
+          hasCollection={list.hasCollection}
+          fromNew={params.get("from") === "new"}
+          initial={parsePreconParams(params)}
+          query={params.toString()}
+          storedView={storedView}
+          announced={upcoming ? announcedProps(upcoming, now) : null}
+          storedAnnounced={storedAnnounced}
+          newFileNames={upcoming ? newPreconFiles(upcoming.arrivals, now) : []}
+          acknowledgesArrivals={acknowledges}
+        />
+      </NamedPrices>
     </>
   );
 }

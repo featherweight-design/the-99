@@ -16,7 +16,7 @@ export const AREAS: Record<AreaId, readonly string[]> = {
   tuning: ["deck-analysis", "deck-benchmarks", "deck-cuts", "deck-tuning", "deck-tuning-games", "how-deck-wins", "tuning-hub", "tuning-hub-shortcuts", "tuning-intro", "combo-awareness", "combos-close", "mana-balance", "request-history", "suggested-changes-v2", "suggested-changes-v2-price", "swap-tools", "synopsis", "top-off", "upgrade-path"],
   guided: ["guided-build", "words-read", "wait-phrase"],
   shopping: ["all-decks-cart", "i-got-it", "price", "recommendations", "store", "wishlist"],
-  sets: ["precons", "precon-upgrade", "release", "set-collections"],
+  sets: ["precons", "precon-upgrade", "precon-price", "release", "set-collections"],
   friends: ["social", "friend-links", "friend-page-tour", "friend-share", "friends-tour", "trades"],
   games: ["game-history", "game-log", "game-matchups", "game-seats", "rule-zero", "stack-guide", "tracker", "tracker-seatings"],
   messages: ["emails", "push", "push-settings", "notices", "invites"],

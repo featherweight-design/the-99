@@ -11,6 +11,12 @@ import { wishlistTileLine } from "../../../../lib/wishlist/tile-line";
 import { loadWishlistTiles } from "../../../../lib/wishlist/wishlist";
 import { loadCollectedNotices } from "../../../../lib/wishlist/collected";
 import { listFriends } from "../../../../lib/social/access";
+import { WishlistPreconAlerts } from "../../../../components/decks/precons/precon-alert";
+import { StoreProvider } from "../../../../components/stores/store-provider";
+import { loadPreconAlerts } from "../../../../lib/precons/price-alerts-read";
+import { preconPricesEnabled } from "../../../../lib/precons/price-flag";
+import { pricePushOn } from "../../../../lib/precons/price-read";
+import { captureServerError } from "../../../../lib/sentry/capture";
 import { WishlistView } from "../../../../components/wishlist/wishlist-view";
 import { pageLanding } from "../../../../lib/discovery/page-landing";
 import { readerStoreForPage } from "../../../../lib/stores/preference";
@@ -24,9 +30,10 @@ export default async function CollectionWishlistPage({ searchParams }: { searchP
   const env = await requestFlags(userId);
   // Try it's landing (discovery R2·3): `?tool=wishlist` haloes the search; anything else is stripped.
   const { landing, request } = pageLanding((await searchParams)[TOOL_PARAM], env, "wishlist");
-  const [{ tiles, newestAsOf }, notices, hasFriend, { decks, offer }] = await Promise.all([
+  const storeRead = readerStoreForPage(userId);
+  const [{ tiles, newestAsOf }, notices, hasFriend, { decks, offer }, alerts] = await Promise.all([
     // The reader's store's figures (store preference); Mana Pool when they chose none or the read fails.
-    readerStoreForPage(userId).then((store) => loadWishlistTiles(userId, store)),
+    storeRead.then((store) => loadWishlistTiles(userId, store)),
     loadCollectedNotices(userId),
     // A friends read that fails draws the meta line without `Your friends can see this list`, never a broken page. The
     // page is read per request (not a `cachePageForUser` page), so nothing stale can be kept.
@@ -37,6 +44,14 @@ export default async function CollectionWishlistPage({ searchParams }: { searchP
     // Cart on your wishlist: the deck names the split needs while the sync is on (call 3), or the one-time offer's
     // count while it is off (call 2). A failed read is reported there and draws the one grid with no offer.
     loadWishlistTabExtras(userId),
+    // Precon price alerts, in their own box above the cards. A failed read is reported and draws the tab without it.
+    preconPricesEnabled(env)
+      ? storeRead.then((store) => Promise.all([loadPreconAlerts(userId, store), pricePushOn(userId), store])).catch((error) => {
+        console.error("[wishlist] precon alerts unreadable", error);
+        captureServerError("wishlist.precon-alerts", error);
+        return null;
+      })
+      : null,
   ]);
   return (
     <>
@@ -60,6 +75,7 @@ export default async function CollectionWishlistPage({ searchParams }: { searchP
       newestAsOf={newestAsOf ? newestAsOf.toISOString() : null}
       decks={decks}
       offer={offer}
+      precons={alerts && alerts[0].length > 0 ? <StoreProvider store={alerts[2]}><WishlistPreconAlerts rows={alerts[0]} pushOn={alerts[1]} /></StoreProvider> : undefined}
     />
     </>
   );

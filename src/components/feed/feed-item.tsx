@@ -26,6 +26,8 @@ import { formatCents } from "../../lib/decks/price";
 import type { FeedView } from "../../lib/feed/home";
 import type { ProfileCommander } from "../../lib/social/commander";
 import { ComboGlyph } from "../cards/combo-glyph";
+import { DeckPlate } from "../decks/precons/deck-plate";
+import { dollars } from "../../lib/precons/price-view";
 import { comboSheetOpenOpts } from "../cards/card-detail-context";
 import { comboViewHref } from "../../lib/feed/combo-view-href";
 import { useCardDetailActionsIfAny } from "../cards/card-detail-provider";
@@ -80,6 +82,21 @@ export function feedText(item: FeedView): { title: string | PersonParts; line: R
       // Card of the week (Lore handoff H1): the card, the piece's title and hook, and Read the story.
       return { title: item.lore?.title ?? item.name ?? "", line: item.lore?.hook || null, press: c.press.lore };
     case "price-drop":
+      if (item.precon) {
+        return {
+          title: c.title.priceDrop(item.precon.name),
+          line: (
+            <>
+              <span className="font-mono text-[12px]">
+                {item.precon.fromCents !== null && <><s className="text-[color:var(--fg-faint)]">{formatCents(item.precon.fromCents)}</s>{" "}</>}
+                <span data-feed-drop className="text-[color:var(--success)]">{item.precon.fromCents !== null && "↓ "}{formatCents(item.precon.toCents)}</span>
+              </span>{" "}
+              {c.line.preconAlert(dollars(item.precon.alertCents), item.precon.quantity)}
+            </>
+          ),
+          press: item.store ? storeCopy.feedBuy(STORE_INFO[item.store]) : c.press.priceDrop,
+        };
+      }
       return {
         title: c.title.priceDrop(card),
         line: item.drop ? (
@@ -396,7 +413,8 @@ function Picture({ item, face, compact }: { item: FeedView; face: Pick<ProfileCo
   }
   const box = `relative z-[1] row-span-2 h-[64px] w-[46px] self-start ${rowMd(compact, "md:row-span-1 md:self-center", "md:max-[1179px]:row-span-1 md:max-[1179px]:self-center")}`;
   if (item.post) return <PostPicture item={item} box={box} />;
-  const art = (
+  // A precon with no commander shown yet: the plate, pressed as any picture is.
+  const art = item.precon && !item.card ? <DeckPlate className="h-full w-full" /> : (
     <>
       {/* A trade: the reader's first card fanned behind the friend's (friend trades handoff, the feed item). */}
       {item.trade?.yours[0]?.image ? (
