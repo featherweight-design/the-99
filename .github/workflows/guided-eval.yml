@@ -134,37 +134,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Run the eval set
+      - name: Run the strategy tests
         env:
           EVAL_DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
           DATABASE_URL: ${{ secrets.CATALOG_DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ARM: ${{ github.event.inputs.arm }}
+          SPEND: ${{ github.event.inputs.raise_bracket == 'true' && 'yes' || 'no' }}
           CASES: ${{ github.event.inputs.cases }}
-          REPEATS: ${{ github.event.inputs.repeats }}
-          RAISE_BRACKET: ${{ github.event.inputs.raise_bracket }}
-          ENGINE: ${{ github.event.inputs.engine }}
-          DRAFT_MODEL: ${{ github.event.inputs.draft_model }}
-          CRITIC_MODEL: ${{ github.event.inputs.critic_model }}
-          TRIM: ${{ github.event.inputs.trim }}
-          TRIM_POOL: ${{ github.event.inputs.trim_pool }}
-        run: |
-          mkdir -p eval-out
-          if [ -f docs/superpowers/eval/ledger-guided-v2.jsonl ]; then cp docs/superpowers/eval/ledger-guided-v2.jsonl eval-out/; fi
-          args=(--arm "$ARM" --out eval-out --repeats "$REPEATS" --ledger eval-out/ledger-guided-v2.jsonl)
-          if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
-          if [ "$RAISE_BRACKET" = "true" ]; then args+=(--raise-bracket); fi
-          if [ "$ENGINE" = "v2" ]; then args+=(--engine v2 --draft-model "$DRAFT_MODEL" --critic-model "$CRITIC_MODEL"); fi
-          if [ "$ENGINE" = "v2" ] && [ "$TRIM" = "true" ]; then args+=(--trim); if [ -n "$TRIM_POOL" ]; then args+=(--trim-pool "$TRIM_POOL"); fi; fi
-          before=$(wc -l < eval-out/ledger-guided-v2.jsonl 2>/dev/null || echo 0)
-          status=0
-          NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/run.mts "${args[@]}" || status=$?
-          # The run's ledger lines (spend only, no collection data), printed so they can be committed from the log.
-          echo "::group::ledger lines"; tail -n +"$((before + 1))" eval-out/ledger-guided-v2.jsonl 2>/dev/null || true; echo "::endgroup::"
-          exit "$status"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: guided-eval-${{ github.event.inputs.arm }}-${{ github.run_id }}
-          path: eval-out/
-          retention-days: 14
+          PRIOR_USD: ${{ github.event.inputs.trim_pool }}
+        run: NODE_OPTIONS=--require=./scripts/lib/no-next-cache.cjs pnpm exec tsx scripts/eval/guided/strategy-follow.mts
