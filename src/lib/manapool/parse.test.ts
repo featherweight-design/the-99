@@ -10,7 +10,55 @@ import { parseManapoolPayload } from "./parse";
 // id like "aaa" would make these tests pass for the wrong reason.
 const ID = "71dc8556-a658-40e1-8a93-6a62af208a28";
 
+// Verbatim from the live feed of 2027-01-01: a double-faced token, filed under both sides' ids and no single one.
+const DOUBLE_FACED = {
+  name: "Beast // Plant",
+  set_code: "TC18",
+  number: "13-17",
+  multiverse_id: null,
+  scryfall_id: null,
+  available_quantity: 50,
+  price_cents: 20,
+  price_cents_lp_plus: 21,
+  price_cents_nm: 23,
+  price_cents_foil: null,
+  price_cents_lp_plus_foil: null,
+  price_cents_nm_foil: null,
+  price_cents_etched: null,
+  price_cents_lp_plus_etched: null,
+  price_cents_nm_etched: null,
+  price_market: null,
+  price_market_foil: null,
+  url: "https://manapool.com/card/tc18/13-17/beast-plant",
+  card_id: "db561395-a8cd-542e-a5c8-6b96fb4be988",
+  scryfall_ids: [
+    "381854e2-7369-473e-a604-4dd7c010fc89",
+    "84fcc620-a467-47ce-bbbe-387bad7619ab"
+  ],
+  tcgplayer_product_id: 173769,
+  promo_types: [],
+  is_oversized: false
+};
+
 describe("parseManapoolPayload", () => {
+  it("files a double-faced token under its front side when scryfall_id is null", () => {
+    const feed = parseManapoolPayload({ meta: { as_of: "2027-01-01T23:32:48.462Z" }, data: [DOUBLE_FACED] });
+    expect(feed.rows).toHaveLength(1);
+    expect(feed.rows[0]).toMatchObject({
+      scryfallId: "381854e2-7369-473e-a604-4dd7c010fc89", priceCents: 20, productName: "Beast // Plant", productNumber: "13-17",
+    });
+    expect(feed.skippedNoId).toBe(0);
+  });
+
+  it("counts an entry that names no printing in either field", () => {
+    const feed = parseManapoolPayload({
+      meta: { as_of: "2027-01-01T23:32:48.462Z" },
+      data: [{ ...DOUBLE_FACED, scryfall_ids: [] }, { ...DOUBLE_FACED, scryfall_ids: undefined }, DOUBLE_FACED],
+    });
+    expect(feed.rows).toHaveLength(1);
+    expect(feed.skippedNoId).toBe(2);
+  });
+
   it("reads as_of from the payload, not the wall clock", () => {
     const feed = parseManapoolPayload(fixture);
     expect(feed.asOf.toISOString()).toBe("2026-08-29T15:32:41.270Z");

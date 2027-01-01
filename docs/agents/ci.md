@@ -72,8 +72,8 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 
 - **CI test selection** (`scripts/ci-select.mjs`, rules in `scripts/lib/ci-select.mjs`): a PR runs `vitest related` UNION a computed always-set (tests whose source mentions `node:fs`, `child_process`, `process.cwd()`, `import.meta.url` and the like). The FULL suite runs on lockfile/config/`ci.yml`/selector/dependency changes, an unreadable import graph, the `ci:full` label, the nightly 09:17 UTC schedule and a dispatch; a push to main selects like a PR. A test that reads the tree through a helper must itself mention it. `CI selector calibration` (dispatch-only) must be run after changing the rules.
 - `pnpm check:scryfall` validates Scryfall's bulk-data contract (index shape + first entry's required fields) without touching a database. It runs daily at 07:00 in `Upstream contract checks`, two hours ahead of the daily catalog refresh.
-- `pnpm check:manapool` validates ManaPool's price-feed contract (payload shape, a real parse, and
-  the `scryfall_id` duplication ratio) without touching a database, and runs daily in that same
+- `pnpm check:manapool` validates ManaPool's price-feed contract (payload shape, a real parse, the
+  share of entries with no usable Scryfall id, and the `scryfall_id` duplication ratio) without touching a database, and runs daily in that same
   workflow. `/prices/singles` is a documented endpoint of the Mana Pool Public API, but those docs
   warn v1 "is subject to change without notice", and the check runs ahead of the daily ingest so a
   shape change is known before that ingest fails on it.

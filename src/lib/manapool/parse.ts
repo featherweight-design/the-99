@@ -24,12 +24,14 @@ export type ManapoolFeed = {
   asOf: Date;
   rows: PriceRow[];
   collapsedDuplicates: number;
+  /** Entries skipped because neither `scryfall_id` nor `scryfall_ids` names a printing. The canary reads it. */
+  skippedNoId: number;
 };
 
 // A function, not a shared constant: a module-level object would hand every
 // unrecognised payload the same `rows` array and the same Date instance, so one
 // mutating caller would poison every other.
-const empty = (): ManapoolFeed => ({ asOf: new Date(0), rows: [], collapsedDuplicates: 0 });
+const empty = (): ManapoolFeed => ({ asOf: new Date(0), rows: [], collapsedDuplicates: 0, skippedNoId: 0 });
 
 // Number.isInteger, not Number.isFinite plus a round: every one of these fields
 // is a whole count — cents or copies — so a fractional value means the field
@@ -49,11 +51,23 @@ const strOrNull = (v: unknown): string | null =>
   typeof v === "string" && v.length > 0 ? v : null;
 
 /**
- * Chooses which of several entries sharing one `scryfall_id` survives.
+ * The Scryfall printing an entry is filed under.
+ *
+ * Since 2026-11-06 the feed sends `scryfall_id: null` on a double-faced token (`Beast // Plant`, `13-17`) and names
+ * both sides in `scryfall_ids`, front first. Before that, `scryfall_id` held the front side's id, so the first of the
+ * list keeps the same listing under the same token. Every other entry carries one id, in both fields.
+ */
+function printingId(e: Record<string, unknown>): string | null {
+  const id = strOrNull(e.scryfall_id) ?? (Array.isArray(e.scryfall_ids) ? strOrNull(e.scryfall_ids[0]) : null);
+  return id !== null && UUID_RE.test(id) ? id : null;
+}
+
+/**
+ * Chooses which of several entries sharing one printing id survives.
  *
  * The feed lists the same printing under different product forms — the single
  * card and a card-plus-token bundle, for instance — so an ingest that keys on
- * `scryfall_id` must pick one. Prefer an entry with a non-foil price, then the
+ * the printing must pick one. Prefer an entry with a non-foil price, then the
  * lowest of those, then the deepest stock. On the Adorned Pouncer pair this
  * selects the 34c single over the 55c bundle, which is the answer a "what does
  * this cost to buy" feature wants.
@@ -96,12 +110,13 @@ export function parseManapoolPayload(raw: unknown): ManapoolFeed {
 
   const byId = new Map<string, PriceRow>();
   let collapsedDuplicates = 0;
+  let skippedNoId = 0;
 
   for (const entry of payload.data) {
     if (typeof entry !== "object" || entry === null) continue;
     const e = entry as Record<string, unknown>;
-    const scryfallId = strOrNull(e.scryfall_id);
-    if (scryfallId === null || !UUID_RE.test(scryfallId)) continue;
+    const scryfallId = printingId(e);
+    if (scryfallId === null) { skippedNoId++; continue; }
     const availableQuantity = intOrNull(e.available_quantity);
     if (availableQuantity === null) continue;
 
@@ -127,5 +142,5 @@ export function parseManapoolPayload(raw: unknown): ManapoolFeed {
     byId.set(scryfallId, preferred(existing, row));
   }
 
-  return { asOf, rows: [...byId.values()], collapsedDuplicates };
+  return { asOf, rows: [...byId.values()], collapsedDuplicates, skippedNoId };
 }
