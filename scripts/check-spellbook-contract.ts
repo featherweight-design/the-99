@@ -6,9 +6,9 @@
  * Running this daily turns that into a same-day alert. Same reasoning as `check:scryfall` and
  * `check:manapool`, which it runs beside.
  *
- * Five assertions, and the last two are the ones that earn it: a count can stay healthy while
- * the CLASSIFICATION quietly changes meaning, and an added enum member would fail every
- * insert after the next upstream release rather than being noticed at ingest time.
+ * Four assertions, and the last is the one that earns it: a count can stay healthy while the
+ * CLASSIFICATION quietly changes meaning. The sweep goes through the ingest's own reader, so
+ * this check and the refresh cannot read one answer two ways.
  *
  * ON THE NAMED ANCHORS, and the tension with "never transcribe a list" (§4.1): that rule is
  * about data CONSUMED as data — a transcribed copy of a live list goes stale silently. These
@@ -17,10 +17,10 @@
  * check failing is the correct outcome rather than a false alarm.
  */
 
+import { liveSweepFetcher, sweepCardFlags } from "../src/lib/spellbook/sweep";
+
 const BULK_INDEX = "https://json.commanderspellbook.com/variants.json";
-const SWEEP = "https://backend.commanderspellbook.com/estimate-bracket";
-const SCHEMA = "https://backend.commanderspellbook.com/schema/?format=json";
-const USER_AGENT = "the-99/1.0 (deck analysis; contact hugh@featherweight.design)";
+const USER_AGENT = "the-99/1.0";
 
 /**
  * The file is rebuilt DAILY and this check runs daily, so two days tolerates exactly one
@@ -30,11 +30,8 @@ const USER_AGENT = "the-99/1.0 (deck analysis; contact hugh@featherweight.design
  */
 const MAX_AGE_DAYS = 2;
 
-/** The seven the `spellbook_variants` check constraint encodes. */
-const BRACKET_TAGS = ["R", "S", "P", "O", "C", "E", "B"];
-
 /** Every field `toVariantRows` projects. A missing one is a silently emptier ingest. */
-const REQUIRED_TOP_LEVEL = ["id", "bracketTag", "identity", "uses", "requires", "produces", "legalities"];
+const REQUIRED_TOP_LEVEL = ["id", "identity", "uses", "requires", "produces", "legalities"];
 
 /**
  * The four the reasoning modal draws: the key must be PRESENT and of the right TYPE.
@@ -168,64 +165,28 @@ async function main(): Promise<void> {
     if (failures.length === 0) console.log(`bulk entry: ok (\`${String(first.id)}\`)`);
   }
 
-  // 3 + 5 · the sweep's shape AND the named anchors, in one live call
+  // 3 + 4 · the sweep's shape AND the named anchors. The extra-turn anchors go in SEPARATE
+  // requests, because a batch holding just one is the ordinary case and the one upstream stays
+  // silent about unless the card is asked for in copies (`SWEEP_COPIES`).
+  const [firstTurn, ...otherTurns] = EXTRA_TURN_ANCHORS;
   try {
-    const res = await fetch(SWEEP, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
-      body: JSON.stringify({
-        main: [...MLD_ANCHORS, ...EXTRA_TURN_ANCHORS].map((card) => ({ card, quantity: 1 })),
-      }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = (await res.json()) as {
-      cards?: { card?: { name?: string }; [k: string]: unknown }[];
-    };
-    const entries = body.cards ?? [];
-    if (entries.length === 0) fail("sweep: returned no `cards`");
-    for (const flag of ["massLandDenial", "extraTurn", "gameChanger", "banned"]) {
-      if (entries.length > 0 && !(flag in entries[0])) fail(`sweep: entry missing \`${flag}\``);
+    for (const names of [[...MLD_ANCHORS, firstTurn], ...otherTurns.map((n) => [n])]) {
+      const { flags } = await sweepCardFlags(
+        names.map((name) => ({ oracleId: name, name, gameChanger: false })),
+        liveSweepFetcher(USER_AGENT),
+      );
+      for (const n of names) {
+        if (MLD_ANCHORS.includes(n) && !flags.get(n)?.massLandDenial) {
+          fail(`sweep: \`${n}\` no longer classifies as mass land denial`);
+        }
+        if (EXTRA_TURN_ANCHORS.includes(n) && !flags.get(n)?.extraTurn) {
+          fail(`sweep: \`${n}\` no longer classifies as an extra turn`);
+        }
+      }
     }
-    const by = new Map(entries.map((e) => [e.card?.name ?? "", e]));
-    for (const n of MLD_ANCHORS) {
-      if (by.get(n)?.massLandDenial !== true) fail(`sweep: \`${n}\` no longer classifies as mass land denial`);
-    }
-    for (const n of EXTRA_TURN_ANCHORS) {
-      if (by.get(n)?.extraTurn !== true) fail(`sweep: \`${n}\` no longer classifies as an extra turn`);
-    }
-    console.log(`sweep: ok (${entries.length} entries, ${MLD_ANCHORS.length + EXTRA_TURN_ANCHORS.length} anchors asserted)`);
+    console.log(`sweep: answered (${MLD_ANCHORS.length + EXTRA_TURN_ANCHORS.length} anchors asserted)`);
   } catch (err) {
     fail(`sweep: ${err instanceof Error ? err.message : String(err)}`);
-  }
-
-  // 4 · the bracket-tag vocabulary still has exactly seven members.
-  //
-  // The consequence is a SILENT DROP, not a failed insert — `toVariantRows` refuses any tag
-  // outside the seven and returns `unknown-bracket-tag`, so an added or renamed tag upstream
-  // makes the ingest quietly discard every variant carrying it and exit 0. That is worse than
-  // a red insert and is why this assertion is worth a daily request.
-  try {
-    const res = await fetch(SCHEMA, { headers: { "User-Agent": USER_AGENT } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const schema = (await res.json()) as {
-      components?: { schemas?: Record<string, { enum?: string[] }> };
-    };
-    const live = schema.components?.schemas?.BracketTagEnum?.enum;
-    if (!Array.isArray(live)) fail("schema: no `BracketTagEnum.enum`");
-    else {
-      const added = live.filter((t) => !BRACKET_TAGS.includes(t));
-      const gone = BRACKET_TAGS.filter((t) => !live.includes(t));
-      // An ADDED tag is the sharp one, and the failure is SILENT rather than loud:
-      // `toVariantRows` refuses any tag outside the seven and counts it as a dropped record,
-      // so no insert ever reaches the constraint. The ingest publishes a table missing every
-      // variant carrying the new tag, and exits 0. This assertion is the only thing that says
-      // so. (Third copy of this claim — the other two were corrected and this one was not.)
-      if (added.length > 0) fail(`schema: BracketTagEnum gained ${added.join(", ")} — the ingest will silently DROP every variant carrying it`);
-      if (gone.length > 0) fail(`schema: BracketTagEnum lost ${gone.join(", ")}`);
-      if (added.length === 0 && gone.length === 0) console.log(`schema: ok (${live.length} bracket tags)`);
-    }
-  } catch (err) {
-    fail(`schema: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   if (failures.length > 0) {

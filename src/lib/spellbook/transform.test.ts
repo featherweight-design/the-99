@@ -23,7 +23,6 @@ describe("toVariantRows", () => {
     if (out.kind !== "row") return;
     expect(out.variant).toEqual({
       variantId: "4067-8192",
-      bracketTag: expect.stringMatching(/^[RSPOCEB]$/),
       cardCount: 2,
       identity: expect.any(String),
       popularity: expect.any(Number),
@@ -113,9 +112,16 @@ describe("toVariantRows", () => {
     expect(out).toEqual({ kind: "drop", reason: "no-uses" });
   });
 
-  it("drops a variant whose bracketTag is outside the seven the check constraint allows", () => {
-    const out = toVariantRows({ ...byId("4067-8192"), bracketTag: "Z" }, ALL_KNOWN);
-    expect(out).toEqual({ kind: "drop", reason: "unknown-bracket-tag" });
+  // Spellbook 8.1.0 dropped `bracketTag` for a numeric `bracket`. Neither is read, so a combo is
+  // never lost over upstream's bracket opinion, whatever shape it takes next.
+  it("keeps a variant whichever way upstream states its bracket", () => {
+    const rest: Raw = { ...byId("4067-8192") };
+    delete rest.bracketTag;
+    const before = toVariantRows(byId("4067-8192"), ALL_KNOWN);
+    expect(before.kind).toBe("row");
+    for (const bracket of [4, null, "Z", undefined]) {
+      expect(toVariantRows({ ...rest, bracket }, ALL_KNOWN)).toEqual(before);
+    }
   });
 
   // popularity is nullable upstream and the spec names a real record carrying null.
@@ -145,7 +151,7 @@ describe("toVariantRows — the reasoning modal's fields", () => {
   const KNOWN = new Set([ORACLE, "b0a54050-3493-4ff6-8eca-e43b92c1f3d3"]);
   const base = (extra: Record<string, unknown>): Record<string, unknown> => ({
     id: "1-2",
-    bracketTag: "E",
+    bracket: 4,
     identity: "R",
     legalities: { commander: true },
     uses: [{ card: { oracleId: ORACLE } }, { card: { oracleId: "b0a54050-3493-4ff6-8eca-e43b92c1f3d3" } }],
@@ -214,7 +220,7 @@ describe("toVariantRows — a non-integer mana value", () => {
     const ORACLE = "66d41377-626d-4ae6-ba86-17bf0c8b3362";
     const OTHER = "b0a54050-3493-4ff6-8eca-e43b92c1f3d3";
     const out = toVariantRows({
-      id: "1-2", bracketTag: "E", identity: "R",
+      id: "1-2", bracket: 4, identity: "R",
       legalities: { commander: true },
       uses: [{ card: { oracleId: ORACLE } }, { card: { oracleId: OTHER } }],
       produces: [{ feature: { name: "Infinite mana" } }],

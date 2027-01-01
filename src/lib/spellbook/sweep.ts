@@ -9,91 +9,116 @@
  * about a minute — inside the documented 80 req/min, and only if the requests are SEQUENTIAL.
  * A `Promise.all` over 54 would not be.
  *
- * VERIFIED LIVE 2026-09-20, and one finding changed the design:
+ * THE ANSWER SINCE SPELLBOOK 8.1.0 (2026-12-31) IS A LIST OF REASONS, not an entry per card:
+ * `{ bracket, verdicts, reasons: [{ rule, cards, variants, … }] }`, where `cards` holds the NAMES
+ * that trigger the rule. Three consequences:
  *
- *   **The response carries `cards[].card.oracleId`, and it is Scryfall's oracle id.** Checked
- *   against this catalog for Armageddon, Lightning Bolt, Rhystic Study and Time Warp — all
- *   four matched exactly. The plan (R5) specified keying responses back through
- *   `buildNameIndex`, the way the EDHREC ingest must, because EDHREC answers in names. This
- *   upstream answers in ids, so that whole step is unnecessary — and removing it removes the
- *   failure class it existed to manage: front-face spellings, `Front // Back`, and the
- *   ambiguity when one name resolves to two cards. Ids are matched against the catalog and
- *   an unknown one is dropped and counted, which is the same coverage discipline by a
- *   shorter route.
+ *   **Names, so they are matched back through the catalog's own names**, full name first and then
+ *   the front face. One that matches nothing is dropped and counted.
  *
- *   **A card upstream does not index is simply ABSENT from the response.** Asking for five
- *   cards returned four: `Back to Basics` was not among them. That is the coverage
- *   figure arriving as a missing entry rather than a null flag — and it is exactly the card
- *   the spec names as the one the oracle rule catches and the sweep does not. The union of
- *   the two sources is not a hedge; it is load-bearing, and this is the live proof.
+ *   **Some rules speak only above a count.** `extra_turn_cards` stays silent for a single
+ *   extra-turn card, and the Game Changer rules split by how many there are. Upstream counts
+ *   COPIES, so every card is asked about at `SWEEP_COPIES`, which puts one card over every bar.
+ *
+ *   **A card upstream does not index is indistinguishable from one it cleared**: neither is named.
+ *   `Back to Basics` was the live case, caught by the oracle rule and not by the sweep. The union
+ *   of the two sources is not a hedge; it is load-bearing.
  */
 
 export type SweptFlags = { massLandDenial: boolean; extraTurn: boolean; gameChanger: boolean };
 
 export type SweepResult = {
-  /** Keyed by oracle id, for cards upstream both knew and this catalog holds. */
+  /** Keyed by oracle id, for the cards some rule named. A card absent here was named by none. */
   flags: Map<string, SweptFlags>;
   batches: number;
-  /** Entries returned whose oracle id this catalog does not hold. */
+  /** Distinct names returned that this catalog does not hold. */
   unresolved: number;
-  /** Entries returned and matched. `resolved / returned` is the share the floor guards. */
+  /** Cards named and matched. `resolved / (resolved + unresolved)` is the share the floor guards. */
   resolved: number;
-  /** Cards asked about that came back in no response at all — upstream does not index them. */
-  notIndexed: number;
-  /** Cards where upstream's `gameChanger` disagrees with `cards.game_changer`. Logged only. */
+  /** Cards where upstream's Game Changers disagree with `cards.game_changer`. Logged only. */
   gameChangerDisagreements: string[];
 };
 
+/** Upstream refuses a longer list (`MAX_DECKLIST_LINES`). */
 export const SWEEP_BATCH_SIZE = 600;
 
-type Entry = {
-  card?: { oracleId?: unknown; name?: unknown };
-  massLandDenial?: unknown;
-  extraTurn?: unknown;
-  gameChanger?: unknown;
+/**
+ * Copies of each card asked about. Seven is upstream's highest per-count bar
+ * (`too_many_game_changers`), so one card alone clears every one of them.
+ */
+export const SWEEP_COPIES = 7;
+
+/**
+ * Which flag each rule sets. The `unlikely_*` pair is upstream's planeswalkers, whose effect is an
+ * ultimate; before 8.1.0 the per-card flags included them, so they still count.
+ */
+const RULE_FLAGS: Record<string, keyof SweptFlags> = {
+  mass_land_denial: "massLandDenial",
+  unlikely_mass_land_denial: "massLandDenial",
+  extra_turn_cards: "extraTurn",
+  unlikely_extra_turns: "extraTurn",
+  too_many_game_changers: "gameChanger",
 };
 
-export type SweepFetcher = (names: string[]) => Promise<{ cards?: Entry[] }>;
+export type SweepResponse = { reasons?: { rule?: unknown; cards?: unknown }[] };
+
+export type SweepFetcher = (names: string[]) => Promise<SweepResponse>;
 
 export type SweepCard = { oracleId: string; name: string; gameChanger: boolean };
+
+const SWEEP_URL = "https://backend.commanderspellbook.com/estimate-bracket";
+
+/** Asks upstream about one batch. The ingest and `check:spellbook` share it, so the daily check covers the ingest's own request. */
+export function liveSweepFetcher(userAgent: string): SweepFetcher {
+  return async (names) => {
+    const res = await fetch(SWEEP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": userAgent },
+      body: JSON.stringify({ main: names.map((card) => ({ card, quantity: SWEEP_COPIES })) }),
+    });
+    if (!res.ok) throw new Error(`estimate-bracket ${res.status}`);
+    return (await res.json()) as SweepResponse;
+  };
+}
 
 /**
  * Sweeps every card in `cards`, in batches, sequentially.
  *
  * A failed batch THROWS rather than returning partial flags: the publish that consumes this
  * clears the table first, and `card_bracket_flags` defaults to false, so a partial sweep
- * would silently un-flag every card the missing batches covered.
+ * would silently un-flag every card the missing batches covered. A batch answered without
+ * `reasons` throws for the same reason: it is a changed contract, not a batch with no flags.
  */
 export async function sweepCardFlags(
   cards: readonly SweepCard[],
   fetcher: SweepFetcher,
 ): Promise<SweepResult> {
-  const known = new Map(cards.map((c) => [c.oracleId, c]));
+  const byName = new Map(cards.map((c) => [c.name.toLowerCase(), c]));
+  for (const c of cards) {
+    const front = c.name.split(" // ")[0].toLowerCase();
+    if (!byName.has(front)) byName.set(front, c);
+  }
   const flags = new Map<string, SweptFlags>();
-  const gameChangerDisagreements: string[] = [];
+  const strangers = new Set<string>();
   let batches = 0;
-  let unresolved = 0;
 
   for (let i = 0; i < cards.length; i += SWEEP_BATCH_SIZE) {
-    const slice = cards.slice(i, i + SWEEP_BATCH_SIZE);
-    const res = await fetcher(slice.map((c) => c.name));
+    const res = await fetcher(cards.slice(i, i + SWEEP_BATCH_SIZE).map((c) => c.name));
     batches++;
-
-    for (const e of res.cards ?? []) {
-      const oracleId = e?.card?.oracleId;
-      if (typeof oracleId !== "string" || !known.has(oracleId)) {
-        unresolved++;
-        continue;
-      }
-      flags.set(oracleId, {
-        massLandDenial: e.massLandDenial === true,
-        extraTurn: e.extraTurn === true,
-        gameChanger: e.gameChanger === true,
-      });
-      // Scryfall is authoritative for Game Changers (§4.1), so a disagreement is LOGGED and
-      // never written. It is a free cross-check on two independent copies of one WotC list.
-      if ((e.gameChanger === true) !== known.get(oracleId)!.gameChanger) {
-        gameChangerDisagreements.push(known.get(oracleId)!.name);
+    if (!Array.isArray(res.reasons)) {
+      throw new Error("estimate-bracket answered without `reasons`: its contract changed");
+    }
+    for (const reason of res.reasons) {
+      const flag = typeof reason?.rule === "string" ? RULE_FLAGS[reason.rule] : undefined;
+      if (!flag || !Array.isArray(reason.cards)) continue;
+      for (const name of reason.cards) {
+        const card = typeof name === "string" ? byName.get(name.toLowerCase()) : undefined;
+        if (!card) {
+          strangers.add(String(name));
+          continue;
+        }
+        const held = flags.get(card.oracleId) ?? { massLandDenial: false, extraTurn: false, gameChanger: false };
+        flags.set(card.oracleId, { ...held, [flag]: true });
       }
     }
   }
@@ -101,10 +126,13 @@ export async function sweepCardFlags(
   return {
     flags,
     batches,
-    unresolved,
+    unresolved: strangers.size,
     resolved: flags.size,
-    notIndexed: cards.length - flags.size - unresolved,
-    gameChangerDisagreements,
+    // Scryfall is authoritative for Game Changers (§4.1), so a disagreement is LOGGED and
+    // never written. It is a free cross-check on two independent copies of one WotC list.
+    gameChangerDisagreements: cards
+      .filter((c) => (flags.get(c.oracleId)?.gameChanger ?? false) !== c.gameChanger)
+      .map((c) => c.name),
   };
 }
 

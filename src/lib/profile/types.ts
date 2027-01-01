@@ -51,7 +51,7 @@ export type ComboRef = {
   /** The `uses` — two, for everything the slot counts. */
   cards: CardRef[];
   produces: string[];
-  /** Spellbook's opinion about which table a combo suits. Reported, NEVER a rule. */
+  /** Spellbook's opinion about which table a combo suits, NEVER a rule. Empty since Spellbook 8.1.0 dropped it. */
   bracketTag: string;
   /** At least one piece sits in the command zone. */
   usesCommander: boolean;

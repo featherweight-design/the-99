@@ -9,7 +9,7 @@ import { GAME_ENDING_FEATURES, INFINITE_TURN_FEATURES } from "./produces-kinds.g
  * game-ending.
  *
  * **`bracketTag` is deliberately not consulted here — this function takes no such argument.**
- * Every variant carries one and the vocabulary echoes WotC's bracket names, which is what
+ * Every variant carried one until Spellbook 8.1.0 (2026-12-31), and the vocabulary echoes WotC's bracket names, which is what
  * makes it look like the answer. It is Spellbook's judgement about which table a combo suits,
  * not whether the combo is infinite, and the two disagree freely. The bulk's own first record
  * — Gilder Bairn + Agatha's Soul Cauldron + Bloom Tender, producing "Infinite mana of colors

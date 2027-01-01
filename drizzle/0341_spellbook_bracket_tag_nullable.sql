@@ -1,0 +1,1 @@
+ALTER TABLE "spellbook_variants" ALTER COLUMN "bracket_tag" DROP NOT NULL;
