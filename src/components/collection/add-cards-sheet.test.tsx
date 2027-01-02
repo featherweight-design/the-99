@@ -184,6 +184,8 @@ describe("AddCardsSheet (add)", () => {
     await find("sol ring", [card()]);
     await pickFirst();
     await screen.findAllByRole("radio");
+    // The picker draws before its effects run, the Escape listener that knows of it among them: an empty act flushes them.
+    await act(async () => {});
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await waitFor(() => expect(screen.queryAllByRole("radio")).toHaveLength(0));
     expect(screen.getByRole("dialog")).toBeInTheDocument();

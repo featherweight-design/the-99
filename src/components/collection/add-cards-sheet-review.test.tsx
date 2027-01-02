@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { PrintingChoice } from "../../lib/collection/catalog-read";
 import { collectionEditCopy } from "../../lib/copy/collection-edit";
 import { AddCardsSheet } from "./add-cards-sheet";
@@ -275,6 +275,10 @@ describe("AddCardsSheet: the scan review (card-scan PR 4)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sol Ring", expanded: false }));
     fireEvent.click(screen.getByRole("button", { name: copy.save(1) }));
     await screen.findByText(copy.savedTitle(1));
+    // The receipt is in the document before its effects run, and the Escape listener that closes it is one of them: until
+    // then the listener is the saving sheet's, which refuses to close. An empty act flushes them, as a reader's press would
+    // find them.
+    await act(async () => {});
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
