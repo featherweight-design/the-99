@@ -33,6 +33,7 @@ export function skippablePath(path) {
  * @returns {{ build: boolean, reason: string }}
  */
 export function decide({ projectId, env, ref, changed }) {
+  if (ref?.startsWith("test/build-cache-")) return { build: projectId !== STAGING_PROJECT_ID, reason: "build cache timing test" };
   // Previews are never used on either project. An unstated environment builds (the bias above).
   if (env && env !== "production") return { build: false, reason: `only production deploys build (env ${env})` };
   if (projectId === STAGING_PROJECT_ID && ref && ref !== STAGING_BRANCH) {

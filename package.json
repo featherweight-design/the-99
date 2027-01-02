@@ -10,7 +10,7 @@
     "predev": "tsx scripts/copy-editor-rows.mts",
     "dev": "next dev",
     "build": "tsx scripts/copy-editor-rows.mts && node scripts/list-code-keys.mjs && NODE_OPTIONS=--max-old-space-size=6144 next build",
-    "vercel-build": "tsx scripts/vercel-migrate.ts && tsx scripts/copy-editor-rows.mts && node scripts/list-code-keys.mjs && NODE_OPTIONS=--max-old-space-size=6144 next build",
+    "vercel-build": "export DATABASE_URL=postgres://stub:stub@localhost/stub; echo CACHE-BEFORE; du -sm .next/cache/* node_modules; rm -rf .next/cache/turbopack; tsx scripts/vercel-migrate.ts && tsx scripts/copy-editor-rows.mts && node scripts/list-code-keys.mjs && NODE_OPTIONS=--max-old-space-size=6144 next build && echo CACHE-AFTER && du -sm .next/cache/* node_modules .next",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run --passWithNoTests",
