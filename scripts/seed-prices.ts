@@ -30,7 +30,7 @@ withCatalogIngestLock(process.env.DATABASE_URL!, () => seedPrices())
     console.log(
       `Priced ${r.upserted} printings and ${r.tokenUpserted} token printings as of ${r.asOf.toISOString()}; ` +
       `collapsed ${r.collapsedDuplicates} surplus duplicate rows, ` +
-      `skipped ${r.skippedOrphan} priced for printings not in our catalog.`,
+      `skipped ${r.skippedOrphan} priced for printings not in our catalog and ${r.skippedNoId} listings with no usable card id.`,
     );
     console.log(describeHistory(r.history));
     // After the lock is released, like the drops: the prices have committed, and a failure here is logged, not fatal.

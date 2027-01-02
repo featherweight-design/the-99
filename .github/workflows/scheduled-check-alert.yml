@@ -1,0 +1,116 @@
+name: Scheduled check alert
+
+# Says so when a scheduled workflow fails. The daily `Upstream contract checks` was red on all 56 runs from 2026-11-06 to
+# 2027-01-01 and nobody was told: GitHub's own mail about a failed scheduled run never arrived.
+#
+# Each failing workflow gets ONE issue, labelled `check-failing` and assigned to the owner, because GitHub emails an assignee.
+# Later failures update that issue with no new mail; the next run that passes closes it. The run then goes RED while any such
+# issue lacks the label `check-seen`, which means somebody has looked into it. That is on purpose: a Better Stack monitor reads
+# this workflow's public badge and sends a push and an email, a second way out that needs neither GitHub's mail nor a secret.
+# docs/agents/ops.md, "Scheduled check alert".
+on:
+  workflow_run:
+    # Every workflow with a `schedule` or chained by `workflow_run` (scheduled-check-alert.test.mts holds the list to that).
+    workflows:
+      - Card labels
+      - Catalog refresh
+      - CI
+      - Clock-shifted tests
+      - Combo refresh
+      - Commander index
+      - Daily cost check
+      - Precon overviews
+      - Rulings
+      - Scan index
+      - Sealed prices
+      - Sentry check
+      - Staging sync
+      - Stand-ins read
+      - Synthetic probe
+      - Tuning contract check
+      - Upstream contract checks
+      - Weekly AI model check
+      - Weekly cost check
+    types: [completed]
+    branches: [main]
+  # Labelling or closing an issue by hand settles the badge at once.
+  issues:
+    types: [labeled, unlabeled, closed, reopened]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+# One at a time, in order, so two failures cannot both open an issue.
+concurrency:
+  group: scheduled-check-alert
+  queue: max
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Open, update or close the workflow's issue
+        # A pull request's or a push's CI run is its author's to see, and a fork's branch can also be called main.
+        if: >-
+          github.event_name == 'workflow_run' &&
+          contains(fromJSON('["schedule","workflow_run","workflow_dispatch"]'), github.event.workflow_run.event) &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        env:
+          NAME: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_AT: ${{ github.event.workflow_run.run_started_at }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          # Three tries, so one bad answer from GitHub does not lose the alert. An error's body never reaches the caller.
+          ask() {
+            local out n
+            for n in 1 2 3; do
+              if out=$(gh api "$@"); then printf '%s\n' "$out"; return 0; fi
+              sleep "${RETRY_WAIT:-10}"
+            done
+            return 1
+          }
+          # A job past its time limit ends as `cancelled`, so that counts as a failure. A skipped run says nothing.
+          case "$CONCLUSION" in
+            success) failed="" ;;
+            failure|timed_out|startup_failure|cancelled) failed=1 ;;
+            *) exit 0 ;;
+          esac
+          # The workflow is found by a marker in the body, so the issue's title can be edited.
+          marker="<!-- scheduled-check: $NAME -->"
+          open=$(ask "$api/issues?labels=check-failing&state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            | MARKER="$marker" jq -r '[.[] | select((.body // "") | contains(env.MARKER)) | .number][0] // empty')
+
+          if [ -z "$failed" ]; then
+            [ -n "$open" ] || exit 0
+            ask -X POST "$api/issues/$open/comments" -f body="$NAME passes again: $RUN_URL" > /dev/null
+            ask -X PATCH "$api/issues/$open" -f state=closed > /dev/null
+            exit 0
+          fi
+
+          latest="Latest failure: [$RUN_AT]($RUN_URL)"
+          if [ -n "$open" ]; then
+            # One line that moves, not one per failure: an hourly check would outgrow the issue.
+            body=$(ask "$api/issues/$open" --jq '.body // ""' | tr -d '\r' | sed '/^Latest failure: /d')
+            ask -X PATCH "$api/issues/$open" -f body="$body"$'\n'"$latest" > /dev/null
+            exit 0
+          fi
+          # Posting labels[] does not create a missing label, so make them first (422 when they exist: fine).
+          gh api -X POST "$api/labels" -f name=check-failing -f color=B60205 -f description="A scheduled workflow is failing" > /dev/null 2>&1 || true
+          gh api -X POST "$api/labels" -f name=check-seen -f color=FBCA04 -f description="Somebody has looked into this failing check" > /dev/null 2>&1 || true
+          ask -X POST "$api/issues" -f title="Scheduled check failing: $NAME" -f "labels[]=check-failing" -f "assignees[]=HartiganHM" \
+            -f body="$marker"$'\n'"The scheduled workflow \"$NAME\" failed. This issue closes itself when it passes."$'\n\n'"First failure: [$RUN_AT]($RUN_URL)"$'\n'"$latest" > /dev/null
+
+      - name: Red while a failing check has not been looked into
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          unseen=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=check-failing&state=open&per_page=100" \
+            --jq '.[] | select(any(.labels[]; .name == "check-seen") | not) | "#\(.number) \(.title)"')
+          [ -z "$unseen" ] || { printf 'Not looked into yet:\n%s\n' "$unseen"; exit 1; }

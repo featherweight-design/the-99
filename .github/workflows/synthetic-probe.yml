@@ -2,7 +2,7 @@ name: Synthetic probe
 
 # Hourly: can a stranger still reach the front door? Loads the signed-out landing, the sign-in page and a join page of
 # production in a real browser (`scripts/synthetic-probe.mjs`). READ-ONLY: it never presses Send code, signs in as no one, writes
-# nothing and sends no mail. A failure turns the run red (GitHub emails whoever last edited the cron line) and, when the
+# nothing and sends no mail. A failure turns the run red (`Scheduled check alert` reports it) and, when the
 # repository secret SENTRY_DSN is set, sends one Sentry error naming the failed steps.
 #
 # Optional repository variable SYNTHETIC_JOIN_CODE: a live six-character flyer code, so the join step fills the email field of a

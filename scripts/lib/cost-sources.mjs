@@ -90,6 +90,29 @@ export function summariseCharges(rows) {
   };
 }
 
+/**
+ * Charge rows to one total per COMPLETE billing day, oldest first. A day runs 24 hours from its rows' ChargePeriodStart
+ * (midnight Pacific). Throws when no day ended in the last two days, so a stalled bill never reads as a cheap one.
+ */
+export function completeDays(rows, now) {
+  const byStart = new Map();
+  for (const r of rows) {
+    const start = Date.parse(r.ChargePeriodStart);
+    if (!Number.isFinite(start)) throw new Error(`a ${r.ServiceName ?? "charge"} row has no readable start time`);
+    byStart.set(start, [...(byStart.get(start) ?? []), r]);
+  }
+  const ended = [...byStart].filter(([start]) => start + 86_400_000 <= now.getTime()).sort(([a], [b]) => a - b);
+  if (ended.length === 0 || ended.at(-1)[0] + 3 * 86_400_000 < now.getTime()) throw new Error("the billing API has no complete day from the last two days");
+  return ended.map(([start, day]) => {
+    const names = [...new Set(day.filter((r) => r.ConsumedUnit).map((r) => r.ServiceName))];
+    return {
+      day: new Date(start).toISOString().slice(0, 10),
+      costUsd: summariseCharges(day).costUsd,
+      services: names.map((name) => ({ name, costUsd: sum(day, name, "EffectiveCost") })).sort((a, b) => b.costUsd - a.costUsd),
+    };
+  });
+}
+
 /** Splits charge rows into the week before `weekStart` and the week from it, by each row's own start. */
 export function splitWeeks(rows, weekStart) {
   // A row with no readable start would match neither week and silently drop out; fail the read instead.

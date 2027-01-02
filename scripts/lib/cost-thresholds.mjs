@@ -4,6 +4,8 @@
 
 export const THRESHOLDS = {
   vercelWeekUsd: 30,
+  // One billing day, for the daily check. Ordinary days ran $1 to $7 in December 2026; the crawler's two were $15.49 and $10.92.
+  vercelDayUsd: 10,
   vercelGrowth: { factor: 1.5, minUsd: 8 },
   buildGrowth: { factor: 1.5, minMinutes: 1500 },
   neonWeekCuHours: 200,
