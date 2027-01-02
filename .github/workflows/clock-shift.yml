@@ -13,9 +13,8 @@
 # reaches it; the main push catches a test that was written today and is already
 # rotten, before it has a week to be forgotten about.
 #
-# A red run here EMAILS THE REPOSITORY OWNER, which GitHub does for a failed
-# scheduled workflow by default. That is the whole notification design, deliberately
-# -- a bespoke alert would be another thing to maintain and to trust.
+# A red nightly run is reported by `Scheduled check alert` (docs/agents/ops.md).
+# GitHub's own mail about a failed scheduled run was the design until 2027-01, and it never arrived.
 #
 # The shift-applied self-test (`scripts/clock-shift.test.mts`) stays in the normal
 # suite, where it costs one test unshifted. It is what makes a green here mean

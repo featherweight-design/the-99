@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchBranches, fetchDeployments, neonWeek, parsePrevious, splitWeeks, summariseCharges, summariseNeon } from "./cost-sources.mjs";
+import { completeDays, fetchBranches, fetchDeployments, neonWeek, parsePrevious, splitWeeks, summariseCharges, summariseNeon } from "./cost-sources.mjs";
 import { evaluate, THRESHOLDS } from "./cost-thresholds.mjs";
 import { renderReport } from "./cost-report.mjs";
 
@@ -47,6 +47,23 @@ describe("splitWeeks", () => {
     const cut = new Date("2026-10-16T00:00:00Z");
     const { thisWeek, lastWeek } = splitWeeks([row("Build CPU Minutes", 10, 1, "2026-10-17"), row("Build CPU Minutes", 4, 1, "2026-10-10")], cut);
     expect([thisWeek.buildMinutes, lastWeek.buildMinutes]).toEqual([10, 4]);
+  });
+});
+
+describe("completeDays", () => {
+  const now = new Date("2026-12-25T14:53:00Z");
+  const rows = [
+    row("Build CPU Minutes", 1, 3, "2026-12-23"), row("Runtime Cache Writes", 1, 12.49, "2026-12-23"), row("Pro", 1, 0.65, "2026-12-23", null),
+    row("Build CPU Minutes", 1, 5, "2026-12-24"), row("Build CPU Minutes", 1, 2, "2026-12-25"),
+  ];
+  it("totals each day that has ended, without the plan seat or the day still running", () => {
+    const days = completeDays(rows, now);
+    expect(days.map((d) => [d.day, Number(d.costUsd.toFixed(2))])).toEqual([["2026-12-23", 15.49], ["2026-12-24", 5]]);
+    expect(days[0].services[0].name).toBe("Runtime Cache Writes");
+  });
+  it("throws rather than reading a stalled bill, or a row with no start time, as a cheap day", () => {
+    expect(() => completeDays(rows.slice(0, 3), new Date("2026-12-28T14:53:00Z"))).toThrow(/no complete day/);
+    expect(() => completeDays([{ ...rows[0], ChargePeriodStart: "x" }], now)).toThrow(/start time/);
   });
 });
 
@@ -189,8 +206,7 @@ describe("the check is read-only", () => {
     expect(src).not.toMatch(/\b(POST|PUT|PATCH|DELETE)\b/);
   });
   it("the script reaches the network only through those helpers", () => {
-    const src = read("scripts/cost-check.mjs");
-    expect(src).not.toMatch(/\bfetch\(|https?:\/\//);
+    for (const file of ["scripts/cost-check.mjs", "scripts/cost-day-check.mjs"]) expect(read(file)).not.toMatch(/\bfetch\(|https?:\/\//);
   });
 });
 

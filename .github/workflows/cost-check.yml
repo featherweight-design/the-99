@@ -2,8 +2,8 @@ name: Weekly cost check
 
 # READ-ONLY. Reads Vercel billing and Neon consumption (GET requests only, `scripts/cost-check.mjs`), compares
 # this week with last, writes the job summary and goes RED past a threshold (`scripts/lib/cost-thresholds.mjs`).
-# A red run also opens, or comments on, a GitHub issue labelled `cost`, because a failed scheduled run emails only
-# whoever last edited the cron line. Hugh may prefer the email alone; delete the "Open an issue" step to switch.
+# A red run also opens, or comments on, a GitHub issue labelled `cost`, with the report in it. `Scheduled check alert`
+# updates that issue and closes it when this check passes.
 #
 # DORMANT until the repository variable COST_CHECK_ENABLED is 'true', which Hugh sets after he has created the two
 # secrets himself (boards/hugh-todos.md has the steps): VERCEL_USAGE_TOKEN and NEON_API_KEY_READONLY. Neither
@@ -68,14 +68,16 @@ jobs:
         # !cancelled(), not the implicit success(): a failed snapshot upload must not suppress the alert.
         if: ${{ !cancelled() && steps.check.outcome == 'failure' }}
         run: |
-          { cat out/report.md 2>/dev/null || echo "The cost check failed before it wrote a report."; echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > out/body.md
+          # The marker and the label `check-failing` make this the one issue scheduled-check-alert.yml updates, and closes on a pass.
+          { echo "<!-- scheduled-check: Weekly cost check -->"; cat out/report.md 2>/dev/null || echo "The cost check failed before it wrote a report."; echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > out/body.md
           # Posting labels[] does not create a missing label, so make it first (422 when it exists: fine).
           gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name=cost -f color=B60205 -f description="Weekly cost check went red" > /dev/null 2>&1 || true
+          gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name=check-failing -f color=B60205 -f description="A scheduled workflow is failing" > /dev/null 2>&1 || true
           open=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=cost&state=open" -q '.[0].number // empty')
           if [ -n "$open" ]; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$open/comments" -F body=@out/body.md > /dev/null
           else
-            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="Cost check red $(date -u +%F)" -f "labels[]=cost" -F body=@out/body.md > /dev/null
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="Cost check red $(date -u +%F)" -f "labels[]=cost" -f "labels[]=check-failing" -f "assignees[]=HartiganHM" -F body=@out/body.md > /dev/null
           fi
       - name: Fail the run when a rule fired
         if: ${{ !cancelled() && steps.check.outcome == 'failure' }}

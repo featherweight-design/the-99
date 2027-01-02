@@ -19,6 +19,8 @@ export type SeedPricesResult = {
   tokenRefusal: string | null;
   skippedOrphan: number;
   collapsedDuplicates: number;
+  /** Feed listings with no usable Scryfall id, so no price was read from them. */
+  skippedNoId: number;
   asOf: Date;
   /** The day's `price_history` rows, or null when the table does not exist here yet. */
   history: PriceHistoryResult | null;
@@ -184,6 +186,7 @@ export async function seedPrices(): Promise<SeedPricesResult> {
   return {
     upserted, tokenUpserted, tokenRefusal, skippedOrphan,
     collapsedDuplicates: feed.collapsedDuplicates,
+    skippedNoId: feed.skippedNoId,
     asOf: feed.asOf,
     history,
   };

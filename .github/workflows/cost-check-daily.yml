@@ -1,0 +1,31 @@
+name: Daily cost check
+
+# READ-ONLY. Goes red when one of the last two complete billing days on Vercel cost more than `vercelDayUsd`
+# (`scripts/lib/cost-thresholds.mjs`). 2026-12-23 cost $15.49 and the weekly check only said so five days later.
+# It opens no issue itself: `Scheduled check alert` does, and closes it. Its own workflow, not a second schedule on the
+# weekly one, so a quiet day cannot close the issue a red week opened. docs/agents/ops.md, "Weekly cost check".
+# Same switch and token as the weekly check: COST_CHECK_ENABLED and VERCEL_USAGE_TOKEN.
+on:
+  schedule:
+    # Vercel's billing day ends at midnight Pacific (07:00 or 08:00 UTC), so by now yesterday is complete.
+    - cron: '53 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ vars.COST_CHECK_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Check the last two days' cost
+        env:
+          VERCEL_USAGE_TOKEN: ${{ secrets.VERCEL_USAGE_TOKEN }}
+          COST_CHECK_VERCEL_TEAM_ID: ${{ vars.COST_CHECK_VERCEL_TEAM_ID || 'team_tBEQct4aCLPw5a8jbqRJbuPZ' }}
+        run: node scripts/cost-day-check.mjs
