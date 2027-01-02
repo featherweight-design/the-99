@@ -6,7 +6,7 @@ name: Scheduled check alert
 # Each failing workflow gets ONE issue, labelled `check-failing` and assigned to the owner, because GitHub emails an assignee.
 # Later failures update that issue with no new mail; the next run that passes closes it. The run then goes RED while any such
 # issue lacks the label `check-seen`, which means somebody has looked into it. That is on purpose: a Better Stack monitor reads
-# this workflow's public badge and sends a push and an email, a second way out that needs neither GitHub's mail nor a secret.
+# this workflow's public badge and sends an email, a second way out that needs neither GitHub's mail nor a secret.
 # docs/agents/ops.md, "Scheduled check alert".
 on:
   workflow_run:
@@ -55,6 +55,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Open, update or close the workflow's issue
+        id: issue
         # A pull request's or a push's CI run is its author's to see, and a fork's branch can also be called main.
         if: >-
           github.event_name == 'workflow_run' &&
@@ -98,6 +99,7 @@ jobs:
             [ -n "$open" ] || exit 0
             ask -X POST "$api/issues/$open/comments" -f body="$NAME passes again: $RUN_URL" > /dev/null
             ask -X PATCH "$api/issues/$open" -f state=closed > /dev/null
+            echo "closed=$open" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -113,11 +115,17 @@ jobs:
           gh api -X POST "$api/labels" -f name=check-seen -f color=FBCA04 -f description="Somebody has looked into this failing check" > /dev/null 2>&1 || true
           ask -X POST "$api/issues" -f title="Scheduled check failing: $NAME" -f "labels[]=check-failing" -f "assignees[]=HartiganHM" \
             -f body="$marker"$'\n'"The scheduled workflow \"$NAME\" failed. This issue closes itself when it passes."$'\n\n'"First failure: [$RUN_AT]($RUN_URL)"$'\n'"$latest" > /dev/null
+          echo "opened=$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Red while a failing check has not been looked into
         if: ${{ !cancelled() }}
+        env:
+          OPENED: ${{ steps.issue.outputs.opened }}
+          CLOSED: ${{ steps.issue.outputs.closed }}
         run: |
           set -euo pipefail
+          # GitHub's list lags a few seconds behind a write, so what this run just opened or closed is taken from the step above.
+          [ -z "$OPENED" ] || { echo "Not looked into yet: $OPENED"; exit 1; }
           unseen=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=check-failing&state=open&per_page=100" \
-            --jq '.[] | select(any(.labels[]; .name == "check-seen") | not) | "#\(.number) \(.title)"')
+            --jq '.[] | select(.number != (env.CLOSED | tonumber? // 0)) | select(any(.labels[]; .name == "check-seen") | not) | "#\(.number) \(.title)"')
           [ -z "$unseen" ] || { printf 'Not looked into yet:\n%s\n' "$unseen"; exit 1; }
