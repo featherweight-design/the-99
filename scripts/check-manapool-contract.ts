@@ -56,9 +56,20 @@ async function main(): Promise<void> {
     }
   }
 
+  // An entry with no printing id is skipped without a word, so a feed that moves its ids loses those listings. When
+  // double-faced tokens (3% of entries) moved to `scryfall_ids` on 2026-11-06, only the duplication band below went
+  // red, and it named the wrong cause for eight weeks. Every entry resolved to an id on 2027-01-01.
+  const entries = Array.isArray(payload?.data) ? payload.data.length : 0;
+  if (entries > 0 && feed.skippedNoId / entries > 0.005) {
+    problems.push(
+      `${feed.skippedNoId} of ${entries} entries carry no usable Scryfall id in scryfall_id or scryfall_ids, ` +
+      `against none on 2027-01-01, so their prices are being dropped`,
+    );
+  }
+
   // The dedup rule assumes the duplicate scryfall_ids are product-form variants
   // (foil/etched/condition) of one printing. On 2026-08-29 that was 2,879 surplus
-  // rows out of 102,587 entries — 2.8%. A jump outside this band means the
+  // rows out of 102,587 entries — 2.8% (3.1% on 2027-01-01). A jump outside this band means the
   // duplicates are something else, and collapsing them by lowest price would be
   // silently wrong rather than loudly broken.
   const total = feed.rows.length + feed.collapsedDuplicates;

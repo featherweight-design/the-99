@@ -5,7 +5,7 @@ const stub = vi.hoisted(() => ({ db: {} as Record<string, unknown>, order: [] as
 vi.mock("../../db", () => ({ db: stub.db }));
 vi.mock("./client", () => ({ fetchManapoolSingles: vi.fn(async () => ({})) }));
 vi.mock("./parse", () => ({
-  parseManapoolPayload: vi.fn(() => ({ rows: [row("a")], collapsedDuplicates: 0, asOf: new Date(0) })),
+  parseManapoolPayload: vi.fn(() => ({ rows: [row("a")], collapsedDuplicates: 0, skippedNoId: 0, asOf: new Date(0) })),
 }));
 vi.mock("../cache/stamp-catalog", () => ({
   stampCatalogRefresh: vi.fn(async () => { stub.order.push("stamp"); }),
@@ -112,7 +112,7 @@ describe("seedPrices", () => {
     let lookups = 0;
     stub.db.select = () => ({ from: () => ({ where: async () => (++lookups === 1 ? [{ scryfallId: "a" }] : [{ scryfallId: "t" }]) }) });
     const parsed = await import("./parse");
-    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), row("t")], collapsedDuplicates: 0, asOf: new Date(0) });
+    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), row("t")], collapsedDuplicates: 0, skippedNoId: 0, asOf: new Date(0) });
     const written: { table: string; rows: number; set: string[] }[] = [];
     stub.db.transaction = async (run: (tx: unknown) => Promise<void>) => {
       await run({
@@ -144,7 +144,7 @@ describe("seedPrices", () => {
     let lookups = 0;
     stub.db.select = () => ({ from: () => ({ where: async () => (++lookups === 1 ? [{ scryfallId: "a" }] : [{ scryfallId: "t" }]) }) });
     const parsed = await import("./parse");
-    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), row("t")], collapsedDuplicates: 0, asOf: new Date(0) });
+    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), row("t")], collapsedDuplicates: 0, skippedNoId: 0, asOf: new Date(0) });
     const written: string[] = [];
     stub.db.transaction = async (run: (tx: unknown) => Promise<void>) => {
       await run({ insert: (t: object) => ({ values: () => ({ onConflictDoUpdate: async () => { written.push(getTableName(t as never)); } }) }) });
@@ -165,7 +165,7 @@ describe("seedPrices", () => {
     let lookups = 0;
     stub.db.select = () => ({ from: () => ({ where: async () => { lookups++; /* 1,401 feed ids = two card-lookup chunks, then the token lookups */ return lookups === 1 ? [{ scryfallId: "a" }] : lookups === 2 ? [] : ids.map((scryfallId) => ({ scryfallId })); } }) });
     const parsed = await import("./parse");
-    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), ...ids.map(row)], collapsedDuplicates: 0, asOf: new Date(0) });
+    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), ...ids.map(row)], collapsedDuplicates: 0, skippedNoId: 0, asOf: new Date(0) });
     const written: string[] = [];
     stub.db.transaction = async (run: (tx: unknown) => Promise<void>) => {
       await run({ insert: (t: object) => ({ values: () => ({ onConflictDoUpdate: async () => { written.push(getTableName(t as never)); } }) }) });
@@ -181,7 +181,7 @@ describe("seedPrices", () => {
     let lookups = 0;
     stub.db.select = () => ({ from: () => ({ where: async () => (++lookups === 1 ? [{ scryfallId: "a" }] : [{ scryfallId: "t" }]) }) });
     const parsed = await import("./parse");
-    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), row("t")], collapsedDuplicates: 0, asOf: new Date(0) });
+    vi.mocked(parsed.parseManapoolPayload).mockReturnValueOnce({ rows: [row("a"), row("t")], collapsedDuplicates: 0, skippedNoId: 0, asOf: new Date(0) });
     stub.db.transaction = async (run: (tx: unknown) => Promise<void>) => {
       await run({ insert: () => ({ values: () => ({ onConflictDoUpdate: async () => {} }) }) });
     };

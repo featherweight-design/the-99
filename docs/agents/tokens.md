@@ -21,7 +21,8 @@ The full text moved out of `AGENTS.md`, verbatim. `AGENTS.md` keeps each section
   step skips cleanly when the token tables do not exist yet. **A token's link line names Mana Pool's own
   product, not Scryfall's printing**: the table stores the feed's `name`, `set_code` and `number`
   (`product_*`) because they differ from Scryfall's on 42% of priced token printings (a double-faced token
-  card is `Soldier // Eldrazi`, `1-17`, under the single token's Scryfall id). `tokenManapoolLine`
+  card is `Soldier // Eldrazi`, `1-17`, under the single token's Scryfall id). Since 2026-11-06 the feed gives such a card `scryfall_id: null` and both
+  sides in `scryfall_ids`; the parser takes the first, the front side the old field named. `tokenManapoolLine`
   (`src/lib/tokens/price.ts`) builds the line and drops a number Mana Pool cannot place exactly (`1★`) to
   the name alone; `pnpm probe:manapool-token-link` is the proof, in a browser. A run that prices fewer than
   `TOKEN_PRICE_FLOOR` (1,400, half of the 2,919 measured) token printings against a POPULATED token catalog
