@@ -2,8 +2,8 @@ name: Weekly cost check
 
 # READ-ONLY. Reads Vercel billing and Neon consumption (GET requests only, `scripts/cost-check.mjs`), compares
 # this week with last, writes the job summary and goes RED past a threshold (`scripts/lib/cost-thresholds.mjs`).
-# A red run also opens, or comments on, a GitHub issue labelled `cost`, because a failed scheduled run emails only
-# whoever last edited the cron line. Hugh may prefer the email alone; delete the "Open an issue" step to switch.
+# A red run also opens, or comments on, a GitHub issue labelled `cost`, with the report in it. `Scheduled check alert`
+# updates that issue and closes it when this check passes.
 #
 # DORMANT until the repository variable COST_CHECK_ENABLED is 'true', which Hugh sets after he has created the two
 # secrets himself (boards/hugh-todos.md has the steps): VERCEL_USAGE_TOKEN and NEON_API_KEY_READONLY. Neither

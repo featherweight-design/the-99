@@ -25,6 +25,9 @@ describe("scheduled-check-alert.yml", () => {
 
   it("finds the cost check's own issue, so one failure never opens two", () => {
     expect(read(ALERT)).toContain('marker="<!-- scheduled-check: $NAME -->"');
-    expect(read("cost-check.yml")).toContain("<!-- scheduled-check: Weekly cost check -->");
+    expect(read(ALERT)).toContain("issues?labels=check-failing&state=open");
+    const cost = read("cost-check.yml");
+    expect(cost).toContain("<!-- scheduled-check: Weekly cost check -->");
+    expect(cost).toMatch(/issues" -f title=.* -f "labels\[\]=check-failing"/);
   });
 });

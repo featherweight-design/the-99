@@ -39,6 +39,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   issues: write
 
 # One at a time, in order, so two failures cannot both open an issue.
@@ -62,6 +63,7 @@ jobs:
         env:
           NAME: ${{ github.event.workflow_run.name }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_AT: ${{ github.event.workflow_run.run_started_at }}
         run: |
@@ -76,10 +78,15 @@ jobs:
             done
             return 1
           }
-          # A job past its time limit ends as `cancelled`, so that counts as a failure. A skipped run says nothing.
+          # A job past its time limit ends as `cancelled`, so that counts as a failure, unless no job ever started: a newer run
+          # took its place in the queue. A skipped run says nothing.
           case "$CONCLUSION" in
             success) failed="" ;;
-            failure|timed_out|startup_failure|cancelled) failed=1 ;;
+            failure|timed_out|startup_failure) failed=1 ;;
+            cancelled)
+              jobs=$(ask "$api/actions/runs/$RUN_ID/jobs" --jq .total_count)
+              [ "$jobs" != 0 ] || exit 0
+              failed=1 ;;
             *) exit 0 ;;
           esac
           # The workflow is found by a marker in the body, so the issue's title can be edited.
