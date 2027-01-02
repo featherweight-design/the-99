@@ -17,7 +17,7 @@ export const maxDuration = 300;
 
 /**
  * The Announcements ingest's trigger (`src/lib/announcements/ingest.ts`), called by the Vercel cron in `vercel.json`
- * hourly, at :23. Runs dark: it writes `wizards_announcements` and nothing reads it yet. Authorized by `CRON_SECRET`
+ * hourly, at :15. Runs dark: it writes `wizards_announcements` and nothing reads it yet. Authorized by `CRON_SECRET`
  * as the other crons are (503 until set, 401 without it), and paused on staging (`staging-pause.ts`). It reads no
  * feature switch: `ANNOUNCEMENTS_ENABLED` gates the reader surfaces, never the catalog they will read.
  */
