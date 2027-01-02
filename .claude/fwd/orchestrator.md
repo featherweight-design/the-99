@@ -48,7 +48,7 @@ The orchestrator writes the Roadmap page (https://claude.ai/artifact/UVMHu8nAbz8
 ## What to verify before reporting "done"
 
 - The PR is merged (gh), and `GET https://the-99.dev/api/health` reads ok, with applied equal to expected and the newest migration named. Staging is `staging.the-99.dev`.
-- Staging deploys once a day from the `staging` branch (Staging sync, 07:41 UTC), not on every merge. Dispatch Staging sync to test a change on staging sooner.
+- Staging deploys once a day from the `staging` branch (Staging sync, 07:41 UTC), not on every merge. Dispatch Staging sync by hand only when Hugh needs to see something there or a staging job needs newer code; each is a paid build (`docs/agents/ops.md`).
 - For the runtime Node version, check the `[runtime]` log line: `vercel logs --scope featherweight-design --project <the-99|the-99-staging> -q "[runtime]"`.
 
 ## User interaction

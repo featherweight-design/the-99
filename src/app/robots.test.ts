@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import robots from "./robots";
 
-const RULES = { userAgent: "*", allow: "/", disallow: ["/api/", "/join/", "/friend/", "/d/"] };
+const PRIVATE = ["/api/", "/join/", "/friend/", "/d/"];
+const RULES = [
+  { userAgent: "*", allow: "/", disallow: PRIVATE },
+  // Its own group replaces the `*` one for it, so the private paths are repeated.
+  { userAgent: "AhrefsBot", allow: "/", disallow: [...PRIVATE, "/card/*/opengraph-image", "/commander/*/opengraph-image"], crawlDelay: 30 },
+];
 
 describe("robots.txt", () => {
   afterEach(() => vi.unstubAllEnvs());
