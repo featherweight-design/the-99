@@ -268,6 +268,19 @@ The rule-form bullets `AGENTS.md` carried for this area until 2026-10-28, verbat
 
 `vercel-build` and `build` both run `next build` with `--max-old-space-size=6144`. The type check inside `next build` outgrew a 4096 heap when Admin › Lore merged (3d3b9810): every production deploy failed with "JavaScript heap out of memory" / "Failed to type check" until it was raised. Vercel's standard build machine has 8 GB. Keep the two scripts on the same value; reproduce a deploy failure with `NODE_OPTIONS=--max-old-space-size=<n> npx next build` on a stub `DATABASE_URL`.
 
+## Build cache (2027-01-02)
+
+`turbopackFileSystemCacheForBuild` is off in `next.config.ts`, so a Vercel build compiles from scratch and saves no Turbopack cache. Vercel bills builds by the minute (4 cores, about 1.4 cents), and saving the 1.8 GB cache cost more time than it gave back. Three preview builds each way, alternating, each with a code change:
+
+| | Cache on | Cache off |
+| --- | --- | --- |
+| To "Build Completed" | 97 to 100 s | 123 to 125 s |
+| "Deploying outputs" | 126 to 130 s | 75 to 83 s |
+| Saving the cache | 43 to 60 s | 11 to 12 s |
+| **Whole build, average** | **276 s** | **216 s** |
+
+Why "Deploying outputs" is faster without it is not known. `turbopackGc: true` did not shrink the cache (1.7 GB after one build). `vercel-build` deletes `.next/cache/turbopack` first, because Vercel restores and saves `.next/cache` whole, so an old cache would be carried along for good. To test again, compare whole builds, not compile time, and change a source file in each: a repeat of the same output deploys faster. `next dev` keeps its own cache.
+
 ## Release alert (2026-12-22)
 
 `.github/workflows/release-alert.yml` runs on Vercel's `deployment_status` events for `Production – the-99`. A failed release opens one issue, "Production releases are failing", labelled `release` and assigned to the owner, because GitHub emails an assignee. Later failures add a line to that issue, and the next release that succeeds comments and closes it. A build cancelled in Vercel posts `inactive` and starts no run. It exists because on 2026-12-18 twelve production builds failed over three hours while the site stayed up on the older version, so nothing else noticed. The workflow runs from the default branch, so a change to it takes effect only once merged. It does not see a build Vercel never started.

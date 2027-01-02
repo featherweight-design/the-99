@@ -71,6 +71,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: "4.4mb" },
+    // `next build` keeps no Turbopack cache: on Vercel, saving its 1.8 GB cost more time than it saved.
+    // Timings: docs/agents/ops.md, "Build cache". `next dev` keeps its own.
+    turbopackFileSystemCacheForBuild: false,
   },
 };
 
